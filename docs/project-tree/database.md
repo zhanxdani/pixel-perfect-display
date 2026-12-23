@@ -10,9 +10,9 @@ Postgres в Supabase. Почти всё идёт через функции ба�
 
 Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.
 
-- Точный счёт в схеме public: 151 таблица, 0 представлений, 874 функции. Из функций 77 триггерных, остальные 797 описаны в `types.ts`. Перегруженных имён нет.
-- 765 функций объявлены security definer, у каждой задан `search_path`. 217 функций начинаются с «_» и считаются внутренними.
-- Триггеров 100. Политик RLS 90 в public и 31 на storage.objects. RLS включён на всех 151 таблице, у 91 из них политик нет: API их не видит, работа идёт только через функции.
+- Точный счёт в схеме public: 160 таблиц, 0 представлений, 957 функций. Из функций 80 триггерных, остальные 877 описаны в `types.ts`. Перегруженных имён нет.
+- 834 функции объявлены security definer, у каждой задан `search_path`. 257 функций начинаются с «_» и считаются внутренними.
+- Триггеров 103. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 160 таблицах, у 100 из них политик нет: API их не видит, работа идёт только через функции.
 - Как считали: в отдельном локальном Postgres 16 собрали базу из `e2e/db/bootstrap.sql` и всех миграций (порядок даёт `e2e/support/migrations.mjs`) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с `types.ts`.
 - Какие флаги включены и какие миграции применены, знает только рабочая база: таблицы `site_flags` и `cc_migration_marks`.
 - Сайт вызывает функции через rpc() из `src/lib/rpc.ts`: имя и аргументы сверяются с `types.ts` при сборке. Часть вызовов идёт мимо него через `untypedSupabase`.
@@ -45,12 +45,12 @@ Supabase открывает каждую новую таблицу и функц
 
 Новые миграции кладут в `supabase/migrations` и применяют к рабочей базе руками до слияния pull request. Файл `types.ts` создаётся из миграций скриптом.
 
-- В `supabase/migrations` 125 файлов: 109 с меткой _cc_ в имени и 16 первых с именами Lovable. В `drizzle/migrations` 42 файла, это замороженный архив.
-- Всего 167 файлов, но 11 файлов архива слово в слово повторяют файлы из `supabase/migrations`. Для сборки с нуля нужны 156.
+- В `supabase/migrations` 126 файлов: 110 с меткой _cc_ в имени и 16 первых с именами Lovable. В `drizzle/migrations` 42 файла, это замороженный архив.
+- Всего 168 файлов, но 11 файлов архива слово в слово повторяют файлы из `supabase/migrations`. Для сборки с нуля нужны 157.
 - Порядок сборки с нуля печатает `e2e/support/migrations.mjs`: файлы Supabase идут по времени в имени, архив по времени из `drizzle/migrations/meta/_journal.json`.
-- 42 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
+- 43 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
 - Перед выкладкой Deploy проверяет отметки в рабочей базе и без любой из них останавливается: секрет `SUPABASE_SERVICE_ROLE_KEY` в GitHub задан. `MIGRATIONS_WITHOUT_KEY`: skip в `deploy.yml` — только на случай, если секрета не станет.
-- В `types.ts` 11 991 строка, 151 таблица и 797 функций. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
+- В `types.ts` 13 079 строк, 160 таблиц и 877 функций. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
 
 - **Код:** `supabase/migrations/20261129223000_cc_migration_marks.sql`, `drizzle/migrations/meta/_journal.json`, `e2e/support/migrations.mjs`, `scripts/migration-marks.mjs`, `scripts/migration-marks-guard.mjs`, `scripts/migrations-applied.mjs`, `scripts/gen-types.sh`, `src/integrations/supabase/types.ts`
 - **Таблицы:** `cc_migration_marks`
@@ -62,8 +62,8 @@ Supabase открывает каждую новую таблицу и функц
 
 Тесты проверяют права, правила и функции прямо в Postgres на чистой базе из всех миграций. Их запускает каждый pull request.
 
-- В `supabase/tests` 108 файлов: 107 с окончанием `_test.sql` и `cc_dual_mode_migration_check.sql` для ручной проверки рабочей базы. Счёт сделан по списку файлов.
-- 22 декабря 2026 года все 107 тестов прошли на локальной базе из текущих миграций, прогон занял 18 секунд.
+- В `supabase/tests` 110 файлов: 109 с окончанием `_test.sql` и `cc_dual_mode_migration_check.sql` для ручной проверки рабочей базы. Счёт сделан по списку файлов.
+- 23 декабря 2026 года все 109 тестов прошли на локальной базе из текущих миграций, прогон занял 38 секунд.
 - Каждый тест идёт одной транзакцией с откатом. Начальные данные `e2e/db/seed.sql` не нужны: тест приносит свои строки.
 - `scripts/sql-tests-guard.mjs` не даёт тесту применить заново старую миграцию, объекты которой заменила более поздняя.
 - `cc_grants_test.sql` держит список прав на таблицы, `cc_guest_functions_test.sql` держит точный список функций security definer, открытых гостю.
@@ -79,7 +79,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.
 - Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.
-- Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).
+- Каждый час: hotels-expire (02 минуты), booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).
 - Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.
 - Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select `*` from cron.job или страница `/admin/health`.
 - Задание создаётся, только если в базе есть `pg_cron`, а для заданий с вызовом функций ещё и `pg_net`. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше.
@@ -93,13 +93,13 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Файлы и корзина
 
-Фото и документы лежат в девяти бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
+Фото и документы лежат в десяти бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
 
-- Бакетов 9: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям `bucket_id` в политиках миграций. Пустой nomad-homes от убранного раздела сюда не входит: его владелец удаляет в панели.
+- Бакетов 10: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, hotels, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям `bucket_id` в политиках миграций. Пустой nomad-homes от убранного раздела сюда не входит: его владелец удаляет в панели.
 - Закрытые бакеты: partner-requests, shop-documents и xp-claim-photos. Остальные открываются по ссылке.
-- Миграции создают только shop-media, shop-documents и xp-claim-photos, каждый до 10 МБ на файл. Остальные шесть заводят руками.
-- Путь начинается с id владельца, его проверяют 34 политики на storage.objects. Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
-- Удалить файл, который ещё используется, политика не даёт в shop-media, partner-requests, xp-claim-photos и shop-documents. Документ отклонённой анкеты может удалить команда.
+- Миграции создают только shop-media, shop-documents, xp-claim-photos и hotels, каждый до 10 МБ на файл. Остальные шесть заводят руками.
+- Путь начинается с id владельца, его проверяют политики на storage.objects (их 34). Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
+- Удалить файл, который ещё используется, политика не даёт в shop-media, hotels, partner-requests, xp-claim-photos и shop-documents. Документ отклонённой анкеты может удалить команда.
 - Тур, на который были заявки, из корзины не стирается никогда. Тур с открытыми заявками удалить нельзя.
 - Стирание файлов — двухшаговое: база пишет путь в `storage_purge`, а удаляет файл функция telegram-notify, до пяти попыток.
 
@@ -289,6 +289,26 @@ Supabase открывает каждую новую таблицу и функц
 - **Приложения:** Родных экранов магазина в приложениях нет: iPhone и Android прячут плитку «Снаряжение» среди видов туров.
 - **Подробно:** `docs/shop.md`, `docs/trash.md`
 - **Тесты:** `supabase/tests/cc_shop_test.sql`, `supabase/tests/cc_shop_sellers_test.sql`, `supabase/tests/cc_shop_reviews_test.sql`, `supabase/tests/cc_shop_delete_test.sql`
+
+### Данные: отели
+
+База раздела «Отели»: владелец, его объекты, номера и места в них, цены и занятость по дням, заявки гостей и отзывы. Страниц ещё нет, что уже работает и что дальше — [карточка «Отели»](services.md#отели).
+
+- Все девять таблиц закрыты: ни сайт, ни приложения их не читают, работа идёт только через функции. Гостю без входа открыты три: `get_hotels`, `get_hotel`, `hotel_unit_calendar`.
+- `hotel_units` — это вид мест, а не одно место: «двухместный, 10 штук». Цена — за место или с человека, на отдельные даты её меняет `hotel_unit_prices`.
+- Занятость считает `_hotel_unit_days`: количество минус `hotel_unit_blocks` минус принятые заявки. Ночь выезда не занята.
+- Порядок блокировок один для всех: объект, потом вид мест, потом заявка. Другой порядок приведёт к взаимной блокировке.
+- Сумма, цена и питание записываются в заявку при отправке. Поменяли цену — старые заявки не меняются.
+- Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда, сообщения о его заявках получает она.
+- Виды жилья и удобства — списки в функциях `_hotel_kinds`, `_hotel_unit_kinds`, `_hotel_amenities`, `_hotel_unit_amenities`, а не таблицы.
+
+- **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`
+- **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`
+- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_staff_notify`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`
+- **Флаг:** hotels
+- **Приложения:** Родных экранов нет.
+- **Подробно:** `docs/hotels-plan.md`, `docs/account-deletion.md`
+- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`
 
 ### Данные: eSIM
 
@@ -814,10 +834,10 @@ Supabase открывает каждую новую таблицу и функц
 - Новый флаг требует пересоздать `site_flags_key_check` со всеми прежними ключами. Пропущенный ключ сломает чужую функцию (`docs/flags.md`).
 - Правка опубликованного тура организатором снимает его с сайта до новой проверки. Правка опубликованного товара с сайта не снимает (`save_tour`, `seller_save_shop_item` в миграциях).
 - Уведомления магазина идут только в Telegram: `shop_account_notify()` молча выходит, если бот не подключён. Гость без Telegram узнает об ответе магазина, только открыв свои заявки (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
-- Новый раздел «Отели» возьмёт части магазина: очередь `telegram_shop_notifications`, функции `shop_lang`, `shop_text`, `shop_text_list` (`supabase/migrations/20261120100000_cc_shop_sellers.sql`, `docs/hotels-plan.md`).
+- «Отели» держатся на частях магазина: очередь `telegram_shop_notifications`, функции `shop_account_notify`, `shop_lang`, `shop_text`, `shop_text_list`. Меняя их, проверяйте оба раздела (`supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`).
 - Вид type-hotels нельзя просто включить или удалить: на его slug смотрят триггер `tour_categories_not_hotels`, сайт и оба приложения (`src/lib/hotelsCategory.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
-- `delete_own_account()` проверяет открытые заявки на туры и в магазине по отдельности. Новый раздел с заявками надо добавить туда же, иначе люди останутся ждать (`supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
-- Шесть бакетов из девяти миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).
+- `delete_own_account()` проверяет открытые заявки на туры, в магазине и на жильё по отдельности. Новый раздел с заявками надо добавить туда же, иначе люди останутся ждать (`supabase/migrations/20261223040000_cc_hotels.sql`).
+- Шесть бакетов из десяти миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).
 - Правило «кто заблокировал бота, не сбой» записано дважды: в функции telegram-notify и в `_telegram_recipient_gone()`. Менять их нужно вместе (`supabase/functions/telegram-notify/index.ts`, `supabase/migrations/20261201161000_cc_ops_noise.sql`).
 - После изменения правил в старой миграции тест не должен применять её заново: вернётся старый текст функции. Это ловит `scripts/sql-tests-guard.mjs`.
 - `scripts/gen-types.sh` и `scripts/sql-tests.sh` удаляют и создают свои базы. Направлять их на рабочую базу нельзя (`scripts/gen-types.sh`).

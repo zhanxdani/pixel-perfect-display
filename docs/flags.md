@@ -30,7 +30,7 @@
 | `xp_claims`           | Заявки на походы за опыт (docs/xp-claims.md)                                            |
 | `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
 | `battle_nav`          | Кнопка «Батл» в шапке и меню: видна, когда включены и она, и `battle` (docs/battle.md)  |
-| `hotels`              | Раздел «Отели»: в разработке, на сайте ещё ничего не включает (docs/hotels-plan.md)     |
+| `hotels`              | Раздел «Отели»: готова база, страниц ещё нет — не включать до О4 (docs/hotels-plan.md)  |
 | `hike_guides`         | Страница «В походе» на сайте, `/guides` (docs/hike-guides.md)                           |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.

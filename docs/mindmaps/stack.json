@@ -10,8 +10,8 @@
     "color": 0,
     "summary": "Сайт на TanStack Start в Cloudflare Workers, база и функции в Supabase, родные приложения для iPhone и Android, Mini App в Telegram.",
     "details": [
-      "236 файлов маршрутов, 151 таблица, 167 миграций (125 + 42), 11 Edge-функций.",
-      "107 SQL-тестов, 109 спеков Playwright, 5 workflow GitHub Actions.",
+      "236 файлов маршрутов, 160 таблиц, 168 миграций (126 + 42), 11 Edge-функций.",
+      "109 SQL-тестов, 109 спеков Playwright, 5 workflow GitHub Actions.",
       "Каждое слияние в main сразу выкладывается на tourricon.com.",
       "Числа на 22.12.2026, пересчитать: node scripts/project-tree.mjs --numbers."
     ],
@@ -494,7 +494,7 @@
         "id": "branch-backend",
         "side": 1,
         "name": "БД и Supabase",
-        "subtitle": "151 таблица · 11 функций",
+        "subtitle": "160 таблиц · 11 функций",
         "color": 3,
         "summary": "Postgres в Supabase. Таблицы закрыты, почти всё делают функции базы, которые сами проверяют права.",
         "details": [
@@ -508,13 +508,13 @@
           {
             "id": "supabase-db",
             "name": "PostgreSQL + RLS + RPC",
-            "subtitle": "151 таблица · Postgres 17",
+            "subtitle": "160 таблиц · Postgres 17",
             "color": 3,
             "summary": "Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.",
             "details": [
-              "Точный счёт в схеме public: 151 таблица, 0 представлений, 874 функции. Из функций 77 триггерных, остальные 797 описаны в types.ts. Перегруженных имён нет.",
-              "765 функций объявлены security definer, у каждой задан search_path. 217 функций начинаются с «_» и считаются внутренними.",
-              "Триггеров 100. Политик RLS 90 в public и 31 на storage.objects. RLS включён на всех 151 таблице, у 91 из них политик нет: API их не видит, работа идёт только через функции.",
+              "Точный счёт в схеме public: 160 таблиц, 0 представлений, 957 функций. Из функций 80 триггерных, остальные 877 описаны в types.ts. Перегруженных имён нет.",
+              "834 функции объявлены security definer, у каждой задан search_path. 257 функций начинаются с «_» и считаются внутренними.",
+              "Триггеров 103. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 160 таблицах, у 100 из них политик нет: API их не видит, работа идёт только через функции.",
               "Как считали: в отдельном локальном Postgres 16 собрали базу из e2e/db/bootstrap.sql и всех миграций (порядок даёт e2e/support/migrations.mjs) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с types.ts.",
               "Какие флаги включены и какие миграции применены, знает только рабочая база: таблицы site_flags и cc_migration_marks.",
               "Сайт вызывает функции через rpc() из src/lib/rpc.ts: имя и аргументы сверяются с types.ts при сборке. Часть вызовов идёт мимо него через untypedSupabase."
@@ -532,16 +532,16 @@
           {
             "id": "migrations-types",
             "name": "Миграции и автотипы БД",
-            "subtitle": "125 + 42 файла · gen-types.sh",
+            "subtitle": "126 + 42 файла · gen-types.sh",
             "color": 3,
             "summary": "Новые миграции кладут в supabase/migrations и применяют к рабочей базе руками до слияния pull request. Файл types.ts создаётся из миграций скриптом.",
             "details": [
-              "В supabase/migrations 125 файлов: 109 с меткой _cc_ в имени и 16 первых с именами Lovable. В drizzle/migrations 42 файла, это замороженный архив.",
-              "Всего 167 файлов, но 11 файлов архива слово в слово повторяют файлы из supabase/migrations. Для сборки с нуля нужны 156.",
+              "В supabase/migrations 126 файлов: 110 с меткой _cc_ в имени и 16 первых с именами Lovable. В drizzle/migrations 42 файла, это замороженный архив.",
+              "Всего 168 файлов, но 11 файлов архива слово в слово повторяют файлы из supabase/migrations. Для сборки с нуля нужны 157.",
               "Порядок сборки с нуля печатает e2e/support/migrations.mjs: файлы Supabase идут по времени в имени, архив по времени из drizzle/migrations/meta/_journal.json.",
-              "42 миграции записывают своё имя в таблицу cc_migration_marks. Остальные 83 перечислены в закрытом списке scripts/migration-marks-unmarked.txt.",
+              "43 миграции записывают своё имя в таблицу cc_migration_marks. Остальные 83 перечислены в закрытом списке scripts/migration-marks-unmarked.txt.",
               "Перед выкладкой Deploy проверяет отметки в рабочей базе и без любой из них останавливается: секрет SUPABASE_SERVICE_ROLE_KEY в GitHub задан. MIGRATIONS_WITHOUT_KEY: skip в deploy.yml — только на случай, если секрета не станет.",
-              "В types.ts 11 991 строка, 151 таблица и 797 функций. Checks запускает gen-types.sh --check и падает, если файл отстал."
+              "В types.ts 13 079 строк, 160 таблиц и 877 функций. Checks запускает gen-types.sh --check и падает, если файл отстал."
             ],
             "files": [
               "docs/deploy.md",
@@ -691,12 +691,12 @@
           {
             "id": "cron-jobs",
             "name": "Задания по расписанию",
-            "subtitle": "17 заданий pg_cron",
+            "subtitle": "18 заданий pg_cron",
             "summary": "Фоновую работу запускает pg_cron внутри базы. Часть заданий делает всё в базе, часть зовёт Edge-функцию через pg_net, если в очереди есть работа.",
             "details": [
               "Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.",
               "Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.",
-              "Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).",
+              "Каждый час: hotels-expire (02 минуты), booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты).",
               "Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.",
               "Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select * from cron.job или страница /admin/health.",
               "Задание создаётся, только если в базе есть pg_cron, а для заданий с вызовом функций ещё и pg_net. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше."
@@ -905,7 +905,7 @@
         "id": "branch-devops",
         "side": 1,
         "name": "Тесты, качество и CI/CD",
-        "subtitle": "217 тестов · 5 workflow",
+        "subtitle": "219 тестов · 5 workflow",
         "color": 6,
         "summary": "Многоуровневая система защиты продакшна: PR-шлюз, автодеплой, SQL-тесты, Playwright E2E и AI Health Audit.",
         "details": [
@@ -965,7 +965,7 @@
           },
           {
             "id": "sql-tests",
-            "name": "107 SQL-тестов базы",
+            "name": "109 SQL-тестов базы",
             "subtitle": "RLS · Grants · RPC",
             "color": 6,
             "summary": "Каждый тест поднимает права, функции и правила на чистой базе из всех миграций.",

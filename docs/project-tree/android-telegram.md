@@ -273,7 +273,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Сообщения ставит `shop_account_notify()`. Если у человека нет подключённого бота, сообщение не создаётся.
 - Владельцу магазина и персоналу пишут по-русски, покупателю — на языке заявки.
 
-- **Код:** `supabase/functions/telegram-notify/shop.ts`, `supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`
+- **Код:** `supabase/functions/telegram-notify/shop.ts`, `supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`
 - **Таблицы:** `telegram_shop_notifications`, `shop_sellers`
 - **Функции базы:** `telegram_shop_claim`, `telegram_shop_mark`, `shop_account_notify`
 - **Edge-функции:** `telegram-notify`
@@ -493,8 +493,8 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - `push_notifications_ping()` отвечает «нет», пока флаг `web_push` выключен. Тогда сайт и приложения не могут запустить push-notify сразу, «Проверить» и сообщения чата ждут задания раз в минуту (`supabase/migrations/20261202110000_cc_web_push.sql`).
 - Флаг `web_push` не выключает push в приложениях: телефону достаточно регистрации (`supabase/migrations/20261222100000_cc_push_android.sql`, `_push_enqueue`).
 - Новый вид push нужно добавить сразу в нескольких местах: `push_notifications_kind_check`, PushKind, TTL, `apnsRoute`. Иначе строка не вставится или не соберётся текст (`supabase/functions/push-notify/index.ts`, `supabase/migrations/20261218130000_cc_push_devices.sql`).
-- Новый вид сообщения Telegram сначала добавляют в проверку kind очереди миграцией, потом в функцию. Полный список видов магазина сейчас держит `20261222130000_cc_hotels_replace_homes.sql`.
-- Старая проверка видов магазина повторена в нескольких миграциях. Новая миграция должна перечислить все виды, иначе пропадут чужие (`supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
+- Новый вид сообщения Telegram сначала добавляют в проверку kind очереди миграцией, потом в функцию. Полный список видов магазина и отелей сейчас держит `20261223040000_cc_hotels.sql`; виды `hotel_*` ждут в очереди текстов из О4.
+- Старая проверка видов магазина повторена в нескольких миграциях. Новая миграция должна перечислить все виды, иначе пропадут чужие (`supabase/migrations/20261223040000_cc_hotels.sql`).
 - Человек без подключённого бота не узнаёт о заявке в магазин вообще: `shop_account_notify()` молча выходит, писем и push о них нет (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
 - Данные запуска Mini App — это вход в аккаунт на сутки. Их нельзя оставлять в адресе и отдавать аналитике (`src/lib/tma.ts`).
 - Переход на нужную страницу при запуске Mini App делает главная страница через роутер. Полная загрузка на iPhone отменяется (`src/components/telegram/useMiniAppEntry.ts`, `src/lib/tma.ts`).

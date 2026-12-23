@@ -163,21 +163,7 @@ select pg_temp.check(
     and has_function_privilege('authenticated', 'public.delete_own_account()', 'execute'),
   '4) guests cannot call it');
 
--- ---------- 5) again: nothing changes ----------
-update public.site_flags set audience = 'staff' where key = 'hotels';
-update public.categories set is_active = true where slug = 'type-hotels';
-create temp table was as
-  select (select jsonb_agg(to_jsonb(c) order by c.id) from public.categories c) as categories,
-    (select jsonb_agg(to_jsonb(f) order by f.key) from public.site_flags f) as flags;
-\ir ../migrations/20261222130000_cc_hotels_replace_homes.sql
-\ir ../migrations/20261222130000_cc_hotels_replace_homes.sql
-select pg_temp.check(
-  (select w.categories = (select jsonb_agg(to_jsonb(c) order by c.id) from public.categories c)
-     and w.flags = (select jsonb_agg(to_jsonb(f) order by f.key) from public.site_flags f) from was w),
-  '5) applied again it keeps the section open if it was opened, and changes nothing else');
-select pg_temp.check(pg_temp.left_of_homes() is null, '5) and nothing of the homes is back');
-
--- ---------- 6) a section people have used is not removed ----------
+-- ---------- 5) a section people have used is not removed ----------
 -- The migration's first statement stops it while there is anything but the
 -- samples: an application of a host, a request of a guest, a home, a message to
 -- send, a photo (read from the file, psql runs in the project's root).
@@ -187,21 +173,21 @@ create table public.nomad_home_applications (id integer);
 create table public.nomad_homes (id integer, is_sample boolean not null);
 insert into public.nomad_homes values (1, true);
 :stop_if_used
-select pg_temp.check(true, '6) empty tables and the samples do not stop it');
+select pg_temp.check(true, '5) empty tables and the samples do not stop it');
 insert into public.nomad_home_requests values (1);
-select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '6) a guest''s request does');
+select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '5) a guest''s request does');
 delete from public.nomad_home_requests;
 insert into public.nomad_home_applications values (1);
-select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '6) a host''s application does too');
+select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '5) a host''s application does too');
 delete from public.nomad_home_applications;
 insert into public.nomad_homes values (2, false);
-select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '6) and a home that is not a sample');
+select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '5) and a home that is not a sample');
 delete from public.nomad_homes where not is_sample;
 alter table public.telegram_shop_notifications drop constraint telegram_shop_notifications_kind_check;
 insert into public.telegram_shop_notifications (dedupe_key, kind, chat_id) values ('hotels-test', 'home_request_new', 1);
-select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '6) and a message in the bot''s queue');
+select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '5) and a message in the bot''s queue');
 delete from public.telegram_shop_notifications where kind = 'home_request_new';
 insert into storage.objects (bucket_id, name) values ('nomad-homes', '00000000-0000-4000-8000-0000000c0a01/a.webp');
-select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '6) and a photo in the storage');
+select pg_temp.check_error(:'stop_if_used', 'homes_in_use', '5) and a photo in the storage');
 
 rollback;

@@ -1,6 +1,6 @@
 # Сервисы вокруг поездки
 
-«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Раздела жилья сейчас нет, на его месте будут «Отели»: [план](../hotels-plan.md).
+«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Раздела жилья сейчас нет, на его месте будут «Отели»: база готова, страниц ещё нет, [план](../hotels-plan.md).
 
 Часть [дерева проекта](../project-tree.md). Проверено по коду 22 декабря 2026.
 
@@ -155,23 +155,32 @@
 
 ### «Отели»
 
-Раздела ещё нет. Он встанет на место прежнего раздела жилья, который людям так и не открывали и который убран 22 декабря 2026. Что и в каком порядке делать — в [плане](../hotels-plan.md).
+Жильё от гостиниц до мест под палатку: объект, в нём номера или места с ценой и количеством, заявка на даты. Готова база (О2), страниц ещё нет. Раздел встанет на место прежнего, который людям так и не открывали и который убран 22 декабря 2026. Что делать дальше и в каком порядке — в [плане](../hotels-plan.md).
 
-- Готово место: флаг `hotels` (выключен, ничего не включает) и категория type-hotels («Отели») в ряду видов туров.
+- Флаг `hotels` выключен: гостю и владельцу функции отвечают `hotels_closed`, а команда работает и так — раздел можно наполнить до запуска.
+- Владельцем становится любой человек по анкете (`hotel_applications`), профиль организатора не нужен. Владельца без аккаунта заводит команда и работает за него теми же функциями `host_*` с `p_host`; её действия пишутся в журнал.
+- Объект (`hotels`) проходит проверку. Правка текста или фото опубликованного остаётся на сайте и снова попадает модератору; цены, количество и календарь проверки не ждут.
+- Свободно на ночь = количество − закрыто владельцем − принятые заявки. Новая заявка ночь не занимает.
+- Принять заявку, закрыть места и изменить количество можно, только заблокировав строку `hotel_units`: так последнее место не продаётся дважды.
+- Гость присылает сумму, которую видел. Не совпала с расчётом базы — `hotels_price_changed` с новой суммой.
+- Адрес, WhatsApp и точную точку гость получает только в принятой заявке.
+- Заявку без ответа в день заезда закрывает `hotels_expire()` раз в час. День считается по Бишкеку: `_hotel_today()`.
+- Восемь видов сообщений `hotel_*` уже ставятся в очередь `telegram_shop_notifications`, но тексты к ним напишет О4. До неё они ждут, и через 15 минут `ops_check()` сообщит о застрявшей очереди: раньше О4 флаг не включают даже команде.
+- Категория type-hotels («Отели») есть в ряду видов туров.
 - Категорию не видно нигде: она выключена (`is_active` = false), а сайт и оба приложения прячут её и по slug.
 - Тур в эту категорию не положить: триггер `tour_categories_not_hotels` отвечает `category_is_hotels`.
-- Страниц, таблиц, сообщений бота и раздела в админке нет.
+- Страниц, текстов сообщений бота и раздела в админке нет.
 - Код прежнего раздела — в истории: `git show a3498765:src/components/homes/host/HomeForm.tsx`, миграция — `supabase/migrations/20261207223000_cc_nomad_homes.sql`.
 - Фото для примеров жилья остались в `public/demo/homes`, на них же смотрят тесты Android и учебные туры для снимков App Store (`ios/store/demo.sql`).
 - В хранилище рабочей базы остался пустой бакет nomad-homes: удаляет его владелец в панели Supabase.
 
-- **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`
-- **Таблицы:** `categories`, `site_flags`
-- **Функции базы:** `_tour_categories_not_hotels`, `apply_category_order`
+- **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`
+- **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`, `categories`, `site_flags`
+- **Функции базы:** `get_hotels`, `get_hotel`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `_tour_categories_not_hotels`, `apply_category_order`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
 - **Подробно:** `docs/hotels-plan.md`, `docs/flags.md`
-- **Тесты:** `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-category.spec.ts`
+- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-category.spec.ts`
 
 ## eSIM и билеты
 
@@ -384,7 +393,7 @@
 - Сообщение магазину не создаётся совсем, если Telegram не подключён или человек выключил уведомления о заявках (`notify_bookings`). Другого канала, письма или push, у этих заявок нет. Проверено: `shop_chat_of` и `shop_account_notify` в `20261119180000_cc_shop.sql` и `20261120100000_cc_shop_sellers.sql`.
 - Новый флаг требует заново записать весь список `site_flags_key_check` из последней миграции, сейчас это `20261222130000_cc_hotels_replace_homes.sql`. Старый список сотрёт чужие ключи. Проверено: `docs/flags.md`, `20261222130000_cc_hotels_replace_homes.sql`.
 - `site_media_in_use()` переписывают целиком при каждом новом виде файлов в site-media. Последняя версия — в `20261217120000_cc_hike_guides.sql`. Если потерять ветку, админка сможет удалить нужный файл партнёра или урока.
-- `delete_own_account()` переписывают целиком при каждом новом виде заявок. Последняя версия — в `20261222130000_cc_hotels_replace_homes.sql`.
+- `delete_own_account()` переписывают целиком при каждом новом виде заявок. Последняя версия — в `20261223040000_cc_hotels.sql`.
 - Адрес на demo- закреплён за примерами магазинов, это держит триггер. Проверено: `20261126230000_cc_shop_closed_rules.sql`.
 - Функции магазина переопределялись в нескольких миграциях. Менять нужно последнюю версию: `trash_restore` и `staff_delete_shop` — в `20261201162000_cc_shop_restore_owner.sql`, `shop_request_json` — в `20261129013000_cc_shop_delete.sql`, `seller_delete_shop_item` — в `20261127160000_cc_trash.sql`, `shop_my_seller` — в `20261127130000_cc_shop_applications_open.sql`.
 - Вещь с выключенным прокатом хранит цену в `rent_price_saved`, а `rent_price_day` пуст. Код, который читает только `rent_price_day`, примет её за вещь без проката. Любой новый текст со словом «прокат» нужен и в варианте без него. Проверено: `20261121100000_cc_shop_staff_only.sql`, `docs/shop.md`.
