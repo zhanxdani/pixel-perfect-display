@@ -87,6 +87,7 @@ insert into expected values
   ('get_hotel(p_slug text, p_lang text, p_check_in date, p_check_out date)'),
   ('get_hotels(p_lang text, p_region uuid, p_kind text, p_guests integer, p_max_price integer, p_check_in date, p_check_out date, p_limit integer, p_offset integer)'),
   ('hotel_unit_calendar(p_unit uuid, p_from date, p_to date)'),
+  ('hotels_sitemap()'),
   -- статьи «В походе» (docs/hike-guides.md)
   ('get_hike_guides(p_lang text, p_since timestamp with time zone)'),
   -- eSIM

@@ -1,4 +1,4 @@
-import { Backpack, ChevronRight, X } from "lucide-react";
+import { Backpack, BedDouble, ChevronRight, X } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
@@ -30,6 +30,7 @@ import {
   type WorldNames,
 } from "@/lib/catalog";
 import { useFeatured } from "@/lib/featured";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { useShopOpen } from "@/lib/shop";
 import { countryFlag, isWorldCategory } from "@/lib/world";
 import type { RegionRow } from "@/lib/organizer";
@@ -73,9 +74,11 @@ export function TypeChips({
   set: SetSearch;
 }) {
   const lang = useLang();
-  const t = useT().catalog;
+  const dict = useT();
+  const t = dict.catalog;
   const featured = useFeatured();
   const shopOpen = useShopOpen();
+  const hotelsOn = useHotelsOn();
   const shown = categories.filter(
     (c) => (facets.allByCategory.get(c.id) ?? 0) > 0 || c.id === selected,
   );
@@ -139,6 +142,18 @@ export function TypeChips({
         >
           <Backpack className="h-4 w-4" aria-hidden />
           {t.gearLink}
+          <ChevronRight className="h-4 w-4 opacity-70" aria-hidden />
+        </Link>
+      ) : null}
+      {/* «Отели» (docs/hotels-plan.md): the same, with the flag «hotels». */}
+      {hotelsOn ? (
+        <Link
+          to={localePath(lang, "/hotels") as "/hotels"}
+          data-testid="catalog-hotels"
+          className={cn(chip, chipOff, "gap-1.5 text-primary")}
+        >
+          <BedDouble className="h-4 w-4" aria-hidden />
+          {dict.hotels.guest.title}
           <ChevronRight className="h-4 w-4 opacity-70" aria-hidden />
         </Link>
       ) : null}

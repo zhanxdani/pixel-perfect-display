@@ -85,12 +85,12 @@ select pg_temp.check(
 -- ---------- 2) the category: «Отели», hidden, no tour goes there ----------
 select pg_temp.check(
   (select name_ru = 'Отели' and name_en = 'Hotels' and names ->> 'ky' = 'Мейманканалар'
-     and not is_active and sort_order = 110
+     and is_active and sort_order = 110
      and synonyms @> array['Юрта', 'Гостевой дом', 'Ночлег']
      and not ('Дом кочевника' = any (synonyms))
    from public.categories where slug = 'type-hotels')
     and not exists (select 1 from public.categories where slug = 'type-nomad-home'),
-  '2) the kind «Дом кочевника» became «Отели»: hidden, in the same place, with its search words');
+  '2) the kind «Дом кочевника» became «Отели»: in the same place, with its search words (switched on by 20261223190000_cc_hotels_guest)');
 
 insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
   ('00000000-0000-4000-8000-0000000c0a01', 'org-hotels@test.kg', '{"name": "Организатор"}', now()),

@@ -7,7 +7,7 @@ import { categoryCatalogHref } from "@/components/home/hero/rows";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { trackHeroCategoryClick } from "@/lib/analytics";
 import { useFeatured } from "@/lib/featured";
-import { isHotelsCategory } from "@/lib/hotelsCategory";
+import { isHotelsCategory, useHotelsOn } from "@/lib/hotelsCategory";
 import { useShopOpen } from "@/lib/shop";
 import { isShopCategory } from "@/lib/shopCategory";
 import { useSiteFlags } from "@/lib/siteFlags";
@@ -49,9 +49,12 @@ export function HeroCategoryStrip({
   toursTotal?: number | undefined;
 }) {
   // «Снаряжение» is the shop's tile (src/lib/shopCategory.ts): gone while the shop is closed;
-  // «Отели» (src/lib/hotelsCategory.ts) has no pages to lead to yet (docs/hotels-plan.md).
+  // «Отели» (src/lib/hotelsCategory.ts) is the tile of /hotels, with the flag «hotels».
   const shopOpen = useShopOpen();
-  const categories = all.filter((c) => (shopOpen || !isShopCategory(c)) && !isHotelsCategory(c));
+  const hotelsOn = useHotelsOn();
+  const categories = all.filter(
+    (c) => (shopOpen || !isShopCategory(c)) && (hotelsOn || !isHotelsCategory(c)),
+  );
   const lang = useLang();
   const t = useT().home;
   // What the visitor opened, read after hydration: the server and the first
@@ -297,14 +300,22 @@ function StoryItem({
   const photo = c.photo_url && !failed ? c.photo_url : null;
   // «Снаряжение» leads to the shop, not to the catalog (docs/shop.md).
   const shop = isShopCategory(c);
-  const tours = shop
-    ? rentOn
-      ? t.storyShop
-      : t.storyShopNoRent
-    : c.tours_count > 0
-      ? count(lang, c.tours_count, UNITS.tour)
-      : t.storySoon;
-  const href = shop ? localePath(lang, "/shop") : categoryCatalogHref(lang, c);
+  // «Отели» — to /hotels (docs/hotels-plan.md).
+  const hotels = isHotelsCategory(c);
+  const tours = hotels
+    ? t.storyHotels
+    : shop
+      ? rentOn
+        ? t.storyShop
+        : t.storyShopNoRent
+      : c.tours_count > 0
+        ? count(lang, c.tours_count, UNITS.tour)
+        : t.storySoon;
+  const href = shop
+    ? localePath(lang, "/shop")
+    : hotels
+      ? localePath(lang, "/hotels")
+      : categoryCatalogHref(lang, c);
 
   return (
     <li className={cn("shrink-0 snap-start", entering && "story-enter")}>

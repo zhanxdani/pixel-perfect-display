@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, EyeOff, Pencil, X } from "lucide-react";
+import { Check, ExternalLink, EyeOff, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Tag } from "@/components/admin/AdminUi";
@@ -10,6 +10,7 @@ import { rangeRu, som, somPer, upToGuestsRu } from "@/components/hotels/cabinet/
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { formatDateTime } from "@/lib/admin";
 import {
   hotelErrorMessage,
@@ -129,6 +130,8 @@ function HotelCard({
   hotel: StaffHotel;
   onDecide: (approve: boolean) => void;
 }) {
+  // With the section closed there is no page to open.
+  const on = useHotelsOn();
   const waiting = x.status === "pending" || (x.status === "published" && x.edited_after_review);
   const season =
     x.season_months.length === 12
@@ -146,6 +149,17 @@ function HotelCard({
           <p className="mt-0.5 break-words text-[14px] text-muted-foreground">
             {[ru.hotels.kinds[x.kind], x.place, x.region].filter(Boolean).join(" · ")}
           </p>
+          {x.status === "published" && on ? (
+            <a
+              href={`/hotels/${x.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex items-center gap-1.5 text-[14px] font-medium text-primary hover:underline"
+            >
+              {m.onSite}
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          ) : null}
         </div>
         <span className="flex flex-wrap gap-1.5">
           <Tag tone={tone[x.status]}>{ru.hotelCabinet.status[x.status]}</Tag>

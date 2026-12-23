@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { AgentsCredit } from "@/components/agents/AgentsCredit";
 import { Logo } from "@/components/Logo";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { SHOP_ON } from "@/lib/shop";
 import { useFlag, useSiteFlags, type SiteFlags } from "@/lib/siteFlags";
 import { routeTo, useLang, useT, type Dict, type SiteLang } from "@/i18n";
@@ -10,7 +11,7 @@ const footerColumns = (
   t: Dict,
   lang: SiteLang,
   flags: SiteFlags,
-  { guides }: { guides: boolean },
+  { guides, hotels }: { guides: boolean; hotels: boolean },
 ) =>
   [
     {
@@ -22,6 +23,8 @@ const footerColumns = (
         ...(SHOP_ON && flags.shop
           ? [{ to: routeTo(lang, "/shop"), label: t.footer.links.gear }]
           : []),
+        // «Отели» (docs/hotels-plan.md), once its flag is on for the visitor.
+        ...(hotels ? [{ to: routeTo(lang, "/hotels"), label: t.hotels.guest.title }] : []),
         { to: routeTo(lang, "/"), label: t.footer.links.destinations, hash: "destinations" },
         { to: routeTo(lang, "/contests"), label: t.footer.links.contests },
         { to: routeTo(lang, "/about"), label: t.footer.links.how, hash: "how" },
@@ -74,6 +77,7 @@ export function SiteFooter() {
   const flags = useSiteFlags();
   const columns = footerColumns(t, lang, flags, {
     guides: useFlag("hike_guides"),
+    hotels: useHotelsOn(),
   });
   return (
     <footer className="border-t border-border bg-card">

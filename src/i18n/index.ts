@@ -92,6 +92,8 @@ const TRANSLATED_PAGES = [
   /^\/battle\/?$/,
   // «Отельный бизнес» (docs/hotels-plan.md): the application of an owner.
   /^\/hotel-business\/?$/,
+  // «Отели» (docs/hotels-plan.md, О5): the list and a property.
+  /^\/hotels(\/[^/]+)?\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
   // «Станьте партнёром» (docs/partners.md).
   /^\/partnership\/?$/,

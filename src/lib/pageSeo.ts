@@ -83,6 +83,7 @@ export type StaticPage =
   | "guides"
   | "quiz"
   | "battle"
+  | "hotels"
   | "hotelBusiness"
   | "shop"
   | "shopNoRent"
@@ -102,11 +103,14 @@ export function staticHead(
   path: string,
   {
     robots,
+    langs,
     nodes = [],
     image,
     share,
   }: {
     robots?: Robots;
+    /** The languages the page is open in (all of them otherwise). */
+    langs?: readonly SiteLang[];
     nodes?: (JsonLdNode | null | undefined)[];
     /** The picture of the page's link preview (the site's own otherwise). */
     image?: { url: string; width: number; height: number; alt: string };
@@ -132,7 +136,7 @@ export function staticHead(
           }
         : {}),
     }),
-    links: alternates(path, lang),
+    links: alternates(path, lang, langs),
     scripts: nodes.some(Boolean) ? [jsonLd(...nodes)] : [],
   } satisfies Head;
 }
@@ -415,10 +419,13 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
  * is closed.
  */
 export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | undefined) {
-  const rollout = flags?.hotels;
-  const open =
-    rollout?.audience === "all" && (!rollout.langs?.length || rollout.langs.includes(lang));
   return staticHead(lang, "hotelBusiness", "/hotel-business", {
-    ...(open ? {} : { robots: "noindex,follow" as const }),
+    ...(hotelsListed(flags, lang) ? {} : { robots: "noindex,follow" as const }),
   });
+}
+
+/** «Отели» are open to every visitor in this language: only then in search. */
+export function hotelsListed(flags: SiteFlagsAnswer | undefined, lang: SiteLang): boolean {
+  const rollout = flags?.hotels;
+  return rollout?.audience === "all" && (!rollout.langs?.length || rollout.langs.includes(lang));
 }

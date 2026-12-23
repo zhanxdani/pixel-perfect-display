@@ -2,9 +2,9 @@ import { Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
-import { SelectBox } from "@/components/hotels/cabinet/fields";
 import { invalidProps, type FieldErrors } from "@/components/hotels/cabinet/forms";
 import { panelClass, primaryButtonClass, selectClass } from "@/components/hotels/styles";
+import { SelectBox } from "@/components/hotels/SelectBox";
 import ru from "@/i18n/ru";
 import {
   HOTEL_LIMITS,

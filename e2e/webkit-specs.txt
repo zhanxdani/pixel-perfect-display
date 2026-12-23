@@ -34,6 +34,8 @@ hotels-host.spec.ts
 hotels-cabinet.spec.ts
 # «Отели» in the panel and the bot's messages: the owner works from an iPhone (О4).
 hotels-admin.spec.ts
+# «Отели» for a guest: the native date fields, the request, the sign-in in between, 375 px (О5).
+hotels-guest.spec.ts
 
 # Phone screens of the catalog, the organizer's editor and the team chat.
 catalog.spec.ts

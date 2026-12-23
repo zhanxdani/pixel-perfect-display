@@ -10,7 +10,6 @@ import {
   Counter,
   Pills,
   Section,
-  SelectBox,
   Translations,
 } from "@/components/hotels/cabinet/fields";
 import { invalidProps, useShowChosen, type FieldErrors } from "@/components/hotels/cabinet/forms";
@@ -24,6 +23,7 @@ import {
   selectClass,
   textareaClass,
 } from "@/components/hotels/styles";
+import { SelectBox } from "@/components/hotels/SelectBox";
 import { Checkbox } from "@/components/ui/checkbox";
 import ru from "@/i18n/ru";
 import {

@@ -1319,7 +1319,7 @@
         "summary": "То, что нужно путешественнику кроме самого тура.",
         "details": [
           "На 22.12.2026 открыто «Снаряжение»; продажи eSIM выключены.",
-          "«Отели»: готовы база, кабинет владельца и админка, страниц для гостя ещё нет, docs/hotels-plan.md."
+          "«Отели»: страницы гостя, кабинет владельца и админка готовы, раздел закрыт флагом до запуска, docs/hotels-plan.md."
         ],
         "files": ["docs/project-tree/services.md", "docs/shop.md", "docs/hotels-plan.md"],
         "related": ["branch-tourist"],
@@ -1402,20 +1402,25 @@
           {
             "id": "hotels",
             "name": "«Отели»",
-            "subtitle": "Готовы база, кабинет владельца и админка",
+            "subtitle": "Готовы, закрыты флагом до запуска",
             "summary": "Жильё для путешественников: от гостиниц и юрт до мест под палатку. Прежний раздел жилья людям не открывали, он убран 22.12.2026; «Отели» делают по плану.",
             "details": [
               "База готова: владельцы и анкеты, объекты с проверкой, виды мест с ценой и количеством, календарь занятости, заявки, отзывы и жалобы.",
-              "Флаг hotels выключен, категория type-hotels в ряду видов туров скрыта. Команда работает с разделом и при выключенном флаге.",
+              "Флаг hotels выключен: ссылок, плитки в ряду видов и страниц для гостя не видно. Команда работает с разделом и при выключенном флаге.",
               "Тур в эту категорию не положить: триггер tour_categories_not_hotels.",
-              "Страниц для гостя ещё нет: их делает О5.",
+              "Гость: /hotels с датами и ценой за всю поездку, страница объекта с заявкой, «Мои заявки» → «Отели», отзыв после выезда. Деньги — владельцу на месте.",
               "Что и в каком порядке делать — docs/hotels-plan.md."
             ],
             "files": [
               "docs/hotels-plan.md",
+              "src/lib/hotels.ts",
               "src/lib/hotelsCategory.ts",
+              "src/components/hotels/guest/HotelsPage.tsx",
+              "src/components/hotels/guest/HotelGuestPage.tsx",
+              "e2e/hotels-guest.spec.ts",
               "supabase/migrations/20261222130000_cc_hotels_replace_homes.sql",
-              "supabase/migrations/20261223040000_cc_hotels.sql"
+              "supabase/migrations/20261223040000_cc_hotels.sql",
+              "supabase/migrations/20261223190000_cc_hotels_guest.sql"
             ],
             "related": ["site-flags", "role-hotel-host"],
             "color": 4,

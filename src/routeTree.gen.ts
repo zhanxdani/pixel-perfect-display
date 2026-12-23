@@ -33,6 +33,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShopCabinetRouteImport } from './routes/shop-cabinet'
 import { Route as SitemapContestsDotxmlRouteImport } from './routes/sitemap-contests[.]xml'
+import { Route as SitemapHotelsDotxmlRouteImport } from './routes/sitemap-hotels[.]xml'
 import { Route as SitemapOrganizersDotxmlRouteImport } from './routes/sitemap-organizers[.]xml'
 import { Route as SitemapPagesDotxmlRouteImport } from './routes/sitemap-pages[.]xml'
 import { Route as SitemapPartnersDotxmlRouteImport } from './routes/sitemap-partners[.]xml'
@@ -110,6 +111,8 @@ import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as EnTicketsRouteImport } from './routes/en.tickets'
 import { Route as EnTutorialsRouteImport } from './routes/en.tutorials'
+import { Route as HotelsIndexRouteImport } from './routes/hotels.index'
+import { Route as HotelsSlugRouteImport } from './routes/hotels.$slug'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
 import { Route as KyAboutRouteImport } from './routes/ky.about'
 import { Route as KyAccountRouteImport } from './routes/ky.account'
@@ -175,6 +178,8 @@ import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
 import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
+import { Route as EnHotelsIndexRouteImport } from './routes/en.hotels.index'
+import { Route as EnHotelsSlugRouteImport } from './routes/en.hotels.$slug'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
 import { Route as EnPartnersIndexRouteImport } from './routes/en.partners.index'
 import { Route as EnPartnersSlugRouteImport } from './routes/en.partners.$slug'
@@ -201,6 +206,8 @@ import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
 import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
+import { Route as KyHotelsIndexRouteImport } from './routes/ky.hotels.index'
+import { Route as KyHotelsSlugRouteImport } from './routes/ky.hotels.$slug'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
 import { Route as KyPartnersIndexRouteImport } from './routes/ky.partners.index'
 import { Route as KyPartnersSlugRouteImport } from './routes/ky.partners.$slug'
@@ -368,6 +375,11 @@ const ShopCabinetRoute = ShopCabinetRouteImport.update({
 const SitemapContestsDotxmlRoute = SitemapContestsDotxmlRouteImport.update({
   id: '/sitemap-contests.xml',
   path: '/sitemap-contests.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapHotelsDotxmlRoute = SitemapHotelsDotxmlRouteImport.update({
+  id: '/sitemap-hotels.xml',
+  path: '/sitemap-hotels.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapOrganizersDotxmlRoute = SitemapOrganizersDotxmlRouteImport.update({
@@ -755,6 +767,16 @@ const EnTutorialsRoute = EnTutorialsRouteImport.update({
   path: '/en/tutorials',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HotelsIndexRoute = HotelsIndexRouteImport.update({
+  id: '/hotels/',
+  path: '/hotels/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HotelsSlugRoute = HotelsSlugRouteImport.update({
+  id: '/hotels/$slug',
+  path: '/hotels/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KyIndexRoute = KyIndexRouteImport.update({
   id: '/ky/',
   path: '/ky/',
@@ -1079,6 +1101,16 @@ const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
   path: '/en/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnHotelsIndexRoute = EnHotelsIndexRouteImport.update({
+  id: '/en/hotels/',
+  path: '/en/hotels/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnHotelsSlugRoute = EnHotelsSlugRouteImport.update({
+  id: '/en/hotels/$slug',
+  path: '/en/hotels/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnOrganizersSlugRoute = EnOrganizersSlugRouteImport.update({
   id: '/en/organizers/$slug',
   path: '/en/organizers/$slug',
@@ -1207,6 +1239,16 @@ const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
 const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
   id: '/ky/dev/battle-map',
   path: '/ky/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyHotelsIndexRoute = KyHotelsIndexRouteImport.update({
+  id: '/ky/hotels/',
+  path: '/ky/hotels/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyHotelsSlugRoute = KyHotelsSlugRouteImport.update({
+  id: '/ky/hotels/$slug',
+  path: '/ky/hotels/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyOrganizersSlugRoute = KyOrganizersSlugRouteImport.update({
@@ -1490,6 +1532,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-hotels.xml': typeof SitemapHotelsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -1563,6 +1606,7 @@ export interface FileRoutesByFullPath {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
   '/ky/battle': typeof KyBattleRoute
@@ -1594,6 +1638,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/hotels/': typeof HotelsIndexRoute
   '/ky/': typeof KyIndexRoute
   '/partners/': typeof PartnersIndexRoute
   '/shop/': typeof ShopIndexRoute
@@ -1624,6 +1669,7 @@ export interface FileRoutesByFullPath {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1645,6 +1691,7 @@ export interface FileRoutesByFullPath {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1668,11 +1715,13 @@ export interface FileRoutesByFullPath {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
+  '/en/hotels/': typeof EnHotelsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/hotels/': typeof KyHotelsIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
   '/ky/tours/': typeof KyToursIndexRoute
@@ -1729,6 +1778,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-hotels.xml': typeof SitemapHotelsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -1801,6 +1851,7 @@ export interface FileRoutesByTo {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
@@ -1831,6 +1882,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/contests': typeof ContestsIndexRoute
   '/en': typeof EnIndexRoute
+  '/hotels': typeof HotelsIndexRoute
   '/ky': typeof KyIndexRoute
   '/partners': typeof PartnersIndexRoute
   '/shop': typeof ShopIndexRoute
@@ -1861,6 +1913,7 @@ export interface FileRoutesByTo {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -1882,6 +1935,7 @@ export interface FileRoutesByTo {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -1905,11 +1959,13 @@ export interface FileRoutesByTo {
   '/admin/xp': typeof AdminXpIndexRoute
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
+  '/en/hotels': typeof EnHotelsIndexRoute
   '/en/partners': typeof EnPartnersIndexRoute
   '/en/shop': typeof EnShopIndexRoute
   '/en/tours': typeof EnToursIndexRoute
   '/ky/account': typeof KyAccountIndexRoute
   '/ky/contests': typeof KyContestsIndexRoute
+  '/ky/hotels': typeof KyHotelsIndexRoute
   '/ky/partners': typeof KyPartnersIndexRoute
   '/ky/shop': typeof KyShopIndexRoute
   '/ky/tours': typeof KyToursIndexRoute
@@ -1968,6 +2024,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/shop-cabinet': typeof ShopCabinetRoute
   '/sitemap-contests.xml': typeof SitemapContestsDotxmlRoute
+  '/sitemap-hotels.xml': typeof SitemapHotelsDotxmlRoute
   '/sitemap-organizers.xml': typeof SitemapOrganizersDotxmlRoute
   '/sitemap-pages.xml': typeof SitemapPagesDotxmlRoute
   '/sitemap-partners.xml': typeof SitemapPartnersDotxmlRoute
@@ -2041,6 +2098,7 @@ export interface FileRoutesById {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
   '/ky/battle': typeof KyBattleRoute
@@ -2073,6 +2131,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/hotels/': typeof HotelsIndexRoute
   '/ky/': typeof KyIndexRoute
   '/partners/': typeof PartnersIndexRoute
   '/shop/': typeof ShopIndexRoute
@@ -2103,6 +2162,7 @@ export interface FileRoutesById {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
   '/en/shop/sell': typeof EnShopSellRoute
@@ -2124,6 +2184,7 @@ export interface FileRoutesById {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
   '/ky/shop/sell': typeof KyShopSellRoute
@@ -2147,11 +2208,13 @@ export interface FileRoutesById {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
+  '/en/hotels/': typeof EnHotelsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/hotels/': typeof KyHotelsIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
   '/ky/tours/': typeof KyToursIndexRoute
@@ -2212,6 +2275,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
+    | '/sitemap-hotels.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2285,6 +2349,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
     | '/ky/battle'
@@ -2316,6 +2381,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/hotels/'
     | '/ky/'
     | '/partners/'
     | '/shop/'
@@ -2346,6 +2412,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2367,6 +2434,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2390,11 +2458,13 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
+    | '/en/hotels/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
+    | '/ky/hotels/'
     | '/ky/partners/'
     | '/ky/shop/'
     | '/ky/tours/'
@@ -2451,6 +2521,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
+    | '/sitemap-hotels.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2523,6 +2594,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/hotels/$slug'
     | '/ky/about'
     | '/ky/battle'
     | '/ky/delete-account'
@@ -2553,6 +2625,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contests'
     | '/en'
+    | '/hotels'
     | '/ky'
     | '/partners'
     | '/shop'
@@ -2583,6 +2656,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2604,6 +2678,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2627,11 +2702,13 @@ export interface FileRouteTypes {
     | '/admin/xp'
     | '/en/account'
     | '/en/contests'
+    | '/en/hotels'
     | '/en/partners'
     | '/en/shop'
     | '/en/tours'
     | '/ky/account'
     | '/ky/contests'
+    | '/ky/hotels'
     | '/ky/partners'
     | '/ky/shop'
     | '/ky/tours'
@@ -2689,6 +2766,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/shop-cabinet'
     | '/sitemap-contests.xml'
+    | '/sitemap-hotels.xml'
     | '/sitemap-organizers.xml'
     | '/sitemap-pages.xml'
     | '/sitemap-partners.xml'
@@ -2762,6 +2840,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
     | '/ky/battle'
@@ -2794,6 +2873,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/hotels/'
     | '/ky/'
     | '/partners/'
     | '/shop/'
@@ -2824,6 +2904,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
     | '/en/shop/sell'
@@ -2845,6 +2926,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
     | '/ky/shop/sell'
@@ -2868,11 +2950,13 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
+    | '/en/hotels/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
+    | '/ky/hotels/'
     | '/ky/partners/'
     | '/ky/shop/'
     | '/ky/tours/'
@@ -2932,6 +3016,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShopCabinetRoute: typeof ShopCabinetRoute
   SitemapContestsDotxmlRoute: typeof SitemapContestsDotxmlRoute
+  SitemapHotelsDotxmlRoute: typeof SitemapHotelsDotxmlRoute
   SitemapOrganizersDotxmlRoute: typeof SitemapOrganizersDotxmlRoute
   SitemapPagesDotxmlRoute: typeof SitemapPagesDotxmlRoute
   SitemapPartnersDotxmlRoute: typeof SitemapPartnersDotxmlRoute
@@ -2970,6 +3055,7 @@ export interface RootRouteChildren {
   EnTermsRoute: typeof EnTermsRoute
   EnTicketsRoute: typeof EnTicketsRoute
   EnTutorialsRoute: typeof EnTutorialsRoute
+  HotelsSlugRoute: typeof HotelsSlugRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
   KyBattleRoute: typeof KyBattleRoute
@@ -2998,6 +3084,7 @@ export interface RootRouteChildren {
   UnsubscribeContestsRoute: typeof UnsubscribeContestsRoute
   ContestsIndexRoute: typeof ContestsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
+  HotelsIndexRoute: typeof HotelsIndexRoute
   KyIndexRoute: typeof KyIndexRoute
   PartnersIndexRoute: typeof PartnersIndexRoute
   ShopIndexRoute: typeof ShopIndexRoute
@@ -3007,6 +3094,7 @@ export interface RootRouteChildren {
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
   EnDevBattleMapRoute: typeof EnDevBattleMapRoute
+  EnHotelsSlugRoute: typeof EnHotelsSlugRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
   EnShopSellRoute: typeof EnShopSellRoute
@@ -3017,6 +3105,7 @@ export interface RootRouteChildren {
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
   KyDevBattleMapRoute: typeof KyDevBattleMapRoute
+  KyHotelsSlugRoute: typeof KyHotelsSlugRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
   KyShopSellRoute: typeof KyShopSellRoute
@@ -3027,10 +3116,12 @@ export interface RootRouteChildren {
   ShopSellerItemRoute: typeof ShopSellerItemRoute
   ShopSellersSlugRoute: typeof ShopSellersSlugRoute
   EnContestsIndexRoute: typeof EnContestsIndexRoute
+  EnHotelsIndexRoute: typeof EnHotelsIndexRoute
   EnPartnersIndexRoute: typeof EnPartnersIndexRoute
   EnShopIndexRoute: typeof EnShopIndexRoute
   EnToursIndexRoute: typeof EnToursIndexRoute
   KyContestsIndexRoute: typeof KyContestsIndexRoute
+  KyHotelsIndexRoute: typeof KyHotelsIndexRoute
   KyPartnersIndexRoute: typeof KyPartnersIndexRoute
   KyShopIndexRoute: typeof KyShopIndexRoute
   KyToursIndexRoute: typeof KyToursIndexRoute
@@ -3217,6 +3308,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap-contests.xml'
       fullPath: '/sitemap-contests.xml'
       preLoaderRoute: typeof SitemapContestsDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap-hotels.xml': {
+      id: '/sitemap-hotels.xml'
+      path: '/sitemap-hotels.xml'
+      fullPath: '/sitemap-hotels.xml'
+      preLoaderRoute: typeof SitemapHotelsDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap-organizers.xml': {
@@ -3758,6 +3856,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTutorialsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/hotels/': {
+      id: '/hotels/'
+      path: '/hotels'
+      fullPath: '/hotels/'
+      preLoaderRoute: typeof HotelsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hotels/$slug': {
+      id: '/hotels/$slug'
+      path: '/hotels/$slug'
+      fullPath: '/hotels/$slug'
+      preLoaderRoute: typeof HotelsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ky/': {
       id: '/ky/'
       path: '/ky'
@@ -4213,6 +4325,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/hotels/': {
+      id: '/en/hotels/'
+      path: '/en/hotels'
+      fullPath: '/en/hotels/'
+      preLoaderRoute: typeof EnHotelsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/hotels/$slug': {
+      id: '/en/hotels/$slug'
+      path: '/en/hotels/$slug'
+      fullPath: '/en/hotels/$slug'
+      preLoaderRoute: typeof EnHotelsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/organizers/$slug': {
       id: '/en/organizers/$slug'
       path: '/en/organizers/$slug'
@@ -4393,6 +4519,20 @@ declare module '@tanstack/react-router' {
       path: '/ky/dev/battle-map'
       fullPath: '/ky/dev/battle-map'
       preLoaderRoute: typeof KyDevBattleMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/hotels/': {
+      id: '/ky/hotels/'
+      path: '/ky/hotels'
+      fullPath: '/ky/hotels/'
+      preLoaderRoute: typeof KyHotelsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/hotels/$slug': {
+      id: '/ky/hotels/$slug'
+      path: '/ky/hotels/$slug'
+      fullPath: '/ky/hotels/$slug'
+      preLoaderRoute: typeof KyHotelsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/organizers/$slug': {
@@ -5029,6 +5169,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ShopCabinetRoute: ShopCabinetRoute,
   SitemapContestsDotxmlRoute: SitemapContestsDotxmlRoute,
+  SitemapHotelsDotxmlRoute: SitemapHotelsDotxmlRoute,
   SitemapOrganizersDotxmlRoute: SitemapOrganizersDotxmlRoute,
   SitemapPagesDotxmlRoute: SitemapPagesDotxmlRoute,
   SitemapPartnersDotxmlRoute: SitemapPartnersDotxmlRoute,
@@ -5067,6 +5208,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnTermsRoute: EnTermsRoute,
   EnTicketsRoute: EnTicketsRoute,
   EnTutorialsRoute: EnTutorialsRoute,
+  HotelsSlugRoute: HotelsSlugRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
   KyBattleRoute: KyBattleRoute,
@@ -5095,6 +5237,7 @@ const rootRouteChildren: RootRouteChildren = {
   UnsubscribeContestsRoute: UnsubscribeContestsRoute,
   ContestsIndexRoute: ContestsIndexRoute,
   EnIndexRoute: EnIndexRoute,
+  HotelsIndexRoute: HotelsIndexRoute,
   KyIndexRoute: KyIndexRoute,
   PartnersIndexRoute: PartnersIndexRoute,
   ShopIndexRoute: ShopIndexRoute,
@@ -5104,6 +5247,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
   EnDevBattleMapRoute: EnDevBattleMapRoute,
+  EnHotelsSlugRoute: EnHotelsSlugRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
   EnShopSellRoute: EnShopSellRoute,
@@ -5114,6 +5258,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
   KyDevBattleMapRoute: KyDevBattleMapRoute,
+  KyHotelsSlugRoute: KyHotelsSlugRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,
   KyShopSellRoute: KyShopSellRoute,
@@ -5124,10 +5269,12 @@ const rootRouteChildren: RootRouteChildren = {
   ShopSellerItemRoute: ShopSellerItemRoute,
   ShopSellersSlugRoute: ShopSellersSlugRoute,
   EnContestsIndexRoute: EnContestsIndexRoute,
+  EnHotelsIndexRoute: EnHotelsIndexRoute,
   EnPartnersIndexRoute: EnPartnersIndexRoute,
   EnShopIndexRoute: EnShopIndexRoute,
   EnToursIndexRoute: EnToursIndexRoute,
   KyContestsIndexRoute: KyContestsIndexRoute,
+  KyHotelsIndexRoute: KyHotelsIndexRoute,
   KyPartnersIndexRoute: KyPartnersIndexRoute,
   KyShopIndexRoute: KyShopIndexRoute,
   KyToursIndexRoute: KyToursIndexRoute,

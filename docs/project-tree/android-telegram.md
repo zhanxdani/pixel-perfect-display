@@ -325,7 +325,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Команде: `hotel_application_new` (новая анкета), `hotel_submitted` (объект на проверку), `hotel_request_new` и `hotel_request_cancelled`, если владелец сам заявку не увидит.
 - Владельцу по-русски: `hotel_reviewed`, `hotel_request_new`, `hotel_request_cancelled`, `hotel_review_new`. Ответ на анкету, `hotel_application_result`, — на языке анкеты.
 - Гостю на языке заявки: `hotel_request_status` — приняли (с адресом и WhatsApp владельца), отказали, отменили или не ответили до заезда.
-- Кнопки гостя ведут на `/account/bookings?tab=hotels` и `/hotels/<адрес>`: эти страницы появятся в О5.
+- Кнопки гостя ведут на `/account/bookings?tab=hotels` и `/hotels/<адрес>`.
 
 - **Код:** `supabase/functions/telegram-notify/hotels.ts`, `supabase/functions/telegram-notify/common.ts`, `supabase/functions/telegram-notify/shop.ts`, `supabase/migrations/20261223040000_cc_hotels.sql`
 - **Таблицы:** `telegram_shop_notifications`

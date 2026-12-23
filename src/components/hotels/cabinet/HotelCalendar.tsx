@@ -2,7 +2,8 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Field, TextInput } from "@/components/auth/AuthForm";
-import { EmptyPanel, Pills, SelectBox } from "@/components/hotels/cabinet/fields";
+import { EmptyPanel, Pills } from "@/components/hotels/cabinet/fields";
+import { SelectBox } from "@/components/hotels/SelectBox";
 import type { GoTo } from "@/components/hotels/cabinet/search";
 import { dayRu, som } from "@/components/hotels/cabinet/words";
 import {
