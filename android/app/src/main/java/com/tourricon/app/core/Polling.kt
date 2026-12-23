@@ -1,4 +1,4 @@
-package com.tourricon.app.features.chats
+package com.tourricon.app.core
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * When the section asks the server again. The site's chats ask, they do not
+ * When a screen asks the server again. The site's chats ask, they do not
  * listen (docs/booking-chat.md, docs/friend-chat.md), and so does the app,
  * with the site's pauses.
  */
@@ -23,6 +23,9 @@ enum class PollPlan(private val every: Duration) {
 
     /** The list of conversations and the bell. */
     LIST(15.seconds),
+
+    /** The live feed of the battle (BATTLE_FEED_INTERVAL_MS in src/lib/battleFeed.ts). */
+    FEED(45.seconds),
 
     /** The unread, whatever screen is open. */
     COUNTERS(60.seconds);

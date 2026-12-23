@@ -45,10 +45,11 @@ class Notifier(private val context: Context) {
 
     /** Opens a place of the app by its address on the site (MainActivity.follow). */
     fun opening(path: String): PendingIntent = PendingIntent.getActivity(
-        context, 0,
-        Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData((AppConfig.SITE + path).toUri()),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        context, 0, intent(path), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
+
+    fun intent(path: String): Intent =
+        Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData((AppConfig.SITE + path).toUri())
 
     /** A new one with the same [tag] takes the place of the old one. */
     fun post(tag: String, notice: NotificationCompat.Builder) {

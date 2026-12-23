@@ -8,6 +8,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- «Отметить поход» (features/battle/CaptureScreen.kt): the photo is made
+         now, and the place is attached to it. Both are asked for only there. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
 
     <queries>
         <!-- The browser that shows Google's sign-in page. -->
@@ -61,6 +72,50 @@
             </intent-filter>
         </receiver>
 
+        <!-- The widgets of the home screen (features/widgets). -->
+        <receiver
+            android:name=".features.widgets.NextTripWidget"
+            android:exported="false"
+            android:label="@string/widgets_gallery_trip_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_trip" />
+        </receiver>
+        <receiver
+            android:name=".features.widgets.SeasonWidget"
+            android:exported="false"
+            android:label="@string/widgets_gallery_season_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_season" />
+        </receiver>
+
+        <!-- «Отметить поход» among the phone's quick settings. -->
+        <service
+            android:name=".features.widgets.CheckinTile"
+            android:exported="true"
+            android:icon="@drawable/ic_checkin"
+            android:label="@string/battle_home_checkin_title"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Notifications through Google's services (features/chats/GoogleMessages.kt).
              The phone gets its name there only after the person allowed them. -->
         <service
@@ -92,6 +147,17 @@
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
+        </provider>
+
+        <!-- The phone's camera writes a photo for a contest here, and nothing else is shared. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
         </provider>
     </application>
 </manifest>

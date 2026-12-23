@@ -45,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -61,9 +60,8 @@ import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.Route
-import com.tourricon.app.core.design.AppButton
-import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.ButtonKind
+import com.tourricon.app.core.design.NoticeCard
 import com.tourricon.app.core.design.Pill
 import com.tourricon.app.core.design.Radius
 import com.tourricon.app.core.design.ReadableWidth
@@ -224,7 +222,7 @@ private fun Trips(signedIn: Boolean, trips: List<HikeTrip>?, notes: Map<String, 
     val graph = LocalGraph.current
     val navigator = LocalNavigator.current
     if (!signedIn) {
-        return Notice(
+        return NoticeCard(
             Icons.Rounded.Hiking, stringResource(R.string.guest_title), stringResource(R.string.guest_text),
             stringResource(R.string.guest_signIn),
         ) { graph.gate.signIn(R.string.auth_reason_hike) }
@@ -232,7 +230,7 @@ private fun Trips(signedIn: Boolean, trips: List<HikeTrip>?, notes: Map<String, 
     if (trips == null) return
     val nearest = trips.firstOrNull { it.ticket != null }
     if (nearest == null) {
-        Notice(
+        NoticeCard(
             Icons.Rounded.Hiking, stringResource(R.string.trip_none_title), stringResource(R.string.trip_none_text),
             stringResource(R.string.trip_none_action),
         ) { navigator.show(AppTab.TOURS) }
@@ -269,7 +267,7 @@ private fun Trips(signedIn: Boolean, trips: List<HikeTrip>?, notes: Map<String, 
 private fun Saved(tours: List<SavedTour>) {
     val navigator = LocalNavigator.current
     if (tours.isEmpty()) {
-        return Notice(
+        return NoticeCard(
             Icons.Rounded.BookmarkBorder, stringResource(R.string.saved_title), stringResource(R.string.saved_empty),
             stringResource(R.string.saved_action), ButtonKind.SECONDARY,
         ) { navigator.show(AppTab.TOURS) }
@@ -308,12 +306,12 @@ private fun ArticleList(guides: List<HikeGuide>, state: GuidesState, known: Bool
     }
     if (!known) return
     if (state.syncedAt == null && !state.missing) {
-        Notice(
+        NoticeCard(
             Icons.AutoMirrored.Rounded.MenuBook,
             stringResource(R.string.articles_never_title), stringResource(R.string.articles_never_text),
         )
     } else {
-        Notice(
+        NoticeCard(
             Icons.AutoMirrored.Rounded.MenuBook,
             stringResource(R.string.articles_soon_title), stringResource(R.string.articles_soon_text),
         )
@@ -323,7 +321,7 @@ private fun ArticleList(guides: List<HikeGuide>, state: GuidesState, known: Bool
 @Composable
 private fun Found(guides: List<HikeGuide>) =
     if (guides.isEmpty()) {
-        Notice(Icons.Rounded.SearchOff, stringResource(R.string.search_empty_title), stringResource(R.string.search_empty_text))
+        NoticeCard(Icons.Rounded.SearchOff, stringResource(R.string.search_empty_title), stringResource(R.string.search_empty_text))
     } else {
         Box(Modifier.widthIn(max = ReadableWidth)) { Articles(guides) }
     }
@@ -348,31 +346,4 @@ private fun PlaceRow(
         text?.takeIf { it.isNotBlank() }?.let { Quiet(it) }
     }
     end()
-}
-
-/** Nothing here yet: why, and what can be done about it. */
-@Composable
-private fun Notice(
-    icon: ImageVector,
-    title: String,
-    text: String,
-    action: String? = null,
-    kind: ButtonKind = ButtonKind.PRIMARY,
-    onAction: () -> Unit = {},
-) = AppCard {
-    Column(Modifier.padding(Space.l), Arrangement.spacedBy(Space.m)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), Arrangement.spacedBy(Space.xs)) {
-                Text(
-                    title,
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Quiet(text)
-            }
-        }
-        if (action != null) AppButton(action, onAction, kind = kind)
-    }
 }

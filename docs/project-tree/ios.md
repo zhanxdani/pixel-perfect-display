@@ -241,7 +241,7 @@
 - **Таблицы:** `xp_claims`, `locations`
 - **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `get_contest_page`, `submit_contest_entry`
 - **Флаг:** xp_claims
-- **Приложения:** iOS: родной экран. Android: страница сайта.
+- **Приложения:** iOS: родной экран. Android: свои экраны.
 - **Подробно:** `docs/ios-battle.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`, `docs/ios-living-look.md`
 - **Тесты:** `ios/TourriconTests/Battle/ClaimFormTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Battle/LeagueUpTests.swift`, `supabase/tests/cc_xp_claims_test.sql`
 
@@ -299,7 +299,7 @@
 - **Код:** `ios/Tourricon/Features/Passport/PassportScreen.swift`, `ios/Tourricon/Features/Passport/PassportModel.swift`, `ios/Tourricon/Features/Passport/StampArrivalSheet.swift`, `ios/Tourricon/Features/Passport/KyrgyzstanMapData.swift`, `ios/Tourricon/Features/Story/Trip.swift`, `ios/Tourricon/Features/Story/YearReview.swift`, `ios/Tourricon/Features/Story/StoryCard.swift`, `supabase/migrations/20261221100000_cc_passport.sql`
 - **Таблицы:** `bookings`, `tour_locations`, `locations`, `xp_claims`
 - **Функции базы:** `my_passport`, `my_xp_claims`, `get_battle`
-- **Приложения:** iOS: родной экран. На сайте и в Android такого экрана нет.
+- **Приложения:** iOS: родной экран. Android: свой паспорт, без карточек поездок и «Итогов года». На сайте такого экрана нет.
 - **Подробно:** `docs/ios-passport.md`, `docs/ios-trip-story.md`, `docs/ios-living-look.md`
 - **Тесты:** `ios/TourriconTests/Passport/PassportTests.swift`, `ios/TourriconTests/StoryTests.swift`, `ios/TourriconTests/LivingLookTests.swift`, `supabase/tests/cc_passport_test.sql`
 
