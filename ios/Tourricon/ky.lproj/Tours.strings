@@ -136,6 +136,8 @@
 "booking.total" = "{total} сом";
 "booking.tourUnavailable" = "Тур мындан ары жеткиликсиз";
 "booking.unconfirmed" = "Өтүнмө жөнөтүү үчүн email дарегиңизди ырастаңыз. {email} дарегине кат жөнөттүк.";
+"bookings.others" = "Калган өтүнмөлөр";
+"bookings.others.text" = "Топ менен, отелдер, дүкөндөр — сайтта";
 "catalog.allTours" = "Бардык турлар";
 "catalog.allTypes" = "Баары";
 "catalog.close" = "Жабуу";

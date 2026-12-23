@@ -479,7 +479,7 @@ node scripts/mindmap.mjs            # перерисовать карты
 
 | Работа                                                     | Где описана                                                                                      |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| «Отели»: запуск (дела владельца) и приложения (О7)         | [hotels.md](hotels.md#как-открыть-раздел), [hotels-plan.md](hotels-plan.md)                      |
+| «Отели»: запуск (дела владельца)                           | [hotels.md](hotels.md#как-открыть-раздел), [hotels-plan.md](hotels-plan.md)                      |
 | iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
 | Android: шаги 6–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
 | План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                   |

@@ -45,7 +45,7 @@
 - **Функции базы:** `submit_shop_request`, `my_shop_requests`, `cancel_shop_request`, `seller_set_shop_request_status`, `admin_set_shop_request_status`
 - **Edge-функции:** `telegram-notify`
 - **Флаг:** выключатель shop
-- **Приложения:** На iPhone заявки в магазины открываются строкой «Остальные заявки» внизу родных «Моих заявок»: это страница сайта. На Android отдельной строки нет, адрес открывается как страница сайта.
+- **Приложения:** Заявки в магазины открываются строкой «Остальные заявки» внизу родных «Моих заявок», на iPhone и Android: это страница сайта.
 - **Подробно:** `docs/shop.md`, `docs/account-deletion.md`
 - **Тесты:** `e2e/shop.spec.ts`, `supabase/tests/cc_shop_test.sql`, `supabase/tests/cc_shop_closed_rules_test.sql`
 
@@ -184,7 +184,7 @@
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`, `categories`, `site_flags`
 - **Функции базы:** `get_hotels`, `get_hotel`, `hotels_sitemap`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `hotels_remind`, `_tour_categories_not_hotels`, `apply_category_order`
 - **Флаг:** hotels
-- **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
+- **Приложения:** Родных экранов нет: `/hotels` открывается страницей сайта, заявки гостя — строкой «Остальные заявки» в «Моих заявках». Вид «Отели» спрятан в списках туров обоих приложений.
 - **Подробно:** `docs/hotels.md`, `docs/hotels-plan.md`, `docs/flags.md`
 - **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_guest_test.sql`, `supabase/tests/cc_hotels_answers_test.sql`, `supabase/tests/cc_hotels_samples_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-guest.spec.ts`, `e2e/hotels-answers.spec.ts`, `e2e/hotels-category.spec.ts`
 
@@ -208,7 +208,7 @@
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`
 - **Функции базы:** `my_hotel_state`, `submit_hotel_application`, `host_save_hotel_host`, `host_hotels`, `host_hotel`, `host_save_hotel`, `host_submit_hotel`, `host_set_hotel_active`, `host_delete_hotel`, `host_save_hotel_unit`, `host_delete_hotel_unit`, `host_save_unit_price`, `host_delete_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `host_hotel_reviews`, `host_reply_hotel_review`
 - **Флаг:** hotels
-- **Приложения:** Родных экранов нет, страницы сайта откроет О7.
+- **Приложения:** Родных экранов нет, это страницы сайта. Адрес `/hotel-cabinet` в обоих приложениях записан как страница только на русском.
 - **Подробно:** `docs/hotels.md`, `docs/i18n.md`
 - **Тесты:** `e2e/hotels-host.spec.ts`, `e2e/hotels-cabinet.spec.ts`
 

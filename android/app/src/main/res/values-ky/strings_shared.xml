@@ -188,6 +188,8 @@
     <string name="booking_total">{total} сом</string>
     <string name="booking_tourUnavailable">Тур мындан ары жеткиликсиз</string>
     <string name="booking_unconfirmed">Өтүнмө жөнөтүү үчүн email дарегиңизди ырастаңыз. {email} дарегине кат жөнөттүк.</string>
+    <string name="bookings_others">Калган өтүнмөлөр</string>
+    <string name="bookings_others_text">Топ менен, отелдер, дүкөндөр — сайтта</string>
     <string name="catalog_allTours">Бардык турлар</string>
     <string name="catalog_allTypes">Баары</string>
     <string name="catalog_close">Жабуу</string>

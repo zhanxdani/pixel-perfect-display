@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -91,6 +92,8 @@ fun MyBookingsScreen(onBack: () -> Unit) {
     val navigator = LocalNavigator.current
     val store = LocalGraph.current.tours.bookings
     var status by rememberSaveable { mutableStateOf<String?>(null) }
+    // The person's other requests have no screen here: the site's page does.
+    val others = { navigator.push(Route.Web(Route.MyBookings.webPath)) }
     Page(stringResource(R.string.booking_myBookings), onBack) { insets ->
         Bookings(store, insets) {
             if (store.bookings.isEmpty()) {
@@ -100,6 +103,8 @@ fun MyBookingsScreen(onBack: () -> Unit) {
                     stringResource(R.string.app_bookings_empty_text),
                     action = stringResource(R.string.catalog_allTours),
                     onAction = { navigator.show(AppTab.TOURS) },
+                    more = stringResource(R.string.bookings_others),
+                    onMore = others,
                 )
                 return@Bookings
             }
@@ -115,6 +120,19 @@ fun MyBookingsScreen(onBack: () -> Unit) {
                     BookingRow(booking, Modifier.animateItem().widthIn(max = ReadableWidth)) {
                         navigator.push(Route.Booking(booking.id))
                     }
+                }
+                item {
+                    RowGroup(
+                        listOf({
+                            ListRow(
+                                stringResource(R.string.bookings_others),
+                                Icons.Rounded.Public,
+                                note = stringResource(R.string.bookings_others_text),
+                                onClick = others,
+                            )
+                        }),
+                        Modifier.widthIn(max = ReadableWidth),
+                    )
                 }
             }
         }

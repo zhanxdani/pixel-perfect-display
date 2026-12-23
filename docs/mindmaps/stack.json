@@ -475,7 +475,7 @@
               "Для организатора страницами сайта остаются сообщения, чат заявки из списка заявок, анкета «Стать организатором», тур «Вокруг света», переводы тура. Бота Telegram можно подключить и в самом приложении («Профиль» → «Настройки» → «Telegram-бот»), но кабинет при отправке тура ведёт за этим на сайт.",
               "Адреса tourricon.com остаются в этом же окне, чужие адреса уходят в Safari; исключение — шаги входа через Telegram (AppConfig.isSignInStep).",
               "Страница говорит с приложением через window.webkit.messageHandlers.tourricon. Приложение понимает пять сообщений: googleSignIn, back, sessionSync, sessionRefresh, signedOut.",
-              "Страница открывается на языке телефона; /organizer, /admin, /auth, /shop-cabinet и /checkin — без приставки языка."
+              "Страница открывается на языке телефона; /organizer, /admin, /auth, /shop-cabinet, /hotel-cabinet и /checkin — без приставки языка."
             ],
             "files": [
               "docs/ios-app.md",

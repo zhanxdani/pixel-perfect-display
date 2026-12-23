@@ -65,6 +65,10 @@ class RouteParserTest {
         to("/organizer/tours/new", Route.Web("/organizer/tours/new"))
         // A tab's page with something to show on it is not the bare tab.
         to("/account/bookings?tab=gear", Route.Web("/account/bookings?tab=gear"))
+        // What the letters and notices about a stay open.
+        to("/en/account/bookings?tab=hotels", Route.Web("/account/bookings?tab=hotels"))
+        to("/hotels/yurt-son-kul", Route.Web("/hotels/yurt-son-kul"))
+        to("/hotel-cabinet?tab=requests", Route.Web("/hotel-cabinet?tab=requests"))
         // The guide's page behind a ticket's code: the site's own.
         to("/checkin/b1", Route.Web("/checkin/b1"))
         assertEquals(AppTab.PROFILE, Route.Web("/checkin/b1").tab)
@@ -115,6 +119,10 @@ class RouteParserTest {
         assertEquals("/en/account/bookings?id=4", url("/account/bookings?id=4", "en"))
         // The organizer's cabinet is in Russian only; «/organizers/…» is not it.
         assertEquals("/organizer/tours", url("/organizer/tours", "en"))
+        // So is the cabinet of a stay's owner; its form and the stays are not.
+        assertEquals("/hotel-cabinet?tab=requests", url("/hotel-cabinet?tab=requests", "en"))
+        assertEquals("/en/hotel-business", url("/hotel-business", "en"))
+        assertEquals("/ky/hotels/yurt-son-kul", url("/hotels/yurt-son-kul", "ky"))
         assertEquals("/en/organizers/altyn", url("/organizers/altyn", "en"))
         assertEquals("/en/tours", url("/en/tours", "en"))
     }

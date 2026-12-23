@@ -188,6 +188,8 @@
     <string name="booking_total">{total} сом</string>
     <string name="booking_tourUnavailable">Тур больше недоступен</string>
     <string name="booking_unconfirmed">Подтвердите email, чтобы оставлять заявки. Мы отправили письмо на {email}.</string>
+    <string name="bookings_others">Остальные заявки</string>
+    <string name="bookings_others_text">Компанией, отели и магазины — на сайте</string>
     <string name="catalog_allTours">Все туры</string>
     <string name="catalog_allTypes">Все</string>
     <string name="catalog_close">Закрыть</string>

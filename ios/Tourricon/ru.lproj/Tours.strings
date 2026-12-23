@@ -136,6 +136,8 @@
 "booking.total" = "{total} сом";
 "booking.tourUnavailable" = "Тур больше недоступен";
 "booking.unconfirmed" = "Подтвердите email, чтобы оставлять заявки. Мы отправили письмо на {email}.";
+"bookings.others" = "Остальные заявки";
+"bookings.others.text" = "Компанией, отели и магазины — на сайте";
 "catalog.allTours" = "Все туры";
 "catalog.allTypes" = "Все";
 "catalog.close" = "Закрыть";

@@ -82,18 +82,28 @@ fun GroupPiece(index: Int, last: Int, modifier: Modifier = Modifier, content: @C
     )
 }
 
-/** One row: an icon, a title, a value on the right, an arrow when the row opens a screen. */
+/** One row: an icon, a title with a note under it, a value on the right, an arrow when the row opens a screen. */
 @Composable
 fun ListRow(
     title: String,
     icon: ImageVector,
     modifier: Modifier = Modifier,
+    note: String? = null,
     value: String? = null,
     opens: Boolean = true,
     onClick: () -> Unit,
 ) {
     ListRowLayout(modifier.clickable(role = Role.Button, onClick = onClick), icon) {
-        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (value != null) {
             Text(
                 value,

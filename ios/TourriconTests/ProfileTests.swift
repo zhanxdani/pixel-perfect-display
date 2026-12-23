@@ -222,6 +222,12 @@ import UIKit
     @Test func aRefusalIsSaidInWords() {
         let open = PostgrestError(hint: "tourist_open_bookings", code: "42501", message: "tourist_open_bookings: Сначала отмените")
         #expect(AccountText.failure(open) == AccountText.s("error.tourist_open_bookings"))
+        // Why an account is not deleted: requests for a stay, on either side.
+        for hint in ["hotel_open_requests", "hotel_host_open_requests"] {
+            let stay = PostgrestError(hint: hint, code: "42501", message: "\(hint): Сначала закройте")
+            #expect(AccountText.failure(stay) == AccountText.s("error.\(hint)"))
+            #expect(AccountText.s("error.\(hint)") != "error.\(hint)")
+        }
         #expect(AccountText.failure(URLError(.notConnectedToInternet)) == AccountText.s("error.offline"))
         #expect(AccountText.failure(PostgrestError(message: "what")) == AccountText.s("error.generic"))
         #expect(AccountText.s("error.generic") != "error.generic")
