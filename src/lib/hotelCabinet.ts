@@ -712,7 +712,7 @@ export function useHostHotelRequests(enabled: boolean) {
   });
 }
 
-/** The guest learns of the answer in Telegram. */
+/** The guest learns of the answer by letter, in Telegram and on the phone. */
 export const useAnswerHotelRequest = () =>
   useCabinetAction(
     (v: { id: string; status: "accepted" | "rejected" | "cancelled"; message: string | null }) =>

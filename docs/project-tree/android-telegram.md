@@ -320,21 +320,22 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 ### Telegram: отели
 
-Восемь сообщений раздела «Отели». Идут через очередь магазина `telegram_shop_notifications`, тексты и кнопки — в своём файле `hotels.ts`.
+Девять видов сообщений раздела «Отели». Идут через очередь магазина `telegram_shop_notifications`, тексты и кнопки — в своём файле `hotels.ts`.
 
-- Команде: `hotel_application_new` (новая анкета), `hotel_submitted` (объект на проверку), `hotel_request_new` и `hotel_request_cancelled`, если владелец сам заявку не увидит.
-- Владельцу по-русски: `hotel_reviewed`, `hotel_request_new`, `hotel_request_cancelled`, `hotel_review_new`. Ответ на анкету, `hotel_application_result`, — на языке анкеты.
+- Команде: `hotel_application_new` (новая анкета), `hotel_submitted` (объект на проверку), `hotel_request_new`, `hotel_request_reminder` и `hotel_request_cancelled`, если владелец сам заявку не увидит.
+- Владельцу по-русски: `hotel_reviewed`, `hotel_request_new`, `hotel_request_reminder` (сутки без ответа), `hotel_request_cancelled`, `hotel_review_new`. Ответ на анкету, `hotel_application_result`, — на языке анкеты.
 - Гостю на языке заявки: `hotel_request_status` — приняли (с адресом и WhatsApp владельца), отказали, отменили или не ответили до заезда.
 - Кнопки гостя ведут на `/account/bookings?tab=hotels` и `/hotels/<адрес>`.
+- О заявках те же люди получают и письмо, а гость — ещё и уведомление на телефон: [кто и как узнаёт](../hotels.md#кто-и-как-узнаёт). Слова общие, `_shared/stay-texts.ts`.
 
-- **Код:** `supabase/functions/telegram-notify/hotels.ts`, `supabase/functions/telegram-notify/common.ts`, `supabase/functions/telegram-notify/shop.ts`, `supabase/migrations/20261223040000_cc_hotels.sql`
+- **Код:** `supabase/functions/telegram-notify/hotels.ts`, `supabase/functions/_shared/stay-texts.ts`, `supabase/functions/_shared/message-format.ts`, `supabase/functions/telegram-notify/shop.ts`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261224100000_cc_hotels_answers.sql`
 - **Таблицы:** `telegram_shop_notifications`
-- **Функции базы:** `telegram_shop_claim`, `telegram_shop_mark`, `shop_account_notify`, `_hotel_host_notify`, `_hotel_staff_notify`
+- **Функции базы:** `telegram_shop_claim`, `telegram_shop_mark`, `shop_account_notify`, `_hotel_host_notify`, `_hotel_guest_notify`, `_hotel_staff_notify`, `hotels_remind`
 - **Edge-функции:** `telegram-notify`
 - **Флаг:** hotels
-- **Приложения:** В приложениях уведомлений об отелях нет.
-- **Подробно:** `docs/hotels-plan.md`, `docs/telegram.md`
-- **Тесты:** `e2e/hotels-admin.spec.ts`, `supabase/tests/cc_hotels_test.sql`
+- **Приложения:** Гостю приходит уведомление об ответе (`hotel_request_status`); оно открывает страницу сайта.
+- **Подробно:** `docs/hotels.md`, `docs/telegram.md`
+- **Тесты:** `e2e/hotels-admin.spec.ts`, `e2e/hotels-answers.spec.ts`, `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_answers_test.sql`
 
 ### Telegram: переписка и сбои
 
@@ -521,7 +522,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 1. Новой миграцией расширить проверку видов: `telegram_shop_notifications_kind_check` для магазина и «Отелей», `push_notifications_kind_check` для push.
 2. Поставить строку в очередь: `shop_account_notify()` для Telegram, `_push_enqueue()` для push.
-3. Telegram: добавить вид в список видов своего файла и шаблон на трёх языках. У магазина это `shop.ts`, у «Отелей» — `hotels.ts`, общее у них — `common.ts`.
+3. Telegram: добавить вид в список видов своего файла и шаблон на трёх языках. У магазина это `shop.ts`, у «Отелей» — `hotels.ts`, общее у них — `_shared/message-format.ts`.
 4. Push: добавить вид в PushKind и тексты в push-notify/templates.ts, срок жизни в TTL в push-notify/index.ts, маршрут в `apnsRoute()` в _shared/apns.ts.
 5. Android: незнакомый вид покажется как «Заявки» и откроет path. Для своего вида правят `Notices.kt`.
 6. Добавить SQL-тест и e2e, выложить миграцию раньше функции.
@@ -548,8 +549,8 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - `push_notifications_ping()` отвечает «нет», пока флаг `web_push` выключен. Тогда сайт и приложения не могут запустить push-notify сразу, «Проверить» и сообщения чата ждут задания раз в минуту (`supabase/migrations/20261202110000_cc_web_push.sql`).
 - Флаг `web_push` не выключает push в приложениях: телефону достаточно регистрации (`supabase/migrations/20261222100000_cc_push_android.sql`, `_push_enqueue`).
 - Новый вид push нужно добавить сразу в нескольких местах: `push_notifications_kind_check`, PushKind, TTL, `apnsRoute`. Иначе строка не вставится или не соберётся текст (`supabase/functions/push-notify/index.ts`, `supabase/migrations/20261218130000_cc_push_devices.sql`).
-- Новый вид сообщения Telegram сначала добавляют в проверку kind очереди миграцией, потом в функцию. Полный список видов магазина и отелей сейчас держит `20261223040000_cc_hotels.sql`.
-- Старая проверка видов магазина повторена в нескольких миграциях. Новая миграция должна перечислить все виды, иначе пропадут чужие (`supabase/migrations/20261223040000_cc_hotels.sql`).
+- Новый вид сообщения Telegram сначала добавляют в проверку kind очереди миграцией, потом в функцию. Полный список видов магазина и отелей сейчас держит `20261224100000_cc_hotels_answers.sql`.
+- Старая проверка видов магазина повторена в нескольких миграциях. Новая миграция должна перечислить все виды, иначе пропадут чужие (`supabase/migrations/20261224100000_cc_hotels_answers.sql`).
 - Человек без подключённого бота не узнаёт о заявке в магазин вообще: `shop_account_notify()` молча выходит, писем и push о них нет (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
 - Данные запуска Mini App — это вход в аккаунт на сутки. Их нельзя оставлять в адресе и отдавать аналитике (`src/lib/tma.ts`).
 - Переход на нужную страницу при запуске Mini App делает главная страница через роутер. Полная загрузка на iPhone отменяется (`src/components/telegram/useMiniAppEntry.ts`, `src/lib/tma.ts`).

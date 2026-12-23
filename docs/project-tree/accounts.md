@@ -110,7 +110,7 @@
 - **Функции базы:** `submit_hotel_application`, `staff_review_hotel_application`, `my_hotel_state`, `_hotel_host_of`
 - **Флаг:** hotels
 - **Приложения:** Своего экрана нет.
-- **Подробно:** `docs/hotels-plan.md`
+- **Подробно:** `docs/hotels.md`
 - **Тесты:** `e2e/hotels-host.spec.ts`, `e2e/hotels-admin.spec.ts`, `supabase/tests/cc_hotels_test.sql`
 
 ### Модератор

@@ -16,7 +16,7 @@ const r = t.requests;
 
 /**
  * «Заявки гостей»: the owner answers them in the cabinet; those an owner will
- * not see (no Telegram, a blocked account, a cabinet switched off) wait for the
+ * not see (neither Telegram nor letters, a blocked account, a cabinet switched off) wait for the
  * team, so they come first.
  */
 export function HotelRequestsTab({
