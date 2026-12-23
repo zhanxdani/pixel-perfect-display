@@ -73,6 +73,9 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   }).toPass({ timeout: 15_000 });
   await page.locator("form button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/login/);
+  // The address changes before the page: until the next one is loaded the login
+  // page is still there and may lead away once more, over what the test opens.
+  await expect(passwordField).toHaveCount(0);
   await page.waitForLoadState("networkidle");
 }
 
