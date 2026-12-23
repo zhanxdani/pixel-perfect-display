@@ -15,7 +15,7 @@ import {
   type InlineButton,
   type InlineKeyboard,
 } from "../_shared/telegram-api.ts";
-import { base, money, prefix, waDigits, type Lang } from "./common.ts";
+import { base, money, prefix, waDigits, type Lang } from "../_shared/message-format.ts";
 import { HOTEL_KINDS, isHotelKind, renderHotelMessage, type HotelJob } from "./hotels.ts";
 import { formatDate } from "./templates.ts";
 

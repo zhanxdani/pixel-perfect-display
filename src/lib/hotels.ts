@@ -15,7 +15,7 @@ import {
 } from "@/lib/hotelCabinet";
 import type { RegionRow } from "@/lib/organizer";
 import { isMissingFunction, rpc } from "@/lib/rpc";
-import { kickTelegramNotifications } from "@/lib/telegram";
+import { kickNotifications } from "@/lib/booking";
 
 /*
  * «Отели» for the guest (docs/hotels-plan.md, О5): the list with the dates, a
@@ -390,8 +390,8 @@ function useGuestAction<V, R>(action: (v: V) => Promise<R>, tells = true) {
   return useMutation({
     mutationFn: action,
     onSuccess: () => {
-      // The owner hears of it from the bot.
-      if (tells) kickTelegramNotifications();
+      // The owner hears of it: a letter, the bot.
+      if (tells) kickNotifications();
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all }),
   });

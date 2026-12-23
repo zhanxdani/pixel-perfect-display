@@ -1,7 +1,7 @@
-// Telegram messages of «Отели» (docs/hotels-plan.md, О4). They go through the
+// Telegram messages of «Отели» (docs/hotels.md). They go through the
 // shop's queue (telegram_shop_notifications, telegram_shop_claim): shop.ts asks
 // for these kinds too and hands them here. The database puts them there
-// (20261223040000_cc_hotels.sql).
+// (20261223040000_cc_hotels.sql, 20261224100000_cc_hotels_answers.sql).
 //
 //   * hotel_application_new — a new application «Отельный бизнес»: to the team;
 //   * hotel_application_result — the decision: to the applicant, in the form's language;
@@ -9,7 +9,9 @@
 //   * hotel_reviewed — the review of a property or of its changes: to the owner;
 //   * hotel_request_new / hotel_request_cancelled — a guest's request and its
 //     cancellation: to the owner; to the team when the owner will not see it
-//     (`for_staff`: no Telegram, a blocked account, a cabinet switched off);
+//     (`for_staff`: neither Telegram nor an address for letters, a blocked
+//     account, a cabinet switched off);
+//   * hotel_request_reminder — a day without an answer: to the same people, once;
 //   * hotel_request_status — the answer: to the guest, in the request's
 //     language, with the address and the WhatsApp once accepted;
 //   * hotel_review_new — a guest's review: to the owner.
@@ -22,7 +24,8 @@ import {
   type InlineButton,
   type InlineKeyboard,
 } from "../_shared/telegram-api.ts";
-import { base, money, prefix, waDigits, type Lang } from "./common.ts";
+import { base, money, prefix, waDigits, type Lang } from "../_shared/message-format.ts";
+import { STAY_TEXTS, type StayAnswer } from "../_shared/stay-texts.ts";
 import { formatDate } from "./templates.ts";
 
 export const HOTEL_KINDS = [
@@ -31,6 +34,7 @@ export const HOTEL_KINDS = [
   "hotel_submitted",
   "hotel_reviewed",
   "hotel_request_new",
+  "hotel_request_reminder",
   "hotel_request_status",
   "hotel_request_cancelled",
   "hotel_review_new",
@@ -70,7 +74,7 @@ export type HotelJob = {
     for_staff?: boolean;
     host_whatsapp?: string | null;
     was?: "new" | "accepted";
-    status?: "accepted" | "rejected" | "cancelled" | "expired";
+    status?: StayAnswer;
     message?: string | null;
     address?: string | null;
     whatsapp?: string | null;
@@ -93,20 +97,21 @@ const KINDS: Record<string, string> = {
   campsite: "Кемпинг",
 };
 
-type Answer = "accepted" | "rejected" | "cancelled" | "expired";
+const ICON: Record<StayAnswer, string> = {
+  accepted: "✅",
+  rejected: "❌",
+  cancelled: "❌",
+  expired: "⌛",
+};
+
 /** The messages to the applicant and to the guest: in their language. */
 const T: Record<
   Lang,
   {
-    status: Record<Answer, string>;
-    after: Record<Answer, string>;
     stay: (nights: number, guests: number) => string;
     total: (sum: string) => string;
-    address: string;
-    owner: string;
     writeOwner: string;
     openHotel: string;
-    openMine: string;
     approved: string;
     approvedText: string;
     rejected: string;
@@ -117,25 +122,10 @@ const T: Record<
   }
 > = {
   ru: {
-    status: {
-      accepted: "✅ <b>Вас ждут: заявка на жильё принята</b>",
-      rejected: "❌ <b>Заявку на жильё не приняли</b>",
-      cancelled: "❌ <b>Владелец отменил вашу заявку на жильё</b>",
-      expired: "⌛ <b>Владелец не ответил на заявку на жильё</b>",
-    },
-    after: {
-      accepted: "Оплата — владельцу на месте.",
-      rejected: "Посмотрите другие даты или другое жильё.",
-      cancelled: "Посмотрите другие даты или другое жильё.",
-      expired: "День заезда наступил, заявка закрыта. Попробуйте другое жильё.",
-    },
     stay: (nights, guests) => `ночей: ${nights} · гостей: ${guests}`,
     total: (sum) => `Сумма: ${sum} сом`,
-    address: "Адрес",
-    owner: "Владелец пишет",
     writeOwner: "Написать владельцу в WhatsApp",
     openHotel: "Открыть объект",
-    openMine: "Мои заявки",
     approved: "🏨 <b>Анкета одобрена: «Отельный бизнес» открыт</b>",
     approvedText: "Добавьте жильё, места и цены. После проверки оно появится на сайте.",
     rejected: "❌ <b>Анкету «Отельный бизнес» не приняли</b>",
@@ -145,25 +135,10 @@ const T: Record<
     openApplication: "Открыть анкету",
   },
   en: {
-    status: {
-      accepted: "✅ <b>You are expected: your stay request is accepted</b>",
-      rejected: "❌ <b>Your stay request was declined</b>",
-      cancelled: "❌ <b>The owner cancelled your stay request</b>",
-      expired: "⌛ <b>The owner did not answer your stay request</b>",
-    },
-    after: {
-      accepted: "You pay the owner on the spot.",
-      rejected: "Try other dates or another place to stay.",
-      cancelled: "Try other dates or another place to stay.",
-      expired: "The day of arrival has come, the request is closed. Try another place to stay.",
-    },
     stay: (nights, guests) => `nights: ${nights} · guests: ${guests}`,
     total: (sum) => `Total: ${sum} som`,
-    address: "Address",
-    owner: "The owner writes",
     writeOwner: "Message the owner on WhatsApp",
     openHotel: "Open the property",
-    openMine: "My requests",
     approved: "🏨 <b>Your application is approved: “Hotel business” is open</b>",
     approvedText:
       "Add your property, its places and prices. It appears on the site after a review.",
@@ -174,25 +149,10 @@ const T: Record<
     openApplication: "Open the application",
   },
   ky: {
-    status: {
-      accepted: "✅ <b>Сизди күтүшөт: турак жайга өтүнмөңүз кабыл алынды</b>",
-      rejected: "❌ <b>Турак жайга өтүнмөңүз кабыл алынган жок</b>",
-      cancelled: "❌ <b>Ээси турак жайга өтүнмөңүздү жокко чыгарды</b>",
-      expired: "⌛ <b>Ээси турак жайга өтүнмөңүзгө жооп берген жок</b>",
-    },
-    after: {
-      accepted: "Төлөм — ээсине жеринде.",
-      rejected: "Башка күндөрдү же башка турак жайды караңыз.",
-      cancelled: "Башка күндөрдү же башка турак жайды караңыз.",
-      expired: "Келүү күнү жетти, өтүнмө жабылды. Башка турак жайды караңыз.",
-    },
     stay: (nights, guests) => `түн: ${nights} · конок: ${guests}`,
     total: (sum) => `Суммасы: ${sum} сом`,
-    address: "Дареги",
-    owner: "Ээси жазат",
     writeOwner: "Ээсине WhatsApp'тан жазуу",
     openHotel: "Объектти ачуу",
-    openMine: "Менин өтүнмөлөрүм",
     approved: "🏨 <b>Анкета жактырылды: «Мейманкана бизнеси» ачык</b>",
     approvedText:
       "Турак жайды, орундарды жана бааларды кошуңуз. Текшерүүдөн кийин ал сайтка чыгат.",
@@ -300,14 +260,20 @@ export function renderHotelMessage(job: HotelJob): Message {
       );
 
     case "hotel_request_new":
+    case "hotel_request_reminder":
       return compose(
         [
-          "🛏 <b>Новая заявка на жильё</b>",
+          job.kind === "hotel_request_new"
+            ? "🛏 <b>Новая заявка на жильё</b>"
+            : "⏰ <b>Гость ждёт ответа больше суток</b>",
           ...stay("ru"),
           `Гость: ${e(d.name)}, ${e(d.phone)}`,
           d.comment && `Комментарий: ${e(d.comment)}`,
           owner,
-          d.for_staff && "Владелец не ответит сам: свяжитесь с ним и ответьте гостю в админке.",
+          d.for_staff
+            ? "Владелец не ответит сам: свяжитесь с ним и ответьте гостю в админке."
+            : job.kind === "hotel_request_reminder" &&
+              "Примите заявку или отклоните: в день заезда она закроется сама.",
         ],
         [
           ...wa("Написать гостю в WhatsApp", d.phone),
@@ -344,22 +310,23 @@ export function renderHotelMessage(job: HotelJob): Message {
 
     case "hotel_request_status": {
       const t = T[lang];
-      const status: Answer = d.status ?? "accepted";
+      const say = STAY_TEXTS[lang];
+      const status: StayAnswer = d.status ?? "accepted";
       const accepted = status === "accepted";
       return compose(
         [
-          t.status[status],
+          `${ICON[status]} <b>${say.title[status]}</b>`,
           ...stay(lang),
-          accepted && d.address && `${t.address}: ${e(d.address)}`,
-          d.message && `${t.owner}: ${e(d.message)}`,
-          t.after[status],
+          accepted && d.address && `${say.address}: ${e(d.address)}`,
+          d.message && `${say.owner}: ${e(d.message)}`,
+          say.after[status],
         ],
         [
           ...(accepted ? wa(t.writeOwner, d.whatsapp) : []),
           ...(d.hotel_slug && accepted
             ? [[page(t.openHotel, `${prefix(lang)}/hotels/${d.hotel_slug}`)]]
             : []),
-          [page(t.openMine, `${prefix(lang)}/account/bookings?tab=hotels`)],
+          [page(say.openMine, `${prefix(lang)}/account/bookings?tab=hotels`)],
         ],
       );
     }

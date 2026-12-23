@@ -323,7 +323,7 @@ const T = {
   },
 } as const;
 
-function layout(
+export function layout(
   lang: Lang,
   subject: string,
   paragraphs: string[],

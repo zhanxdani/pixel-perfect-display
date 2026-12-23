@@ -7,7 +7,7 @@ import type {
   HotelStatus,
 } from "@/lib/hotelCabinet";
 import { rpc } from "@/lib/rpc";
-import { kickTelegramNotifications } from "@/lib/telegram";
+import { kickNotifications } from "@/lib/booking";
 
 /*
  * «Отели» for the team (docs/hotels-plan.md, О4): the applications «Отельный
@@ -30,13 +30,13 @@ const keys = {
 };
 const orNull = (status: string) => (status === "all" ? null : status);
 
-/** A decision of the team: everything is read again, those it concerns hear of it in Telegram. */
+/** A decision of the team: everything is read again, those it concerns hear of it (kickNotifications). */
 function useStaffAction<V, R = null>(fn: (v: V) => Promise<R>, notify = false) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
-      if (notify) kickTelegramNotifications();
+      if (notify) kickNotifications();
     },
     // A refusal often means that someone else has decided already.
     onSettled: () => qc.invalidateQueries({ queryKey: keys.all }),
