@@ -1,0 +1,248 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  PASSWORD,
+  bishkekDay as day,
+  expectNoSideScroll,
+  open,
+  rpcAs,
+  signIn,
+  sql,
+} from "./support/helpers";
+
+// «Отели» for the guest (docs/hotels-plan.md, О5), behind the flag `hotels`.
+// Closed, the section is nowhere to be seen. Open: the dates hide a property
+// whose places are taken; the sum on the page is the database's; what a guest
+// filled in waits for them through the sign-in; without a confirmed email they
+// are asked to confirm it; the address and the WhatsApp come with an accepted
+// request only; a request is cancelled, a stay is reviewed. On a 375 px phone
+// nothing sticks out of the screen.
+
+const id = (n: number) => `e9d00000-0000-0000-0000-0000000000${n}`;
+const GUEST = { id: id(61), email: "hotels-visitor@e2e.kg" };
+const FRESH = { id: id(62), email: "hotels-unconfirmed@e2e.kg" };
+const HOST = id(63);
+const LAKE = { id: id(64), unit: id(65), slug: "e2e-yurty-u-ozera", title: "Юрты у озера Э2Э" };
+const TOWN = { id: id(66), unit: id(67), slug: "e2e-dom-v-gorode", title: "Дом в городе Э2Э" };
+const CHUY = "e1000000-0000-0000-0000-000000000001";
+const ADDRESS = "ул. Озёрная, 7";
+const HOTELS = `'${LAKE.id}', '${TOWN.id}'`;
+
+const setFlag = (audience: "all" | "off") =>
+  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
+    where key = 'hotels'`);
+
+function clean() {
+  sql(`
+    delete from public.telegram_shop_notifications where kind like 'hotel_%';
+    delete from public.hotel_reviews where hotel_id in (${HOTELS});
+    delete from public.hotel_requests where hotel_id in (${HOTELS});
+    delete from public.hotels where id in (${HOTELS});
+    delete from public.hotel_hosts where id = '${HOST}';
+    delete from auth.users where id in ('${GUEST.id}', '${FRESH.id}');
+  `);
+}
+
+const answer = (accept: boolean) => {
+  const request = sql(`select id from public.hotel_requests where user_id = '${GUEST.id}'
+    and status = 'new' order by created_at desc limit 1`);
+  return rpcAs("admin@e2e.kg", "host_answer_hotel_request", {
+    p_id: request,
+    p_status: accept ? "accepted" : "rejected",
+    p_message: accept ? "Ждём вас" : "Мест нет",
+  });
+};
+
+const result = (page: Page, title: string) =>
+  page.getByTestId("hotel-result").filter({ hasText: title });
+const form = (page: Page) => page.getByTestId("hotel-request-form");
+const dates = (from: number, to: number) => `in=${day(from)}&out=${day(to)}`;
+/** «16 000»: the site groups the digits with a space that does not break. */
+const sum = (n: number) => new RegExp(String(n).replace(/\B(?=(\d{3})+$)/g, "\\s"));
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(() => {
+  clean();
+  sql(`
+    insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at) values
+      ('${GUEST.id}', '${GUEST.email}', '${PASSWORD}', '{"name": "Анна"}', now(), now() - interval '30 days'),
+      ('${FRESH.id}', '${FRESH.email}', '${PASSWORD}', '{"name": "Олег"}', null, now());
+    update public.profiles set username = 'hotels_visitor' where id = '${GUEST.id}';
+    insert into public.hotel_hosts (id, name, whatsapp, is_active) values ('${HOST}', 'Айбек', '996555300601', true);
+    insert into public.hotels (id, host_id, kind, title, title_en, slug, description, region_id, place, address, lat, lng,
+        photos, amenities, status, is_active, published_at) values
+      ('${LAKE.id}', '${HOST}', 'yurts', '${LAKE.title}', 'Yurts by the lake E2E', '${LAKE.slug}', 'Пять юрт на берегу.',
+        '${CHUY}', 'Сон-Куль', '${ADDRESS}', 41.83712, 75.12345,
+        array['/demo/kyrgyzstan.jpg', '/demo/kyrgyzstan.jpg?2', '/demo/kyrgyzstan.jpg?3'], array['bonfire'],
+        'published', true, now()),
+      ('${TOWN.id}', '${HOST}', 'house', '${TOWN.title}', null, '${TOWN.slug}', 'Дом целиком.',
+        '${CHUY}', 'Бишкек', 'ул. Тихая, 1', null, null,
+        array['/demo/kyrgyzstan.jpg', '/demo/kyrgyzstan.jpg?2', '/demo/kyrgyzstan.jpg?3'], '{}',
+        'published', true, now());
+    insert into public.hotel_units (id, hotel_id, kind, title, quantity, max_guests, price, price_basis, meals) values
+      ('${LAKE.unit}', '${LAKE.id}', 'yurt', 'Юрта на четверых', 3, 4, 4000, 'unit', 'breakfast'),
+      ('${TOWN.unit}', '${TOWN.id}', 'house', 'Весь дом', 1, 6, 9000, 'unit', 'none');
+    insert into public.hotel_unit_prices (unit_id, starts_on, ends_on, price)
+      values ('${LAKE.unit}', '${day(21)}', '${day(21)}', 5000);
+    insert into public.hotel_unit_blocks (unit_id, day, quantity) values ('${TOWN.unit}', '${day(21)}', 1);
+  `);
+});
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+  );
+});
+
+test.afterAll(() => {
+  setFlag("off");
+  clean();
+});
+
+test("closed: the page says so, nothing on the site leads to it, search does not see it", async ({
+  page,
+}) => {
+  setFlag("off");
+  await open(page, "/hotels");
+  await expect(page.getByTestId("hotels-closed")).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(result(page, LAKE.title)).toHaveCount(0);
+  await open(page, "/");
+  await expect(page.locator('a[href="/hotels"]')).toHaveCount(0);
+  expect(await (await page.request.get("/sitemap-hotels.xml")).text()).not.toContain(LAKE.slug);
+});
+
+test("the list: from a night's price; the dates hide what is taken and give the whole sum", async ({
+  page,
+}) => {
+  setFlag("all");
+  await open(page, "/hotels");
+  await expect(result(page, LAKE.title)).toContainText(sum(4000));
+  await expect(result(page, TOWN.title)).toContainText(sum(9000));
+
+  // One of the two nights in town is closed; one night at the lake costs more.
+  await open(page, `/hotels?${dates(20, 22)}&guests=5`);
+  await expect(result(page, LAKE.title)).toContainText(sum(18_000));
+  await expect(result(page, TOWN.title)).toHaveCount(0);
+
+  // The filters live in the address.
+  await page.getByRole("button", { name: "Дом целиком" }).click();
+  await expect(page).toHaveURL(/kind=house/);
+  await expect(result(page, LAKE.title)).toHaveCount(0);
+  await expect(page.getByTestId("hotels-empty")).toBeVisible();
+});
+
+test("a guest: the sum is the database's, what is filled in waits through the sign-in", async ({
+  page,
+}) => {
+  await open(page, `/hotels/${LAKE.slug}?${dates(20, 22)}&guests=5`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(LAKE.title);
+  // Neither the address nor the owner's number is on the page or in its data.
+  const html = await page.content();
+  expect(html).not.toContain(ADDRESS);
+  expect(html).not.toContain("996555300601");
+
+  await expect(form(page).getByTestId("hotel-total")).toContainText(sum(18_000));
+  await form(page).getByLabel("Комментарий").fill("Приедем вечером");
+  await form(page).getByRole("button", { name: "Оставить заявку" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Войти" }).click();
+  await page.getByLabel("Email").fill(GUEST.email);
+  await page.locator('input[type="password"]').fill(PASSWORD);
+  await page.locator('form button[type="submit"]').click();
+
+  await expect(page).toHaveURL(new RegExp(`/hotels/${LAKE.slug}`));
+  await expect(form(page).getByLabel("Комментарий")).toHaveValue("Приедем вечером");
+  await expect(form(page).getByTestId("hotel-total")).toContainText(sum(18_000));
+  await form(page).getByLabel("Имя").fill("Анна");
+  await form(page).getByLabel("Телефон").fill("+996 555 300 602");
+  await form(page).getByRole("button", { name: "Отправить заявку" }).click();
+  await expect(page.getByTestId("hotel-request-sent")).toBeVisible();
+  expect(
+    sql(`select total || ' ' || quantity || ' ' || guests || ' ' || comment from public.hotel_requests
+      where user_id = '${GUEST.id}'`),
+  ).toBe("18000 2 5 Приедем вечером");
+});
+
+test("the address and the WhatsApp come with the acceptance; then the guest cancels", async ({
+  page,
+}) => {
+  await signIn(page, GUEST.email);
+  await open(page, "/account/bookings?tab=hotels");
+  const card = page.getByTestId("my-hotel-request").filter({ hasText: LAKE.title });
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText(ADDRESS);
+
+  const res = await answer(true);
+  expect(res.status, JSON.stringify(res.body)).toBeLessThan(300);
+  await page.reload();
+  await expect(card).toContainText(ADDRESS);
+  await expect(card.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute(
+    "href",
+    /996555300601/,
+  );
+
+  await card.getByRole("button", { name: "Отменить" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Отменить заявку" }).click();
+  await expect(card).not.toContainText(ADDRESS);
+  expect(
+    sql(
+      `select status || ' ' || cancelled_by from public.hotel_requests where user_id = '${GUEST.id}'`,
+    ),
+  ).toBe("cancelled guest");
+});
+
+test("the price changed meanwhile: the new sum is shown before anything is sent", async ({
+  page,
+}) => {
+  await signIn(page, GUEST.email);
+  await open(page, `/hotels/${LAKE.slug}?${dates(30, 31)}&guests=2`);
+  await expect(form(page).getByTestId("hotel-total")).toContainText(sum(4000));
+  sql(`update public.hotel_units set price = 4500 where id = '${LAKE.unit}'`);
+  await form(page).getByLabel("Имя").fill("Анна");
+  await form(page).getByLabel("Телефон").fill("+996 555 300 602");
+  await form(page).getByRole("button", { name: "Отправить заявку" }).click();
+  await expect(form(page).getByRole("alert")).toContainText(sum(4500));
+  await expect(form(page).getByTestId("hotel-total")).toContainText(sum(4500));
+  sql(`update public.hotel_units set price = 4000 where id = '${LAKE.unit}'`);
+});
+
+test("without a confirmed email: asked to confirm it, nothing is sent", async ({ page }) => {
+  await signIn(page, FRESH.email);
+  await open(page, `/hotels/${LAKE.slug}?${dates(30, 32)}&guests=2`);
+  await expect(form(page)).toContainText(FRESH.email);
+  await expect(form(page).getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);
+});
+
+test("a review after the stay is on the property's page", async ({ page }) => {
+  sql(`insert into public.hotel_requests (hotel_id, unit_id, user_id, hotel_title, unit_title, price_basis, meals,
+      check_in, check_out, nights, quantity, guests, name, phone, night_prices, total, status)
+    values ('${LAKE.id}', '${LAKE.unit}', '${GUEST.id}', '${LAKE.title}', 'Юрта на четверых', 'unit', 'breakfast',
+      '${day(-3)}', '${day(-1)}', 2, 1, 2, 'Анна', '+996555300602', '{4000,4000}', 8000, 'accepted')`);
+  await signIn(page, GUEST.email);
+  await open(page, "/account/bookings?tab=hotels");
+  await page.getByRole("button", { name: "Оставить отзыв" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: /5/ }).click();
+  await dialog.getByRole("textbox").fill("Тихо, чисто, вкусный завтрак у озера.");
+  await dialog.getByRole("button", { name: "Отправить" }).click();
+  await expect(dialog).toBeHidden();
+  await open(page, `/hotels/${LAKE.slug}`);
+  await expect(page.getByTestId("hotel-reviews")).toContainText("вкусный завтрак");
+});
+
+test("in English; 375 px: the list, the property and the requests fit the phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, `/en/hotels/${LAKE.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Yurts by the lake");
+  await signIn(page, GUEST.email);
+  for (const path of [
+    `/hotels?${dates(20, 22)}`,
+    `/hotels/${LAKE.slug}?${dates(20, 22)}&guests=5`,
+    "/account/bookings?tab=hotels",
+  ]) {
+    await open(page, path);
+    await expectNoSideScroll(page, path);
+  }
+});
