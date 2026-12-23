@@ -24,6 +24,7 @@ import { pageRobots, type PageFacts } from "@/lib/pageLangs";
 import { partnerDescription, type Partner } from "@/lib/partners";
 import type { PublicReview } from "@/lib/reviews";
 import { alternates, notFoundHead, seo, type Robots } from "@/lib/seo";
+import type { SiteFlagsAnswer } from "@/lib/siteFlags";
 import type { ContestEntryPage, ContestPage } from "@/types/contests";
 import type { OrganizerPage } from "@/types/i18n";
 
@@ -82,6 +83,7 @@ export type StaticPage =
   | "guides"
   | "quiz"
   | "battle"
+  | "hotelBusiness"
   | "shop"
   | "shopNoRent"
   | "shopSell"
@@ -402,5 +404,21 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
       title: fill(won ? t.og.winnerTitle : t.og.title, vars),
       description: fill(won ? t.og.winnerDescription : t.og.description, vars),
     },
+  });
+}
+
+/* ---------------- «Отельный бизнес» ---------------- */
+
+/**
+ * /hotel-business (docs/hotels-plan.md, О3): in search only once the section
+ * is open to everyone in the page's language — until then visitors see that it
+ * is closed.
+ */
+export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | undefined) {
+  const rollout = flags?.hotels;
+  const open =
+    rollout?.audience === "all" && (!rollout.langs?.length || rollout.langs.includes(lang));
+  return staticHead(lang, "hotelBusiness", "/hotel-business", {
+    ...(open ? {} : { robots: "noindex,follow" as const }),
   });
 }

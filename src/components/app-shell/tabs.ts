@@ -51,8 +51,15 @@ export const TABS: Record<ActiveMode, readonly TabDef[]> = {
     { id: "explore", path: "/tours", also: ["/organizers"], icon: Search },
     { id: "trips", path: "/account/bookings", icon: Ticket, badge: "trips" },
     { id: "contests", path: "/contests", icon: Trophy },
-    // «Мой магазин» (docs/shop.md) is reached from the profile.
-    { id: "profile", path: "/account", also: ["/shop-cabinet"], icon: null, badge: "friends" },
+    // «Мой магазин» (docs/shop.md) and «Отельный бизнес» (docs/hotels-plan.md)
+    // are reached from the profile.
+    {
+      id: "profile",
+      path: "/account",
+      also: ["/shop-cabinet", "/hotel-cabinet"],
+      icon: null,
+      badge: "friends",
+    },
   ],
   organizer: [
     { id: "overview", path: "/organizer", icon: LayoutDashboard },
@@ -64,7 +71,7 @@ export const TABS: Record<ActiveMode, readonly TabDef[]> = {
     {
       id: "profile",
       path: "/account",
-      also: ["/organizer/profile", "/organizer/plan", "/shop-cabinet"],
+      also: ["/organizer/profile", "/organizer/plan", "/shop-cabinet", "/hotel-cabinet"],
       icon: null,
     },
   ],

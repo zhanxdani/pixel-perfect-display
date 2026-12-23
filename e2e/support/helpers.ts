@@ -25,6 +25,10 @@ export function sql(query: string): string {
   }).trim();
 }
 
+/** yyyy-MM-dd in Bishkek, `plus` days from today. */
+export const bishkekDay = (plus: number) =>
+  sql(`select ((now() at time zone 'Asia/Bishkek')::date + ${plus})::text`);
+
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@e2e.kg`;
 
@@ -69,6 +73,9 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   }).toPass({ timeout: 15_000 });
   await page.locator("form button[type=submit]").click();
   await expect(page).not.toHaveURL(/\/login/);
+  // The address changes before the page: until the next one is loaded the login
+  // page is still there and may lead away once more, over what the test opens.
+  await expect(passwordField).toHaveCount(0);
   await page.waitForLoadState("networkidle");
 }
 

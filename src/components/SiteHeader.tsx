@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Backpack,
+  BedDouble,
   CardSim,
   Check,
   ChevronDown,
@@ -39,6 +40,7 @@ import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { shopIsNew, useShopOpen } from "@/lib/shop";
 import { useEsimSalesOpen } from "@/lib/esim";
+import { useMyHotelState } from "@/lib/hotelCabinet";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useContestBanner } from "@/lib/contests";
 import { useSwitchMode } from "@/lib/mode";
@@ -188,6 +190,7 @@ export function SiteHeader() {
   const isAdmin = isAdminProfile(profile);
   const staff = isStaff(profile);
   const hasShop = !!useMyShopState().data?.seller;
+  const hotelHost = useMyHotelState().data?.host ?? null;
   const newCount = useOrganizerNewBookingsCount().data ?? 0;
   const { switchTo, pending } = useSwitchMode();
 
@@ -343,6 +346,7 @@ export function SiteHeader() {
                 isAdmin={isAdmin}
                 staff={staff}
                 hasShop={hasShop}
+                hotelRequests={hotelHost ? hotelHost.requests_new : null}
                 mode={mode}
                 newCount={newCount}
                 switching={pending}
@@ -428,6 +432,7 @@ function UserMenu({
   isAdmin,
   staff,
   hasShop,
+  hotelRequests,
   mode,
   newCount,
   switching,
@@ -445,6 +450,11 @@ function UserMenu({
   staff: boolean;
   /** The account has a shop: «Мой магазин» (docs/shop.md, «Режим магазина»). */
   hasShop: boolean;
+  /**
+   * The new requests of an owner in «Отельный бизнес» (docs/hotels-plan.md);
+   * null: the account has no such cabinet.
+   */
+  hotelRequests: number | null;
   mode: ActiveMode;
   newCount: number;
   switching: boolean;
@@ -530,6 +540,15 @@ function UserMenu({
             <Link to="/shop-cabinet" data-testid="menu-my-shop">
               <Store className="h-4 w-4" />
               {t.nav.myShop}
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+        {hotelRequests !== null ? (
+          <DropdownMenuItem asChild className={item}>
+            <Link to="/hotel-cabinet" data-testid="menu-hotel-business">
+              <BedDouble className="h-4 w-4" />
+              {t.nav.hotelBusiness}
+              {hotelRequests > 0 ? <NewCount count={hotelRequests} className="ml-auto" /> : null}
             </Link>
           </DropdownMenuItem>
         ) : null}
