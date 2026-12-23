@@ -18,20 +18,20 @@
 
 **Флаги выкатки.** Все остальные ключи. `get_site_flags()` отдаёт каждый как объект `{"audience": …, "percent": …, "langs": […] | null}`. Сейчас заведены десять флагов, все выключены (`audience = 'off'`). Каждый ждёт свою задачу плана:
 
-| Ключ                  | Задача                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `weather_widget`      | G1. Виджет «Погода и сезон» (docs/weather.md)                                           |
-| `web_push`            | G2. Push-уведомления (docs/push.md)                                                     |
-| `organizer_analytics` | O2. Аналитика тура для организатора (docs/funnel.md, «Аналитика тура для организатора») |
-| `participants_list`   | O1. Список участников выезда (docs/departures.md, «Участники выезда»)                   |
-| `reply_templates`     | O3. Шаблоны быстрых ответов                                                             |
-| `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                        |
-| `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md, docs/battle.md)                               |
-| `xp_claims`           | Заявки на походы за опыт (docs/xp-claims.md)                                            |
-| `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                              |
-| `battle_nav`          | Кнопка «Батл» в шапке и меню: видна, когда включены и она, и `battle` (docs/battle.md)  |
-| `hotels`              | Раздел «Отели»: готова база, страниц ещё нет — не включать до О4 (docs/hotels-plan.md)  |
-| `hike_guides`         | Страница «В походе» на сайте, `/guides` (docs/hike-guides.md)                           |
+| Ключ                  | Задача                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `weather_widget`      | G1. Виджет «Погода и сезон» (docs/weather.md)                                                            |
+| `web_push`            | G2. Push-уведомления (docs/push.md)                                                                      |
+| `organizer_analytics` | O2. Аналитика тура для организатора (docs/funnel.md, «Аналитика тура для организатора»)                  |
+| `participants_list`   | O1. Список участников выезда (docs/departures.md, «Участники выезда»)                                    |
+| `reply_templates`     | O3. Шаблоны быстрых ответов                                                                              |
+| `review_diff`         | M2. Сравнение версий тура (docs/moderators.md, «Что изменилось»)                                         |
+| `battle`              | Опыт, лиги и «Батл областей» (docs/xp.md, docs/battle.md)                                                |
+| `xp_claims`           | Заявки на походы за опыт (docs/xp-claims.md)                                                             |
+| `league_discounts`    | Скидки организаторов по лигам (docs/xp.md)                                                               |
+| `battle_nav`          | Кнопка «Батл» в шапке и меню: видна, когда включены и она, и `battle` (docs/battle.md)                   |
+| `hotels`              | Раздел «Отели»: готовы база и «Отельный бизнес» для владельцев — не включать до О4 (docs/hotels-plan.md) |
+| `hike_guides`         | Страница «В походе» на сайте, `/guides` (docs/hike-guides.md)                                            |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 

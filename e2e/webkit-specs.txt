@@ -29,6 +29,9 @@ carousels-ui.spec.ts
 home-hero.spec.ts
 living-motion.spec.ts
 
+# «Отельный бизнес» on a phone: the application, the form in steps, the calendar (docs/hotels-plan.md, О3).
+hotels-host.spec.ts
+
 # Phone screens of the catalog, the organizer's editor and the team chat.
 catalog.spec.ts
 tour-editor.spec.ts

@@ -51,7 +51,7 @@ export const ROLLOUT_FLAGS = [
   "battle_nav",
   "xp_claims",
   "league_discounts",
-  // «Отели» (docs/hotels-plan.md): nothing reads it until the section has pages.
+  // «Отели» (docs/hotels-plan.md): so far «Отельный бизнес», the owner's side.
   "hotels",
   // The site page of the hike guide articles, /guides (docs/hike-guides.md).
   "hike_guides",

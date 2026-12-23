@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Award,
   Backpack,
+  BedDouble,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -40,6 +41,7 @@ import { isAdminProfile, isStaff } from "@/lib/staff";
 import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
 import { useFlag } from "@/lib/siteFlags";
+import { useHotelsOpen, useMyHotelState } from "@/lib/hotelCabinet";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -88,6 +90,10 @@ export function ProfileHub({ className }: { className?: string }) {
   const shopState = useMyShopState().data;
   const hasShop = !!shopState?.seller;
   const hasApplication = !hasShop && !!shopState?.application;
+  // «Отельный бизнес» (docs/hotels-plan.md): an owner sees it even while the
+  // section is closed — there are guests' requests to answer.
+  const hotels = useMyHotelState().data;
+  const hotelsOpen = useHotelsOpen();
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
   // «Опыт и награды» (docs/xp.md): with the flag «battle».
@@ -288,6 +294,19 @@ export function ProfileHub({ className }: { className?: string }) {
         ) : shopOpen && mode === "organizer" ? (
           <Row to={routeTo(lang, "/shop/sell")} icon={Store}>
             {dict.nav.becomeSeller}
+          </Row>
+        ) : null}
+        {hotels?.host ? (
+          <Row to="/hotel-cabinet" icon={BedDouble} count={hotels.host.requests_new}>
+            {dict.nav.hotelBusiness}
+          </Row>
+        ) : hotelsOpen && hotels?.application ? (
+          <Row to={routeTo(lang, "/hotel-business")} icon={BedDouble}>
+            {dict.nav.hotelApplication}
+          </Row>
+        ) : hotelsOpen && mode === "organizer" ? (
+          <Row to={routeTo(lang, "/hotel-business")} icon={BedDouble}>
+            {dict.nav.becomeHost}
           </Row>
         ) : null}
         {/* Gone while eSIM sales are closed (docs/extra.md). */}

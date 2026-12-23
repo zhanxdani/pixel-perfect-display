@@ -90,6 +90,8 @@ const TRANSLATED_PAGES = [
   /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|delete-account)\/?$/,
   // «Батл областей» (docs/battle.md).
   /^\/battle\/?$/,
+  // «Отельный бизнес» (docs/hotels-plan.md): the application of an owner.
+  /^\/hotel-business\/?$/,
   /^\/partners(\/[^/]+)?\/?$/,
   // «Станьте партнёром» (docs/partners.md).
   /^\/partnership\/?$/,
@@ -109,13 +111,13 @@ export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) =>
 
 /**
  * The tour operator's cabinet with the page behind a ticket's QR code
- * (/checkin, docs/departures.md), a shop's cabinet («Мой магазин», docs/shop.md)
- * and the admin panel have no language prefix. Most of them are Russian only;
- * the tour editor and the profile follow the remembered language
- * (src/i18n/cabinet.ts).
+ * (/checkin, docs/departures.md), a shop's cabinet («Мой магазин», docs/shop.md),
+ * the cabinet of «Отельный бизнес» (docs/hotels-plan.md) and the admin panel
+ * have no language prefix. Most of them are Russian only; the tour editor and
+ * the profile follow the remembered language (src/i18n/cabinet.ts).
  */
 export const isRussianOnly = (path: string) =>
-  /^\/(organizer|admin|shop-cabinet|checkin)(\/|$)/.test(path);
+  /^\/(organizer|admin|shop-cabinet|hotel-cabinet|checkin)(\/|$)/.test(path);
 
 /* ---------------- The remembered language ---------------- */
 
