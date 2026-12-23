@@ -420,6 +420,7 @@ const hotelIgnored = new Set([
   "hotel_id",
   "unit_id",
   "region_id",
+  "location_id",
   "is_sample",
   "sort_order",
   "blocked_off",
@@ -491,10 +492,14 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
   const after = asObject(e.new_value);
   const created = e.old_value === null;
   const labels = valueLabels[e.entity] ?? {};
+  const hotels = e.entity in hotelTabs;
+  // A decision on «Отели» keeps what it was about («имя», «место») beside the
+  // old status only: that is not a change, it is shown as it is.
+  const kept = (k: string) => hotels && e.new_value !== null && k in before && !(k in after);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(
     (k) =>
       !ignored.has(k) &&
-      !(e.entity in hotelTabs && hotelIgnored.has(k)) &&
+      !(hotels && (hotelIgnored.has(k) || (before[k] ?? after[k] ?? null) === null)) &&
       JSON.stringify(before[k]) !== JSON.stringify(after[k]),
   );
   if (keys.length === 0) return <span className="text-muted-foreground">—</span>;
@@ -505,7 +510,7 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
           <span className="text-muted-foreground">
             {entityFieldLabels[e.entity]?.[k] ?? fieldLabels[k] ?? k}:{" "}
           </span>
-          {!created && k in before ? (
+          {!created && k in before && !kept(k) ? (
             <>
               <span className="text-muted-foreground line-through decoration-1">
                 {showValue(k, before[k], labels)}
@@ -513,7 +518,9 @@ function Changes({ entry: e }: { entry: AuditEntry }) {
               {" → "}
             </>
           ) : null}
-          <span className="text-foreground">{showValue(k, after[k], labels)}</span>
+          <span className="text-foreground">
+            {showValue(k, kept(k) ? before[k] : after[k], labels)}
+          </span>
         </li>
       ))}
     </ul>

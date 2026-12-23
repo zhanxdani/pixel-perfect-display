@@ -556,7 +556,12 @@ test("the journal names every action in words; no message of the bot is stuck", 
   ])
     await expect(rows.filter({ hasText: label }).first(), label).toBeVisible();
   // No code of an action, of an object or of a field is left without its words.
-  await expect(page.locator("#main")).not.toContainText(/hotels\.|hotel_|check_in|title_/);
+  await expect(page.locator("#main")).not.toContainText(/hotels\.|[a-z]+_[a-z]+/);
+  // What a decision was about is named, not shown as wiped out.
+  await expect(rows.filter({ hasText: "Анкета жилья одобрена" }).first()).toContainText(
+    "имя: Э2Э Токтогул",
+  );
+  await expect(rows.filter({ hasText: "Анкета жилья одобрена" }).first()).not.toContainText("→ —");
   await expect(rows.filter({ hasText: "Объект опубликован" }).first()).not.toContainText("удалён");
 
   expect(

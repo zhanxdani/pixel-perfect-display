@@ -148,6 +148,8 @@ test.describe("Moderators", () => {
       "Журнал опыта",
       // «Магазин и партнёры»: the staff are moderators too (docs/shop.md, «Режим магазина»).
       /Снаряжение/,
+      // Owners' applications and properties, guests' requests (docs/hotels-plan.md, О4).
+      /Отели/,
       // Requests from /partnership (docs/partners.md, «Стать партнёром»).
       /Заявки партнёров/,
     ]);
