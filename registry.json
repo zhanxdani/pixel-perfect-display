@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T18:36:58.958Z",
-  "next_id": 76,
+  "updated_at": "2026-12-23T23:20:22.660Z",
+  "next_id": 117,
   "audits": [
     {
       "id": "2026-11-26",
@@ -115,6 +115,64 @@
       "open": 30,
       "new": 21,
       "resolved": 6
+    },
+    {
+      "id": "2026-12-23",
+      "created_at": "2026-12-23T23:20:22.660Z",
+      "head": "c66ae40d192db241cbd70cd7b03ce280906d58c8",
+      "prs": [
+        273,
+        275,
+        274,
+        279,
+        283,
+        287,
+        285,
+        284,
+        282,
+        295,
+        293,
+        298,
+        299,
+        297,
+        300,
+        301,
+        302,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        280,
+        314,
+        313,
+        316,
+        317,
+        318,
+        315,
+        320,
+        319,
+        322,
+        323,
+        324,
+        325,
+        326,
+        321,
+        327,
+        329,
+        328,
+        330,
+        331,
+        332,
+        333
+      ],
+      "open": 62,
+      "new": 41,
+      "resolved": 9
     }
   ],
   "findings": [
@@ -240,9 +298,11 @@
       "evidence": "Прочитаны все три workflow. Следы в истории: #166 чинил ошибку, которая прошла все тесты и сломалась на рабочем сайте; #174 слит с ошибкой линтера (main не проходит bun run lint и сейчас); точный список функций для гостей в cc_dual_mode_test.sql не мог проходить с #160 по #166, и в #167 тест ослабили. В папке e2e слова webkit нет.",
       "impact": "Упавший тест или ошибка линтера не останавливают деплой. С #174 слияние ещё и сразу разворачивает функции Supabase. Следующая ошибка вроде #166 дойдёт до сайта тем же путём.",
       "recommendation": "Включить в GitHub → Settings → Branches правило для main с обязательными «Lint, types, build» и «SQL tests». e2e — отдельным заданием (весь набор идёт около 50 минут) или хотя бы затронутые спеки на PR.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-11-26",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "На main включено правило: без зелёных «Lint, types, build», «SQL tests» и «E2E» слить нельзя, force-push и удаление ветки запрещены."
     },
     {
       "id": "HA-0004",
@@ -1690,9 +1750,11 @@
       "evidence": "GitHub API (только чтение): аннотации запусков Deploy 46510769664 (#223), 46520052035 (#224), 46528307146 (#225), 46529305840 (#221) и 46549890635 (#227) — у всех warning «Миграции не сверены»; в логе последнего запуска `SUPABASE_SERVICE_ROLE_KEY: ` пуст и «Нет секрета репозитория SUPABASE_SERVICE_ROLE_KEY: применены ли миграции, не проверено, деплой идёт дальше». scripts/migrations-applied.mjs:46 `if (!key) { … process.exit(0); }`. roadmap.md:61-62 — «Apply …20261129223000_cc_migration_marks.sql» и «Then add the repository secret» не отмечены.",
       "impact": "Защита R5 выключена, а документы и AGENTS.md говорят, что она работает. Сегодня вред мал: код #224 и #225 сам терпит отсутствие миграции (переключатель «сбои сайта» прячется, пульт пишет «ещё не подключён к базе»). Но следующий PR, код которого без своей миграции падает, выйдет на сайт так же — сверка его не остановит.",
       "recommendation": "Применить 20261129223000_cc_migration_marks.sql (и 20261130120000, 20261130140000 по roadmap), задать секрет, перезапустить Deploy и увидеть «Все N миграций с отметкой применены». Затем убрать «тихий» режим: без секрета migrations-applied.mjs должен падать (или хотя бы падать, когда в main есть миграции с отметкой), иначе выключенная защита снова будет выглядеть зелёной.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Секрет задан, сверка работает: выкладка PR #333 написала «Все 47 миграций с отметкой применены в боевой базе». Документы поправлены в #325."
     },
     {
       "id": "HA-0044",
@@ -1898,7 +1960,7 @@
       "recommendation": "Одна версия Node (22, как в e2e) явно во всех заданиях, включая «Lint, types, build» и Deploy; убрать node-version: 20 из «SQL tests»; в docs/deploy.md и gen-types.sh написать 22.12+. Чтобы не повторилось: версию хранить в одном месте (.nvmrc / node-version-file у setup-node) и читать её во всех workflow.",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0049",
@@ -1928,7 +1990,7 @@
       "recommendation": "В задание deploy добавить `if: github.ref == 'refs/heads/main'` (и группу concurrency без ref), либо явно отказывать с понятным текстом при запуске не с main.",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0050",
@@ -1974,7 +2036,7 @@
       "recommendation": "Новая миграция: my_team_unread() через public.assert_active_user() (сайт при ошибке и так показывает пусто); в _team_message_notify — выход, если not public.is_active_user(_m.user_id), как у друзей и заявок, — либо явно решить, что команда пишет заблокированному в Telegram, и тогда сказать это в docs/team-chat.md и не вести кнопку на закрытую страницу. В teamChatErrorMessage — понятный текст для account_blocked. Чтобы не повторялось: SQL-тест, который перебирает все функции public.my_*, доступные authenticated, и проверяет, что заблокированному они отвечают account_blocked (или числятся в явном списке исключений); строка в AGENTS.md: каждая новая функция «для меня» начинается с assert_active_user().",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0051",
@@ -2009,7 +2071,7 @@
       "recommendation": "В submit_shop_review (и update_shop_review) отказывать, если у магазина deleted_at не пуст, с тем же кодом, что у прочих отказов отзыва; случай в cc_shop_delete_test.sql. Правило: запрет, который показывает страница через can_*, повторяется в функции, которая пишет.",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0052",
@@ -2045,7 +2107,7 @@
       "recommendation": "Либо добавить в ops_check правило (например, «заявки без ответа 48 ч: N» раз в сутки по booking_nudge_log), либо исправить docs/booking-emails.md и убрать неиспользуемую запись unanswered48.",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0053",
@@ -2060,19 +2122,13 @@
       ],
       "files": [
         {
-          "path": "supabase/migrations/20261130120000_cc_ops_alerts.sql",
-          "line": 370,
-          "note": "errors_new пишет в ops_alert_state только last_sent_at и last_value; active остаётся false"
+          "path": "supabase/migrations/20261222130000_cc_trash_retry.sql",
+          "line": 229,
+          "note": "active не пишется и в последней версии ops_check"
         },
         {
           "path": "src/lib/health.ts",
-          "line": 234,
-          "note": "active.has(\"errors_new\") никогда не true"
-        },
-        {
-          "path": "docs/health.md",
-          "line": 41,
-          "note": "«(или сработал errors_new) — жёлтая»"
+          "line": 244
         }
       ],
       "problem": "#225 читает строки ops_alert_state и считает правило сработавшим по active = true. #224 ведёт errors_new в обход _ops_rule: строка вставляется без active. Два правила о «новой ошибке» расходятся: пульт желтеет только по своему is_new (не было в окне 8 дней — 24 часа), а не по оповещению.",
@@ -2081,11 +2137,11 @@
       "recommendation": "Выставлять active/since для errors_new (и снимать, когда новых нет) или убрать errors_new из activeRules и поправить docs/health.md. Тест в cc_admin_health_test.sql или e2e: после ops_check с новой ошибкой карточка «Ошибки» жёлтая по правилу.",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0054",
-      "title": "В docs/deploy.md «Расписание» нет заданий booking-nudges, ops-check и app-errors-purge",
+      "title": "В docs/deploy.md «Расписание» нет шести заданий: booking-nudges, ops-check, app-errors-purge и трёх заданий батла и опыта",
       "category": "architecture",
       "severity": "low",
       "confidence": "confirmed",
@@ -2113,7 +2169,7 @@
       "recommendation": "Дописать три строки. Чтобы не повторялось: строка в AGENTS.md «новое cron.schedule — строка в docs/deploy.md «Расписание»» или проверка в «Checks», сравнивающая имена из cron.schedule в миграциях с таблицей; на пульте — список ожидаемых заданий и отметка «нет задания».",
       "status": "open",
       "first_seen": "2026-12-01",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0055",
@@ -2151,9 +2207,11 @@
       "evidence": "На проверочной базе _xp_event_data для claim_decided с decision approve отдаёт {\"xp\":150,\"event\":\"claim_decided\",…} без status и decision. Тест supabase/tests/cc_xp_audit_fixes_test.sql (раздел 1) на main падает. Тесты задач проверяли каждый свою сторону: cc_xp_invites_notify_test кладёт событие руками с status.",
       "impact": "Каждый турист, чью заявку одобрили или по которой задали вопрос, получает сообщение об отказе; при одобрении рядом приходят «Новое достижение» и «Новая лига».",
       "recommendation": "Слить PR #273: _xp_event_data переводит decision в status. Чтобы не повторялось: SQL-тест доставки, который ставит событие через функцию задачи, а не вставкой руками.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: решение по заявке называется своим именем — одобрена, отклонена, нужен ответ."
     },
     {
       "id": "HA-0056",
@@ -2186,9 +2244,11 @@
       "evidence": "Прочитано до конца; тест cc_xp_audit_fixes_test.sql (раздел 1, season_result) на main падает.",
       "impact": "Главное уведомление сезона приходит каждому участнику с неверным местом.",
       "recommendation": "Слить PR #273: в уведомление идёт place = region_place.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: в «Итогах сезона» место области, а не человека."
     },
     {
       "id": "HA-0057",
@@ -2217,9 +2277,11 @@
       "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 4): alt_3000 от сверки, одобрена заявка на 3500 м, сверка без тура снимает alt_3000 на main. Fable воспроизвёл: итог 750 → 150, сняты alt_3000 и alt_4000.",
       "impact": "Путешественник теряет честно подтверждённые достижения, их бонусы и, возможно, лигу со скидками — при смене статуса заявки или удалении аккаунта организатора.",
       "recommendation": "Слить PR #273: триггер xp_claims_takes_over удаляет строки сверки при одобрении.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: одобренная заявка держит достижение, когда тур уходит из «Завершена»."
     },
     {
       "id": "HA-0058",
@@ -2250,9 +2312,11 @@
       "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 2): 60 claim_decided, затем Серебро — на main league_up нет в unseen_events.",
       "impact": "Активный путешественник со временем перестаёт получать поздравления, ради которых делалась задача 9.",
       "recommendation": "Слить PR #273: поздравления первыми среди 50. Отдельно решить, кто отмечает просмотренными остальные виды.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: поздравления с лигой и достижением идут первыми."
     },
     {
       "id": "HA-0059",
@@ -2281,9 +2345,11 @@
       "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 3) на main падает; Fable воспроизвёл через admin_battle_recalc_season.",
       "impact": "Человек видит поздравление и «Поделиться» с достижением, которого у него нет.",
       "recommendation": "Слить PR #273: триггер xp_user_achievements_removed гасит событие при любом снятии.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: вместе с достижением убирается и поздравление с ним."
     },
     {
       "id": "HA-0060",
@@ -2305,9 +2371,11 @@
       "evidence": "Тест cc_xp_audit_fixes_test.sql (раздел 5) на main падает: select ledger_id под ролью authenticated проходит.",
       "impact": "Содержимого журнала нет, но сквозной номер показывает общий объём начислений.",
       "recommendation": "Слить PR #273: права только на user_id, code, unlocked_at.",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: столбец ledger_id закрыт."
     },
     {
       "id": "HA-0061",
@@ -2334,9 +2402,11 @@
       "evidence": "Прочитано; e2e battle.spec.ts с правильным падежом на main падает.",
       "impact": "Ошибка в главных призывах батла и в тексте для соцсетей.",
       "recommendation": "Слить PR #273 (regionNameFor).",
-      "status": "open",
+      "status": "fixed",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-06",
+      "resolved_in": "2026-12-23",
+      "resolution": "Исправлено в #273: название области стоит в нужном падеже."
     },
     {
       "id": "HA-0062",
@@ -2368,7 +2438,7 @@
       "recommendation": "Владелец решает: скидка под флагом battle (новая миграция) или выключить переключатель в /admin/esim до запуска.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0063",
@@ -2398,13 +2468,13 @@
       "recommendation": "Владелец решает, что значит отмена решения (что с достижениями и бонусами); затем отдельная задача.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0064",
       "title": "Уведомления «область поднялась на 2-е место» и «до конца сезона 3 дня» никто не создаёт",
       "category": "logic",
-      "severity": "medium",
+      "severity": "low",
       "confidence": "confirmed",
       "pattern": "cross_pr",
       "prs": [
@@ -2429,7 +2499,7 @@
       "recommendation": "Владелец решает, делать ли их сейчас; это новая работа (задание pg_cron).",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0065",
@@ -2453,7 +2523,7 @@
       "recommendation": "Новой миграцией: признак отмены персонала по reason_code (или отдельной колонке), не по actor_id.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0066",
@@ -2477,7 +2547,7 @@
       "recommendation": "Владелец решает, когда кончается визит (например, через N часов без активности); затем срок в XpCongrats.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0067",
@@ -2506,7 +2576,7 @@
       "recommendation": "Владелец решает: вести «Поделиться» на страницу достижения, когда раздел открыт всем (иначе она 404), с ?ref=1.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0068",
@@ -2523,7 +2593,8 @@
       "files": [
         {
           "path": "src/components/battle/BattlePage.tsx",
-          "line": 181
+          "line": 213,
+          "note": "inviteUrl: pageUrl"
         }
       ],
       "problem": "ТЗ 12.1: на каждой картинке QR со ссылкой-приглашением (ref). docs/battle.md отложил это задаче 11; задача 11 слита, а картинка батла по-прежнему получает inviteUrl: pageUrl.",
@@ -2532,7 +2603,7 @@
       "recommendation": "inviteUrl: xpInviteUrl(nick) в BattlePage.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0069",
@@ -2563,7 +2634,7 @@
       "recommendation": "Компоненты лиг берут правила из каталога (get_xp_catalog) или настройки убрать из админки.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0070",
@@ -2593,7 +2664,7 @@
       "recommendation": "xp_backfill ставит set_config('tourricon.xp_backfill', 'on', true) — новой миграцией.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0071",
@@ -2622,7 +2693,7 @@
       "recommendation": "Один источник (база) для подписи карты или выровнять тексты.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0072",
@@ -2637,8 +2708,9 @@
       ],
       "files": [
         {
-          "path": "src/components/xp/HomeXpCard.tsx",
-          "line": 43
+          "path": "src/components/home/HomeBattleSection.tsx",
+          "line": 47,
+          "note": "полный get_battle ради области человека"
         }
       ],
       "problem": "На каждый заход вошедшего на главную читаются 9 областей и топ-50 с проверкой видимости по строке; кэш сервера — только для гостя.",
@@ -2647,7 +2719,7 @@
       "recommendation": "Лёгкая функция «моя область и место» или поле в get_my_xp.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0073",
@@ -2684,7 +2756,7 @@
       "recommendation": "Один SQL-помощник флага и setFlag() в e2e/support/helpers.ts; строка в AGENTS.md о флагах в SQL.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0074",
@@ -2709,7 +2781,7 @@
       "recommendation": "Владелец решает, прятать ли значки батла у скрытых.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
     },
     {
       "id": "HA-0075",
@@ -2738,7 +2810,1491 @@
       "recommendation": "LoginPage ждёт профиль перед переходом (или signIn ждёт кабинет); спеки, создающие пользователей, — повторяемые.",
       "status": "open",
       "first_seen": "2026-12-06",
-      "last_seen": "2026-12-06"
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0076",
+      "title": "На отзыв об отеле нельзя пожаловаться, поэтому и команда не может его скрыть; гость не может исправить свой отзыв",
+      "category": "regression",
+      "severity": "high",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        280,
+        323,
+        327,
+        330,
+        331
+      ],
+      "files": [
+        {
+          "path": "src/components/hotels/guest/HotelGuestPage.tsx",
+          "line": 427,
+          "note": "function Review: ни «Пожаловаться», ни «Изменить»"
+        },
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2672,
+          "note": "report_hotel_review есть, в src, android и ios её не вызывает никто"
+        },
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2594,
+          "note": "update_hotel_review — то же"
+        },
+        {
+          "path": "e2e/hotels-admin.spec.ts",
+          "line": 531,
+          "note": "тест зовёт функцию напрямую и потому зелёный"
+        },
+        {
+          "path": "docs/hotels.md",
+          "line": 13,
+          "note": "«разбирать жалобы»"
+        }
+      ],
+      "problem": "В «Доме кочевника» (#280) у отзыва были обе кнопки, и тест их нажимал. #323 раздел убрал, #327 перенёс функции базы, #330 сделал вкладку «Жалобы» в админке, а #331, рисуя страницу гостя заново, кнопки не вернул. Скрыть отзыв команда может только из «Жалоб», а жалобе взяться неоткуда.",
+      "evidence": "Поиск по src, android, ios, supabase/functions: report_hotel_review и update_hotel_review не вызываются нигде, кроме строки 531 теста, которая обращается к базе в обход страницы. staff_set_hotel_review_hidden вызывается только со вкладки «Жалобы».",
+      "impact": "В день открытия «Отелей» оскорбительный или поддельный отзыв нельзя убрать без запроса в базу. Сейчас раздел закрыт, никто не пострадал.",
+      "recommendation": "До открытия раздела: «Пожаловаться» и «Изменить» на странице отеля и в «Моих заявках» по образцу магазина, а тест пусть нажимает кнопки, а не зовёт функцию.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0077",
+      "title": "После удаления аккаунта имя, телефон, почта и комментарий человека остаются в очередях сообщений бота навсегда",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        279,
+        284,
+        323,
+        327,
+        332
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2978,
+          "note": "чистятся только письма: delete from public.booking_emails"
+        },
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2872,
+          "note": "для отелей очередь бота чистится, для туров и магазинов — нет"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 7424,
+          "note": "обещание на /delete-account"
+        },
+        {
+          "path": "docs/account-deletion.md",
+          "line": 8,
+          "note": "то же обещание в документе"
+        }
+      ],
+      "problem": "Страница /delete-account обещает: закрытые заявки остаются без имени, телефона, почты и комментария. В самих заявках так и есть. Но те же данные лежат в копиях сообщений бота организатору и магазину (telegram_notifications, telegram_shop_notifications, telegram_social_notifications) и в уведомлениях (push_notifications). Функцию удаления переписывали три PR (#279, #323, #327), и только для отелей добавили чистку этих очередей.",
+      "evidence": "На копии базы из миграций main: заявка на тур и заявка в магазин, обе закрыты, затем delete_own_account(). В bookings и shop_requests — «Аккаунт удалён», а в telegram_notifications остались tourist_name, tourist_phone, tourist_email, comment; в telegram_shop_notifications — name, phone, comment; в telegram_social_notifications — имя. Поиск по миграциям: из telegram_notifications не удаляет ничего и никогда. Уведомления телефонов стираются через 30 дней.",
+      "impact": "Контакты каждого ушедшего человека, на чью заявку отвечали через бота, хранятся без срока. Посетителям сайта эти таблицы закрыты, утечки нет, но обещание на публичной странице (её требуют Google Play и App Store) не выполняется.",
+      "recommendation": "Одна новая миграция: при удалении аккаунта стирать строки четырёх очередей об этом человеке, и разово вычистить строки уже удалённых. В cc_account_deletion_test.sql искать телефон и имя человека по всем очередям — тогда следующая новая очередь сразу уронит тест.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0078",
+      "title": "Один неудачный запрос выключателей закрывает открытый раздел прямо под человеком — вместе с наполовину заполненной анкетой",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        275,
+        287,
+        328,
+        331
+      ],
+      "files": [
+        {
+          "path": "src/lib/siteFlags.ts",
+          "line": 77,
+          "note": "rpc<SiteFlagsAnswer>(\"get_site_flags\").catch(() => ({}))"
+        },
+        {
+          "path": "src/lib/siteFlags.ts",
+          "line": 212,
+          "note": "return fresh ?? fromRoot ?? {}"
+        },
+        {
+          "path": "src/components/hotels/HotelsGate.tsx",
+          "line": 12
+        },
+        {
+          "path": "src/components/guides/GuidesPage.tsx",
+          "line": 26
+        },
+        {
+          "path": "src/components/account/pages/XpClaimFormPage.tsx",
+          "line": 40
+        },
+        {
+          "path": "src/components/admin/SiteSwitches.tsx",
+          "line": 179
+        }
+      ],
+      "problem": "Ошибка сети при чтении выключателей превращается в успешный ответ «всё выключено». Он заменяет прежние верные значения, не повторяется и минуту считается свежим. #328 исправил ту же ошибку в соседнем запросе my_hotel_state, но раздел всё равно зависит и от выключателя.",
+      "evidence": "Прогнано на той же библиотеке запросов: после неудачного повторного чтения «hotels on = false, status success, isStale false». Что страницы раздела при этом закрываются, прочитано в HotelsGate, GuidesPage, XpClaimFormPage; в браузере не запускалось.",
+      "impact": "Сегодня на минуту пропадают погода и шаблоны ответов, а /admin/switches показывает все выключатели выключенными. После открытия «Отелей» и заявок на походы человек с плохой связью теряет заполненную форму: черновика у неё нет.",
+      "recommendation": "Дать запросу честно упасть (react-query оставит прежние значения и повторит), а «нет такой функции» ловить отдельно, как в hotelCabinet.ts. Сделать до открытия «Отелей».",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0079",
+      "title": "Приложения iPhone и Android принимают законченный или ещё не начавшийся сезон батла за идущий",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        275,
+        295,
+        306,
+        319,
+        326
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261207160000_cc_battle.sql",
+          "line": 738,
+          "note": "нет идущего сезона — отдаётся последний прошедший или ближайший будущий"
+        },
+        {
+          "path": "ios/Tourricon/Features/Battle/Data/BattleAPI.swift",
+          "line": 123,
+          "note": "var running: Bool { open && season != nil }"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/BattleData.kt",
+          "line": 81,
+          "note": "val running: BattleSeason? get() = season.takeIf { open }"
+        }
+      ],
+      "problem": "get_battle всегда отдаёт какой-нибудь сезон и рядом его статус. Сайт смотрит на статус, приложения — только на то, что сезон есть.",
+      "evidence": "На копии базы: только законченный сезон → status=finished; только будущий → status=upcoming. В приложениях поле статуса не проверяется, у Android его нет в модели. Тесты приложений знают только два случая: сезона нет или он идёт. Код прочитан, на телефоне не запускалось.",
+      "impact": "Когда батл откроют: между сезонами приложения покажут старую гонку как текущую и позовут участвовать, iPhone будет вечно писать «последний день», а карточка «Сейчас сезон не идёт» не появится никогда.",
+      "recommendation": "Считать сезон идущим при status = active, в Android добавить поле, в тесты — ответы finished и upcoming. До выпуска приложений: потом исправление дойдёт только с обновлением.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0080",
+      "title": "«Поделиться» опытом в приложениях ведёт друзей на страницу батла: сейчас это «не найдено», а приглашение не засчитается никогда",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        295,
+        326
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/Features/Battle/Xp/XpScreen.swift",
+          "line": 21,
+          "note": "nick: nil — поэтому строка 170 всегда берёт /battle"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/XpScreen.kt",
+          "line": 270,
+          "note": "AppConfig.siteUrl(AppTab.BATTLE.rootPath, language)"
+        },
+        {
+          "path": "src/components/battle/BattlePage.tsx",
+          "line": 98,
+          "note": "if (!on) return <NotFoundPage />;"
+        },
+        {
+          "path": "src/lib/xp.ts",
+          "line": 207,
+          "note": "сайт делится /u/<ник>?ref=1 — эта ссылка и засчитывает друга"
+        }
+      ],
+      "problem": "На сайте «Поделиться» даёт ссылку-приглашение на профиль человека. Оба приложения ник не передают и делятся страницей батла, которая при выключенном батле отвечает «страница не найдена».",
+      "evidence": "Прочитано в обоих приложениях и на сайте: экран опыта в приложениях открыт и при выключенном батле, ник в него не передаётся (в iPhone он есть только в образце для предпросмотра).",
+      "impact": "Друг открывает ссылку и видит «не найдено»; после включения батла страница откроется, но приглашённый друг не принесёт очков.",
+      "recommendation": "Передавать ник и делиться /u/<ник>?ref=1, без ника — главной страницей. До выпуска приложений. Тот же случай, что HA-0068 на сайте.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0081",
+      "title": "Заблокированный человек всё ещё получает от бота адрес и WhatsApp жилья и телефон организатора",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        327,
+        332
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261224100000_cc_hotels_answers.sql",
+          "line": 240,
+          "note": "shop_account_notify без проверки статуса; рядом _hotel_email и _push_enqueue её делают"
+        },
+        {
+          "path": "supabase/migrations/20261119180000_cc_shop.sql",
+          "line": 582,
+          "note": "shop_chat_of"
+        },
+        {
+          "path": "drizzle/migrations/0027_cc_telegram.sql",
+          "line": 655,
+          "note": "booking_notify"
+        },
+        {
+          "path": "docs/dual-mode.md",
+          "line": 27,
+          "note": "«контакты … ему не видны»"
+        }
+      ],
+      "problem": "Правило: заблокированному контакты не видны. Уведомления на телефон и письма об отелях статус проверяют, а сообщения бота — ни об отелях, ни о турах, ни о магазинах; письма о турах тоже нет. HA-0047 исправлял это только для напоминаний организатору.",
+      "evidence": "На копии базы: заявка → блокировка → владелец принимает. Письма и уведомления нет, а в очереди бота строка с address и whatsapp. Для тура — строка бота и письмо с телефоном организатора.",
+      "impact": "Случай редкий (заявка подана до блокировки), но контакты получает именно тот, кого команда закрыла.",
+      "recommendation": "Одна миграция: проверка is_active_user в shop_chat_of и booking_notify. Сначала решить, сообщать ли заблокированному об отказе и отмене — без контактов.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0082",
+      "title": "Каждый посетитель скачивает тексты сайта на всех трёх языках вместе с текстами админки — треть всего кода главной",
+      "category": "performance",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        274,
+        275,
+        280,
+        287,
+        313,
+        315,
+        319,
+        323,
+        328,
+        330,
+        331,
+        332
+      ],
+      "files": [
+        {
+          "path": "src/i18n/index.ts",
+          "line": 29,
+          "note": "DICTIONARIES = { ru, en, ky }"
+        },
+        {
+          "path": "docs/seo.md",
+          "line": 220,
+          "note": "документ называет около 60 КБ"
+        }
+      ],
+      "problem": "Три словаря подключены целиком к первой загрузке любой страницы. Каждый PR с новым разделом добавляет туда тексты на трёх языках, в том числе для кабинетов и админки, которые посетитель не увидит.",
+      "evidence": "Измерено на сборке main: файлы словарей — 161 и 149 КБ в сжатом виде, около 306 КБ из 858 КБ кода главной. За эти 48 PR словари выросли на 23 КБ (+10,5 %).",
+      "impact": "Первая загрузка на слабой мобильной сети дольше; растёт с каждым разделом. Ничего не сломано.",
+      "recommendation": "Грузить только язык страницы, тексты админки и кабинетов — вместе с их страницами. Чтобы не росло незаметно — предел размера первой загрузки в «Checks».",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0083",
+      "title": "Владелец загружает до 8 фото номера, а гость видит одно маленькое и не может его открыть",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        328,
+        331
+      ],
+      "files": [
+        {
+          "path": "src/components/hotels/guest/HotelGuestPage.tsx",
+          "line": 362,
+          "note": "только u.photos[0]"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 8921,
+          "note": "«До 8 фото, необязательно»"
+        }
+      ],
+      "problem": "Кабинет (#328) просит до восьми фото места, страница гостя (#331) показывает первое размером с марку, без увеличения.",
+      "evidence": "Прочитано: других обращений к photos места на странице гостя нет.",
+      "impact": "Гость выбирает номер вслепую, владелец старался зря. Раздел закрыт.",
+      "recommendation": "Открывать фото места тем же просмотром, что и фото отеля. До открытия раздела.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0084",
+      "title": "Отметка похода, сделанная без сети, отклоняется навсегда и при временном отказе — фото с вершины пропадает",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        295,
+        326
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/ClaimQueue.kt",
+          "line": 132,
+          "note": "другой аккаунт — OutboxRejected насовсем"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/ClaimQueue.kt",
+          "line": 149,
+          "note": "любой отказ базы — тоже"
+        },
+        {
+          "path": "ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift",
+          "line": 204,
+          "note": "то же на iPhone"
+        },
+        {
+          "path": "android/app/src/main/res/values-ru/strings_shared.xml",
+          "line": 730,
+          "note": "«Войдите в него, чтобы отправить её»"
+        }
+      ],
+      "problem": "«Уже три заявки на проверке», «пять за неделю» и «отметка из другого аккаунта» — отказы на время. Приложения считают их окончательными: отметка больше не отправляется, хотя текст обещает, что после входа в нужный аккаунт она уйдёт.",
+      "evidence": "Прочитано в обоих приложениях: у отклонённой отметки одна кнопка — удалить вместе с фото; повтора нет. На телефоне не запускалось.",
+      "impact": "Человек теряет фото и опыт за поход, который не переснять. Отметка походов сейчас выключена (xp_claims).",
+      "recommendation": "Делить отказы на окончательные и временные; временные оставлять в очереди с кнопкой «Отправить ещё раз». До включения отметок и до выпуска приложений.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0085",
+      "title": "Фото конкурсной работы можно удалить, пока сама работа участвует в конкурсе и собирает голоса",
+      "category": "database",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        295,
+        326
+      ],
+      "files": [
+        {
+          "path": "drizzle/migrations/0007_cc_contests.sql",
+          "line": 288,
+          "note": "удалять может автор — без проверки, занят ли файл"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/SubmitEntryScreen.kt",
+          "line": 162,
+          "note": "ответ не пришёл — приложение удаляет фото само"
+        },
+        {
+          "path": "src/components/contests/SubmitEntryPage.tsx",
+          "line": 216,
+          "note": "то же на сайте"
+        }
+      ],
+      "problem": "Если связь оборвалась после отправки, сайт и оба приложения считают работу неотправленной и убирают фото — а работа уже записана. Правило хранилища это разрешает. У отелей и магазина занятый файл удалить нельзя, у конкурсов такой проверки нет с самого начала.",
+      "evidence": "На копии базы: работа в статусе approved, автор удаляет файл → файл исчез, работа осталась. Пути в трёх клиентах прочитаны.",
+      "impact": "Работа без картинки в галерее; автор может и нарочно убрать фото после голосования. Конкурсы открыты всем.",
+      "recommendation": "Одна миграция: запретить удалять файл, на который ссылается работа, — это закроет все три клиента сразу.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0086",
+      "title": "Android подставляет в заявку скрытый адрес Apple — письма организатора туда не дойдут",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        285,
+        313
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/tours/BookingForm.kt",
+          "line": 112,
+          "note": "отсеиваются только служебные адреса, isServiceEmail"
+        },
+        {
+          "path": "src/lib/auth.tsx",
+          "line": 60,
+          "note": "сайт отсеивает и адрес Apple: isRelayEmail"
+        },
+        {
+          "path": "ios/Tourricon/Features/Tours/BookingForm.swift",
+          "line": 124
+        }
+      ],
+      "problem": "#285 ввёл правило: адрес «Скрыть почту» от Apple как контакт не предлагать, человек вводит настоящий. Сайт и iPhone так и делают, форма Android (#313) написана без этого правила.",
+      "evidence": "Прочитаны три формы. Не запускалось.",
+      "impact": "Человек, вошедший через Apple, отправит заявку с Android, а ответ организатора письмом вернётся: Apple принимает письма только от нашего адреса.",
+      "recommendation": "Добавить проверку адреса Apple в BookingForm.kt и тест. До первой версии Android.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0087",
+      "title": "Документы описывают два разных ключа подписи Android: файл с сайта и установка из Google Play не смогут обновлять друг друга",
+      "category": "architecture",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        280,
+        313
+      ],
+      "files": [
+        {
+          "path": "docs/android-native-plan.md",
+          "line": 84,
+          "note": "«ключ один, создаёт его владелец»"
+        },
+        {
+          "path": "docs/android-app.md",
+          "line": 173,
+          "note": "ключ приложения хранит и создаёт Google"
+        },
+        {
+          "path": "docs/android-app.md",
+          "line": 238
+        }
+      ],
+      "problem": "План шага 6 говорит об одном ключе для файла на сайте. Документ о сборке предлагает для Google Play ключ, который создаст Google, — тогда подпись у двух установок разная.",
+      "evidence": "Прочитаны оба документа и android.yml: он подписывает сборку ключом загрузки.",
+      "impact": "Сегодня ничего: приложение не выпущено. После выпуска исправить можно будет только удалением и новой установкой у каждого.",
+      "recommendation": "Решить до первой версии: либо при подключении Google Play загрузить туда свой ключ (Play это разрешает), либо выпускать только в одном месте. Записать одинаково в оба документа.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0088",
+      "title": "После выхода из аккаунта телефон продолжает показывать чужое: уведомления, тур на экране блокировки, виджеты, напоминания",
+      "category": "security",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        298,
+        300,
+        301,
+        307,
+        313,
+        314,
+        315
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/Features/Chats/ChatsPush.swift",
+          "line": 98,
+          "note": "телефон отвязывается одной попыткой, ошибка не видна: _ = try? await rpc(UnregisterPushDevice…)"
+        },
+        {
+          "path": "ios/Tourricon/Core/Backend/SessionStore.swift",
+          "line": 117,
+          "note": "и на неё даётся 1,5 секунды"
+        },
+        {
+          "path": "ios/Tourricon/Features/Wallet/WalletLaunch.swift",
+          "line": 16,
+          "note": "виджеты и карточка тура чистятся только при следующем открытии приложения"
+        },
+        {
+          "path": "ios/Tourricon/Features/Hike/HikeModel.swift",
+          "line": 67,
+          "note": "напоминание «за 2 часа» убирается, только если открывали «В походе»"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/chats/PhonePush.kt",
+          "line": 95,
+          "note": "Android: убираются новости, но не напоминание о туре"
+        }
+      ],
+      "problem": "Каждый раздел приложений убирает за собой сам, и четыре раза это сделано не до конца. Документы обещают, что виджеты сразу попросят войти, а показанные уведомления исчезнут.",
+      "evidence": "Прочитано в main: onSignOut в приложении iPhone вызывают только уведомления и «В походе», виджеты и карточка тура к выходу не подключены; unregisterForRemoteNotifications не вызывается нигде; в Android cancelAll идёт только по каналам новостей. На телефоне не запускалось.",
+      "impact": "На общем или отданном телефоне видны туры, место сбора и имена человека, который вышел. Приложения людям ещё не выпущены.",
+      "recommendation": "Одно место выхода, где перечислены все разделы, и тест, который его проверяет: новый раздел с личными данными не добавить без уборки. На iPhone — ещё и unregisterForRemoteNotifications(). До отправки в магазины.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0089",
+      "title": "Отметка похода принята, а приложение пишет «Сервер не принял»: повтор после обрыва связи не узнаёт свою заявку",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        295,
+        326
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift",
+          "line": 245,
+          "note": "своя заявка узнаётся только по двум кодам о фото"
+        },
+        {
+          "path": "supabase/migrations/20261207140000_cc_xp_claims.sql",
+          "line": 356,
+          "note": "а база раньше отвечает xp_claim_place_repeat (или лимитом, строки 346–354)"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/ClaimQueue.kt",
+          "line": 145,
+          "note": "то же в Android"
+        },
+        {
+          "path": "ios/TourriconTests/Battle/ClaimQueueTests.swift",
+          "line": 174,
+          "note": "тест подставляет ответ, которого база в этом случае не даёт"
+        }
+      ],
+      "problem": "Очередь сделана ровно для слабой связи: заявка ушла, ответ потерялся, приложение повторяет. Но база при повторе сначала проверяет место и лимиты, а приложение ждёт отказа про фото.",
+      "evidence": "На копии базы: первый вызов submit_xp_claim принят, такой же второй отвечает «xp_claim_place_repeat: Это место уже засчитано в этом году».",
+      "impact": "Человек видит отказ, хотя заявка на проверке. Отметка походов сейчас выключена.",
+      "recommendation": "При любом отказе сначала искать своё фото в my_xp_claims, в обоих приложениях; или дать заявке номер с телефона, как у сообщений чата. Тест — с настоящим ответом базы.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0090",
+      "title": "Отметка похода и фото тура, сохранённые без сети, не уходят после перезапуска iPhone, пока не открыть нужный раздел",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        293,
+        295,
+        301
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/Features/Battle/BattleRoot.swift",
+          "line": 52,
+          "note": "очередь отметок подключает вкладка «Батл»"
+        },
+        {
+          "path": "ios/Tourricon/Features/Organizer/OrganizerRoot.swift",
+          "line": 160,
+          "note": "очередь фото — кабинет организатора"
+        },
+        {
+          "path": "ios/Tourricon/App/TourriconApp.swift",
+          "line": 28,
+          "note": "при запуске подключаются только чаты и билеты"
+        },
+        {
+          "path": "docs/ios-battle.md",
+          "line": 67,
+          "note": "записано как ограничение: «нужна одна строка в App/»"
+        }
+      ],
+      "problem": "Экран обещает: «сама уйдёт на проверку, когда появится связь». iPhone за время похода почти всегда закрывает приложение, и после открытия очередь ждёт захода в «Батл». В документе это записано отдельным маленьким PR, которого не было.",
+      "evidence": "Прочитано: кто вызывает register для обеих очередей; очередь пропускает задачи без обработчика. На телефоне не запускалось.",
+      "impact": "Отметка лежит в телефоне днями, фото тура организатора — тоже.",
+      "recommendation": "Подключить обе очереди при запуске приложения. До отправки в App Store.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0091",
+      "title": "Между сезонами главная зовёт «Выйди на батл заранее», а на странице батла нельзя ни вступить, ни выйти, ни скрыться",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        275
+      ],
+      "files": [
+        {
+          "path": "src/components/home/HomeBattleSection.tsx",
+          "line": 118,
+          "note": "t.live.between"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 9175
+        },
+        {
+          "path": "src/components/battle/BattlePage.tsx",
+          "line": 241,
+          "note": "const wantsCall = !finished && meKnown && …; то же на 317, 445, 549"
+        }
+      ],
+      "problem": "Главная (#275) обещает вступление до начала сезона. Страница /battle, сделанная раньше (#267), в это время показывает прошедший сезон и для прошедшего прячет кнопку «Участвовать» и настройки «моя область».",
+      "evidence": "На копии базы в перерыве get_battle() отдаёт status=finished, а battle_join() проходит: мешает только страница. Настройки участника рисуются только в скрытом блоке. Теста на перерыв между сезонами нет.",
+      "impact": "В каждый перерыв приглашение ведёт в тупик, а участник не может выйти или скрыть себя до следующего сезона. Сейчас батл выключен.",
+      "recommendation": "Прятать вступление только у прошлого сезона, выбранного вручную (?season=). Добавить тест «перерыв между сезонами». До включения батла.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0092",
+      "title": "Короткий сбой у Google теряет уведомления для Android насовсем вместо повтора через минуту",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        315
+      ],
+      "files": [
+        {
+          "path": "supabase/functions/push-notify/index.ts",
+          "line": 218,
+          "note": "любая ошибка получения ключа — verdict: \"provider\""
+        },
+        {
+          "path": "supabase/functions/push-notify/index.ts",
+          "line": 334,
+          "note": "без left++"
+        },
+        {
+          "path": "supabase/functions/push-notify/index.ts",
+          "line": 367,
+          "note": "p_final: left === 0"
+        }
+      ],
+      "problem": "Перед отправкой функция берёт у Google временный ключ. Если ключ отозван, повторять незачем. Но временная ошибка (503, нет ответа) считается тем же самым, и уведомление помечается окончательно неотправленным.",
+      "evidence": "Настоящий файл функции запущен в Node с подменённой сетью, три уведомления: сбой адреса отправки → повтор; сбой адреса ключа (503 и нет ответа) → все три сразу p_final: true.",
+      "impact": "Ответ на заявку или сообщение в чате не придёт на телефон Android, а карточка «Здоровье» скажет, что сломан ключ. Важно, когда Firebase подключат: сейчас приложение людям не выпущено.",
+      "recommendation": "Различать отказ в ключе (4xx) и временный сбой (5xx, 429, нет ответа): во втором случае оставлять уведомление на следующий запуск. До первой версии Android.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0093",
+      "title": "Критическая уязвимость сервера разработки Vite: обновление нужно руками, робот его не предложит",
+      "category": "dependencies",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        333
+      ],
+      "files": [
+        {
+          "path": "package.json",
+          "line": 97,
+          "note": "\"vite\": \"8.1.5\", исправлено в 8.1.7"
+        },
+        {
+          "path": "vite.config.ts",
+          "line": 48,
+          "note": "server: { host: \"::\", port: 8080 }"
+        },
+        {
+          "path": ".github/dependabot.yml",
+          "line": 35,
+          "note": "ignore: \"vite\""
+        }
+      ],
+      "problem": "bun audit: 29 уязвимостей, 2 критических, 16 высоких. Почти все — в инструментах сборки и проверки, на сайт они не попадают. Важна одна: сервер разработки Vite до 8.1.7 позволяет выполнить чужой код, если открыт в сеть, — а у нас он открыт на все адреса (host «::»). Vite намеренно исключён из обновлений Dependabot, поэтому в PR #303 исправления нет. Ни один PR этой проверки зависимости не менял: уязвимость опубликована недавно, номер PR — последний в списке.",
+      "evidence": "bun audit на main: GHSA-p4f5-76q4-ffq7, vite >=8.0.0 <8.1.7, установлен 8.1.5. PR #303 (47 обновлений, проверки зелёные) в package.json оставляет vite 8.1.5. cross-spawn (вторая критическая) — только Windows, внутри eslint. zod и @hookform/resolvers в коде сайта не используются.",
+      "impact": "Рабочий сайт не затронут: там Vite нет. Рискует компьютер, на котором запущен bun run dev в общей сети Wi-Fi.",
+      "recommendation": "Обновить vite до 8.1.7 отдельным PR с полным прогоном; для работы на своём компьютере слушать только localhost. Слить PR #303 и убрать неиспользуемые zod, @hookform/resolvers.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0094",
+      "title": "Владелец отеля может отменить принятую заявку в день перед выездом — и гость теряет право на отзыв и адрес посреди проживания",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        327
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261224100000_cc_hotels_answers.sql",
+          "line": 277,
+          "note": "отмена разрешена, пока check_out > сегодня"
+        },
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2570,
+          "note": "отзыв — только по заявке в статусе accepted"
+        },
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2287,
+          "note": "адрес и WhatsApp — тоже"
+        }
+      ],
+      "problem": "Отменять заявку владельцу разрешено до дня выезда — это задумано (человек не приехал). Но отзыв и контакты привязаны к статусу «принята», и отмена во время проживания закрывает гостю и то и другое.",
+      "evidence": "На копии базы: заявка принята, гость живёт, владелец отменяет → submit_hotel_review отвечает hotels_review_not_yet, can_review = false, contacts пусты.",
+      "impact": "Недовольного гостя можно лишить отзыва одной кнопкой. Рейтингу раздела нельзя будет верить.",
+      "recommendation": "Отзыв разрешать и по заявке, которую владелец отменил после дня заезда; контакты оставлять до дня выезда. До открытия раздела.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0095",
+      "title": "В приложении iPhone всё ещё можно дойти до продажи eSIM со страницы зарубежного тура",
+      "category": "logic",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        319
+      ],
+      "files": [
+        {
+          "path": "src/components/app-shell/glass.css",
+          "line": 44,
+          "note": "прячутся только ссылки, которые кончаются на /esim: a[href$=\"/esim\"]"
+        },
+        {
+          "path": "src/components/world/WorldDetails.tsx",
+          "line": 189,
+          "note": "а отсюда ведёт /esim?to=KZ; то же на строке 218"
+        },
+        {
+          "path": "e2e/ios-app.spec.ts",
+          "line": 270,
+          "note": "тест ищет тем же правилом и ссылку не видит"
+        }
+      ],
+      "problem": "Вы выбрали вариант, при котором в приложении ничего не продаётся, и так написано проверяющему Apple. Ссылки с указанием страны (зарубежный тур, карточка заявки) под правило не попали.",
+      "evidence": "Прочитано: правило скрытия и адреса ссылок. Блок виден, только пока продажа eSIM открыта для страны тура. В приложении не запускалось.",
+      "impact": "Проверяющий App Store может отказать: в приложении есть оплата в обход Apple.",
+      "recommendation": "Прятать по началу адреса (a[href*=\"/esim\"], a[href*=\"/shop\"]) и не показывать блок eSIM в приложении; тест искать так же. До отправки в App Store.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0096",
+      "title": "Сбой чтения выключателей на час убирает открытые разделы из карты сайта и просит поисковики их не показывать",
+      "category": "api",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        275,
+        287,
+        331
+      ],
+      "files": [
+        {
+          "path": "src/lib/sitemap.ts",
+          "line": 155,
+          "note": "const { data } = await …rpc(…) — ошибка отброшена"
+        },
+        {
+          "path": "src/lib/sitemap.ts",
+          "line": 245,
+          "note": "обещан ответ 503"
+        },
+        {
+          "path": "src/lib/hotelsSeo.ts",
+          "line": 38
+        },
+        {
+          "path": "src/lib/hikeGuidesPage.ts",
+          "line": 34
+        },
+        {
+          "path": "src/lib/pageSeo.ts",
+          "line": 423
+        }
+      ],
+      "problem": "Файл карты сайта обещает: чтение не удалось — ответ 503, роботы придут позже. Чтение выключателей ошибку отбрасывает, и карта выходит с ответом 200 без разделов «Отели», «Гид», «Батл» и живёт в кэше час. Страницы этих разделов в такой момент отвечают «не индексировать».",
+      "evidence": "Прочитано: fetchFlags не смотрит на error, соседний hotels_sitemap — смотрит. Не запускалось.",
+      "impact": "Сегодня ничего: разделы закрыты. После открытия — случайные выпадения из поиска.",
+      "recommendation": "Бросать ошибку при неудачном чтении; для страниц — не ставить noindex, когда ответ неизвестен.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0097",
+      "title": "Телефоны Android без Firebase не покажут ответ на заявку в «Отелях», хотя документ обещает уведомление",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        315,
+        332
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/chats/PhonePush.kt",
+          "line": 230,
+          "note": "спрашивает чаты, заявки на туры и колокольчик — отелей нет"
+        },
+        {
+          "path": "docs/hotels.md",
+          "line": 35
+        }
+      ],
+      "problem": "Запасной способ Android (#315) сам спрашивает сервер о новостях, но только о турах и чатах. #332 добавил ответы на заявки в отелях и об этом способе не знал.",
+      "evidence": "Прочитано в PhonePush.kt и Notices.kt: запроса my_hotel_requests нет. Не запускалось.",
+      "impact": "Гость узнает об ответе из письма или бота, а не с телефона. Раздел открыт только команде.",
+      "recommendation": "Добавить заявки в отелях в lookForNews или записать это отличие в docs/android-app.md до открытия раздела.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0098",
+      "title": "О застрявших уведомлениях на телефоны никто не узнает: в тревогах нет этой очереди",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        284,
+        315,
+        321
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261222130000_cc_trash_retry.sql",
+          "line": 115,
+          "note": "семь очередей, push_notifications среди них нет"
+        },
+        {
+          "path": "docs/errors.md",
+          "line": 122
+        }
+      ],
+      "problem": "ops_check предупреждает команду, когда очередь писем или бота стоит. Очередь push_notifications и её работника push-notify туда не добавили, хотя функцию переписывали уже после появления уведомлений.",
+      "evidence": "Прочитано последнее определение ops_check: списки очередей и работников.",
+      "impact": "Если отправка встанет, люди перестанут получать уведомления молча. Карточка «Здоровье» показывает только отказ ключа.",
+      "recommendation": "Добавить очередь и работника в ops_check, не считая строки «не настроено» и «нет устройств».",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0099",
+      "title": "Страница «Удаление аккаунта» не знает про приложение iPhone, вход через Apple и уведомления на телефоне",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        284,
+        285,
+        315,
+        320
+      ],
+      "files": [
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 7393,
+          "note": "«в приложении Tourricon для Android»"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 7396,
+          "note": "способы входа без Apple"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 7411,
+          "note": "«подписки на уведомления в браузере», без телефонов"
+        },
+        {
+          "path": "docs/account-deletion.md",
+          "line": 49
+        }
+      ],
+      "problem": "Код удаления обновили, а три фразы публичной страницы на трёх языках — нет.",
+      "evidence": "Прочитаны тексты ru, en, ky и экран удаления в приложении iPhone (AccountScreens.swift).",
+      "impact": "Страницу смотрят проверяющие App Store и Google Play: расхождение с приложением — лишний повод для отказа.",
+      "recommendation": "Поправить три фразы на трёх языках перед отправкой приложений в магазины.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0100",
+      "title": "Сколько дней осталось до конца сезона: Android считает иначе, чем сайт и iPhone",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        275,
+        326
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/BattleRules.kt",
+          "line": 24,
+          "note": "по датам календаря, а не целыми сутками"
+        },
+        {
+          "path": "ios/Tourricon/Features/Battle/BattleTheme.swift",
+          "line": 215
+        }
+      ],
+      "problem": "docs/battle.md: «целые сутки до конца». Android считает разницу дат, и тест закрепляет это правило.",
+      "evidence": "Прочитаны оба расчёта и BattleRulesTest.kt:22. Сезон кончается в полночь по Бишкеку, поэтому на последний день ответы разные.",
+      "impact": "В последний день сайт и iPhone пишут «последний день», Android — «осталось 1 день». Батл выключен.",
+      "recommendation": "Целые сутки в BattleRules.daysLeft и в тесте.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0101",
+      "title": "Опыт, лиги и достижения в приложениях видны при выключенном батле, на сайте — скрыты; документы спорят",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        295,
+        319,
+        326
+      ],
+      "files": [
+        {
+          "path": "docs/xp.md",
+          "line": 123,
+          "note": "«Всё — за флагом battle»"
+        },
+        {
+          "path": "docs/ios-battle.md",
+          "line": 21,
+          "note": "«остаются опыт и конкурсы»"
+        },
+        {
+          "path": "ios/Tourricon/Features/Battle/BattleRoot.swift",
+          "line": 176
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/battle/BattleRoot.kt",
+          "line": 275
+        }
+      ],
+      "problem": "Два документа описывают разное правило, и каждый прав про свою часть. Кроме того, приложения не отмечают поздравление прочитанным, и сайт поздравит с той же лигой ещё раз.",
+      "evidence": "Прочитаны оба документа, экраны приложений и get_my_xp (флаг не проверяет); вызова mark_xp_events_seen в приложениях нет.",
+      "impact": "С выпуском приложений люди увидят лиги раньше, чем вы решите открыть их на сайте.",
+      "recommendation": "Решить одним правилом, показывать ли опыт до открытия батла, и записать его в оба документа.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0102",
+      "title": "Проверка «каждый раздел админки на телефоне» не знает про «Статьи гида» и заявки на походы у модератора",
+      "category": "testing",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        274,
+        287
+      ],
+      "files": [
+        {
+          "path": "e2e/admin-mobile.spec.ts",
+          "line": 24,
+          "note": "список ведётся руками"
+        },
+        {
+          "path": "src/lib/staff.ts",
+          "line": 167,
+          "note": "/admin/hike-guides"
+        }
+      ],
+      "problem": "Список страниц в тесте написан руками; раздел #287, слитый позже, в него не добавили.",
+      "evidence": "Сверены ADMIN_PAGES в тесте и ADMIN_SECTIONS в staff.ts. Поломки на самой странице не видно.",
+      "impact": "Поломку этой страницы на телефоне тесты не заметят.",
+      "recommendation": "Брать список разделов в тесте из staff.ts.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0103",
+      "title": "Документ об удалении аккаунта обещает, что WhatsApp и адрес владельца отеля стёрты, а в журнале админов они остаются",
+      "category": "security",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        327,
+        331,
+        332
+      ],
+      "files": [
+        {
+          "path": "docs/account-deletion.md",
+          "line": 63
+        },
+        {
+          "path": "supabase/migrations/20261224110000_cc_hotels_samples.sql",
+          "line": 93,
+          "note": "прежние значения пишутся в admin_audit_log"
+        },
+        {
+          "path": "src/i18n/ru.ts",
+          "line": 7424,
+          "note": "заявки на жильё среди оставшегося не названы"
+        }
+      ],
+      "problem": "Если команда правила карточку владельца или отеля, журнал хранит прежние WhatsApp, адрес и точку. На /delete-account про заявки на жильё не сказано.",
+      "evidence": "Запись журнала воспроизведена на копии базы. Страница честно говорит, что журнал администраторов хранится 3 года, поэтому важность низкая.",
+      "impact": "Журнал читают только администраторы.",
+      "recommendation": "Не писать контакты в журнал (или стирать при удалении) и добавить заявки на жильё в текст страницы.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0104",
+      "title": "На Android новое уведомление об опыте заменяет предыдущее, даже если оно о другом",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "recurring",
+      "prs": [
+        315,
+        332
+      ],
+      "files": [
+        {
+          "path": "supabase/functions/_shared/apns.ts",
+          "line": 176,
+          "note": "default: return route.name — одна нить на раздел"
+        },
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/features/chats/Notices.kt",
+          "line": 91
+        }
+      ],
+      "problem": "На iPhone одинаковая нить складывает уведомления стопкой, на Android — заменяет одно другим. Для отелей #332 это исправил (своя нить у каждой заявки), для опыта и батла — нет.",
+      "evidence": "Прочитано в apnsThread и Notices.kt.",
+      "impact": "Из двух новостей подряд («заявка одобрена» и «новая лига») видна только вторая. В колокольчике есть обе.",
+      "recommendation": "Добавить в нить номер события.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0105",
+      "title": "Правка текстов виджетов iPhone не запускает проверку текстов Android",
+      "category": "testing",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        307,
+        326
+      ],
+      "files": [
+        {
+          "path": ".github/workflows/android.yml",
+          "line": 18,
+          "note": "ios/Tourricon/*.lproj/** — папки TourriconWidgets нет"
+        },
+        {
+          "path": "android/strings.json",
+          "line": 24,
+          "note": "\"folder\": \"TourriconWidgets\""
+        }
+      ],
+      "problem": "#326 стал брать тексты виджетов из папки iPhone, а список папок, по которым запускается проверка, не дополнил.",
+      "evidence": "Сверены список папок в android.yml и источники текстов в strings.json.",
+      "impact": "Тексты разойдутся незаметно, и упадёт проверка чужого PR позже.",
+      "recommendation": "Добавить ios/TourriconWidgets/*.lproj/** в paths.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0106",
+      "title": "План Android обещает «без eSIM и магазина», а страницы сайта в приложении ведут в оба раздела",
+      "category": "architecture",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        280,
+        319
+      ],
+      "files": [
+        {
+          "path": "docs/android-native-plan.md",
+          "line": 21
+        },
+        {
+          "path": "src/components/app-shell/glass.css",
+          "line": 44,
+          "note": "ссылки прячутся только для iPhone"
+        },
+        {
+          "path": "src/lib/iosApp.ts",
+          "line": 44
+        }
+      ],
+      "problem": "#319 спрятал ссылки на eSIM и магазин в приложении iPhone и намеренно не тронул Android, а план Android говорит обратное.",
+      "evidence": "Прочитаны план, стиль и функция isIphoneApp.",
+      "impact": "Google Play относится к этому мягче, чем App Store. Расхождение с планом, а не поломка.",
+      "recommendation": "Решить: прятать и на Android или поправить план.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0107",
+      "title": "Текст запроса камеры на iPhone не называет отметку похода — единственное, для чего камера нужна",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        282,
+        295,
+        319
+      ],
+      "files": [
+        {
+          "path": "ios/Config/Info.plist",
+          "line": 30,
+          "note": "«a profile photo, tour photos, a contest entry»"
+        },
+        {
+          "path": "ios/store/listing.md",
+          "line": 200
+        },
+        {
+          "path": "ios/Tourricon/Features/Battle/Claim/Camera.swift",
+          "note": "единственная своя камера"
+        }
+      ],
+      "problem": "Текст написан в #282, камера появилась в #295 для другого.",
+      "evidence": "Поиск AVCapture по ios/: один файл.",
+      "impact": "Apple проверяет, что текст объясняет, зачем камера; лишний повод вернуть приложение.",
+      "recommendation": "Добавить «отметка похода» в текст на трёх языках и в записку проверяющему.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0108",
+      "title": "Ссылки из писем и бота в приложении iPhone теряют подробности: выезд, список вещей, нужную заявку",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "cross_pr",
+      "prs": [
+        282,
+        293,
+        297
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/App/Routes.swift",
+          "line": 190,
+          "note": "?departure= и ?pack=1 отбрасываются"
+        },
+        {
+          "path": "ios/Tourricon/App/Routes.swift",
+          "line": 226,
+          "note": "/organizer/bookings?id= — тоже"
+        },
+        {
+          "path": "supabase/functions/telegram-notify/templates.ts",
+          "line": 435
+        }
+      ],
+      "problem": "Уведомления на телефон это уже обходят, а разбор обычных ссылок — нет: письмо и уведомление об одном и том же открывают разные экраны.",
+      "evidence": "Сверены разбор ссылок и адреса в шаблонах бота.",
+      "impact": "Начнётся, когда ссылки сайта станут открываться в приложении.",
+      "recommendation": "То же правило, что у уведомлений, и тест с адресами из шаблонов.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0109",
+      "title": "Переключатель языка на четырёх переведённых страницах отправляет на главную",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        322
+      ],
+      "files": [
+        {
+          "path": "src/i18n/index.ts",
+          "line": 105,
+          "note": "в списке нет messages, complete, xp"
+        },
+        {
+          "path": "src/components/LanguageSwitch.tsx",
+          "line": 70
+        },
+        {
+          "path": "docs/project-tree/stale-docs.md",
+          "line": 130,
+          "note": "записано, но не исправлено"
+        }
+      ],
+      "problem": "Список переведённых страниц ведётся руками отдельно от самих страниц. У /account/messages, /account/xp, /account/complete и /u/<ник>/a/<код> английская и кыргызская версии есть, а в списке их нет. Ошибка старше этих PR; #322 записал её в список отставших документов, но это поломка сайта, а не документа.",
+      "evidence": "Сверены файлы src/routes/en.* и ky.* со списком TRANSLATED_PAGES.",
+      "impact": "Человек меняет язык в «Сообщениях» — и оказывается на главной.",
+      "recommendation": "Добавить четыре адреса; тестом сверять список с файлами маршрутов, чтобы новая страница не забывалась.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0110",
+      "title": "Кабинет магазина с окнами админки грузится на каждой странице сайта",
+      "category": "performance",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        330
+      ],
+      "files": [
+        {
+          "path": "src/routes/shop-cabinet.tsx",
+          "line": 24
+        },
+        {
+          "path": "src/components/shop/ShopCabinetPage.tsx",
+          "line": 93
+        },
+        {
+          "path": "docs/seo.md",
+          "line": 215,
+          "note": "обещает обратное"
+        }
+      ],
+      "problem": "Маршрут берёт проверку адресной строки из файла самой страницы, и вся страница попадает в первую загрузку. Так сделано ещё в кабинете магазина; #330 для «Отелей» сделал правильно, отдельным файлом search.ts, и разница стала видна.",
+      "evidence": "Видно в сборке main: код кабинета, около 53 КБ, внутри входного файла.",
+      "impact": "Лишние килобайты у каждого посетителя.",
+      "recommendation": "Вынести проверку адреса в отдельный файл, как в #330.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0111",
+      "title": "Испорченная ссылка вида /guides#%E0 роняет страницу статей",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        287
+      ],
+      "files": [
+        {
+          "path": "src/components/guides/GuidesPage.tsx",
+          "line": 23,
+          "note": "decodeURIComponent без перехвата ошибки"
+        }
+      ],
+      "problem": "Адрес после # расшифровывается без проверки: неполный код символа бросает ошибку, и вместо статей — экран «Что-то пошло не так».",
+      "evidence": "decodeURIComponent('%E0') бросает URIError; вызов стоит в useEffect без try. В браузере не запускалось.",
+      "impact": "Только у тех, кому прислали обрезанную ссылку. Раздел закрыт.",
+      "recommendation": "Перехватить ошибку и открыть страницу без выбранной статьи.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0112",
+      "title": "Команда удалила аккаунт владельца отеля — гость с принятой заявкой об этом не узнает",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        327
+      ],
+      "files": [
+        {
+          "path": "supabase/migrations/20261223040000_cc_hotels.sql",
+          "line": 2850
+        }
+      ],
+      "problem": "Сам владелец с принятыми заявками удалиться не может. Если его аккаунт удаляет команда руками, заявка гостя остаётся «принята», но без адреса и телефона, и письма нет.",
+      "evidence": "Воспроизведено на копии базы: статус accepted, contacts пусты, в очередях писем и бота пусто, счётчик команды 0.",
+      "impact": "Гость едет в никуда. Случай редкий: удаление руками из базы.",
+      "recommendation": "В триггере удаления отменять будущие заявки с письмом гостю.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0113",
+      "title": "«Отельный бизнес» объявляет поисковикам языки, на которых раздел ещё закрыт",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        331
+      ],
+      "files": [
+        {
+          "path": "src/lib/pageSeo.ts",
+          "line": 421,
+          "note": "langs не передаются"
+        },
+        {
+          "path": "src/lib/hotelsSeo.ts",
+          "line": 37,
+          "note": "для /hotels — передаются"
+        }
+      ],
+      "problem": "Страница /hotels называет только открытые языки, а /hotel-business — все три.",
+      "evidence": "Прочитаны оба файла.",
+      "impact": "Только если открыть «Отели» не на всех языках сразу.",
+      "recommendation": "Передавать langs так же, как в hotelsSeo.ts.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0114",
+      "title": "В приложении Android кнопки «Скачать CSV» и «Печать» списка участников молча ничего не делают",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        280
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/core/web/WebModel.kt",
+          "line": 299,
+          "note": "файл отдаётся наружу, а адреса blob: запрещены (строка 360)"
+        },
+        {
+          "path": "src/routes/organizer._cabinet.tours.$tourId.departures.$departureId.tsx",
+          "line": 190,
+          "note": "window.print()"
+        }
+      ],
+      "problem": "Файл страница собирает у себя в памяти (адрес blob:), а приложение такие адреса не открывает; печати у встроенной страницы нет.",
+      "evidence": "Прочитано. На телефоне не запускалось.",
+      "impact": "Организатор в приложении не получит список группы. На сайте всё работает.",
+      "recommendation": "Передавать файл приложению через мост или прятать обе кнопки внутри приложения.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0115",
+      "title": "Короткие ссылки с визитки /g и /i в приложениях на английском и кыргызском откроют «не найдено»",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        280
+      ],
+      "files": [
+        {
+          "path": "android/app/src/main/java/com/tourricon/app/core/AppConfig.kt",
+          "line": 36,
+          "note": "в списке без языка нет /g и /i"
+        },
+        {
+          "path": "ios/Tourricon/Core/Backend/AppConfig.swift",
+          "line": 78
+        },
+        {
+          "path": "src/routes/g.ts",
+          "note": "адрес есть только без языка"
+        }
+      ],
+      "problem": "Приложение добавляет язык ко всем адресам сайта, кроме списка исключений; коротких ссылок в списке нет, а /en/g не существует.",
+      "evidence": "Прочитан список и файлы маршрутов.",
+      "impact": "Начнётся, когда ссылки сайта станут открываться в приложении (после ключа выпуска).",
+      "recommendation": "Добавить /g и /i в список в обоих приложениях.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
+    },
+    {
+      "id": "HA-0116",
+      "title": "iPhone просит отзыв о «Дополнении к группе», который база всегда отклоняет",
+      "category": "logic",
+      "severity": "low",
+      "confidence": "confirmed",
+      "pattern": "single_pr",
+      "prs": [
+        312
+      ],
+      "files": [
+        {
+          "path": "ios/Tourricon/Features/Reviews/Reviews.swift",
+          "line": 85,
+          "note": "берутся все принятые заявки"
+        },
+        {
+          "path": "src/components/account/ProfileHub.tsx",
+          "line": 80,
+          "note": "сайт дополнения отсеивает"
+        },
+        {
+          "path": "supabase/tests/cc_social_test.sql",
+          "line": 1095,
+          "note": "отказ закреплён тестом"
+        }
+      ],
+      "problem": "Правило «отзыв один на поездку, дополнения не считаются» есть на сайте в четырёх местах, в приложение не перенесено.",
+      "evidence": "Прочитаны запрос приложения, сайт и тест базы.",
+      "impact": "Организатор групповой поездки пишет отзыв дважды, второй кончается словами «Отзыв не найден».",
+      "recommendation": "Отсеивать дополнения так же, как сайт; лучше — чтобы база сама говорила, о каких заявках можно писать отзыв.",
+      "status": "open",
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23"
     }
   ]
 }
