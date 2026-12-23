@@ -18,7 +18,7 @@ export function AdminPageHeader({
 }) {
   return (
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="flex items-baseline gap-2 text-[24px] font-bold leading-tight text-foreground md:text-[26px]">
+      <h1 className="flex min-w-0 items-baseline gap-2 text-[24px] font-bold leading-tight text-foreground md:text-[26px] [overflow-wrap:anywhere]">
         {title}
         {count !== undefined ? (
           <span className="text-[16px] font-semibold tabular-nums text-muted-foreground">

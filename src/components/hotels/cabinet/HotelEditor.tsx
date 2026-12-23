@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HotelForm } from "@/components/hotels/cabinet/HotelForm";
 import type { GoTo, HotelStep } from "@/components/hotels/cabinet/search";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
@@ -7,19 +7,22 @@ import { useHostHotel } from "@/lib/hotelCabinet";
 /**
  * The form of a property by its address (docs/hotels-plan.md, О3): a new one or
  * the saved one as the database has it now. `host`: the owner the team fills it
- * in for (О4); otherwise it is the account's own.
+ * in for (О4), `missing`: what is said when the property is not theirs; otherwise
+ * it is the account's own.
  */
 export function HotelEditor({
   id,
   step,
   regionId,
   host,
+  missing,
   go,
 }: {
   id: string;
   step: HotelStep;
   regionId: string;
   host?: string | undefined;
+  missing?: ReactNode;
   go: GoTo;
 }) {
   /** The property this form has made: it goes on with the same form. */
@@ -44,6 +47,7 @@ export function HotelEditor({
   if (shown && (!hotel.data || (!read && ready !== shown && created !== shown))) {
     return hotel.isError ? <ErrorBlock onRetry={() => void hotel.refetch()} /> : <LoadingBlock />;
   }
+  if (host && hotel.data && hotel.data.host_id !== host) return missing;
   return (
     <HotelForm
       key={shown === created ? "new" : shown}

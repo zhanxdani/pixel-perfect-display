@@ -600,6 +600,9 @@ function useCabinetAction<V, R = null>(fn: (v: V) => Promise<R>, notify = false)
       if (notify) kickTelegramNotifications();
       return qc.invalidateQueries({ queryKey: keys.all });
     },
+    // The owner and the team work with the same things (О4): a refusal often
+    // means that the other one has done it already.
+    onError: () => void qc.invalidateQueries({ queryKey: keys.all }),
   });
 }
 

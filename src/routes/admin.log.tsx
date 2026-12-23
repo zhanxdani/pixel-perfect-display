@@ -19,6 +19,7 @@ import {
   useAuditLog,
   type AuditEntry,
 } from "@/lib/admin";
+import { useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
@@ -419,7 +420,6 @@ const hotelIgnored = new Set([
   "host_id",
   "hotel_id",
   "unit_id",
-  "region_id",
   "location_id",
   "is_sample",
   "sort_order",
@@ -486,10 +486,34 @@ function showValue(key: string, v: Json | undefined, labels: Record<string, stri
 const asObject = (v: Json | null): Record<string, Json | undefined> =>
   v && typeof v === "object" && !Array.isArray(v) ? v : {};
 
+/**
+ * «Отели»: an account and a region are ids in the row, photos are addresses.
+ * They are put in words here, so that a change of any of them can be read.
+ */
+function readable(e: AuditEntry, regionName: (id: string) => string | undefined) {
+  const before = { ...asObject(e.old_value) };
+  const after = { ...asObject(e.new_value) };
+  if (!(e.entity in hotelTabs)) return [before, after] as const;
+  const [was, is] = [before["user_id"], after["user_id"]];
+  for (const row of [before, after]) {
+    if (e.entity === "hotel_host" && "user_id" in row)
+      row["account"] = row["user_id"] ? "привязан" : "нет";
+    const region = row["region_id"];
+    if (typeof region === "string") row["region_id"] = regionName(region) ?? region.slice(0, 8);
+  }
+  if (was && is && was !== is) after["account"] = "привязан другой";
+  const [old, now] = [before["photos"], after["photos"]];
+  if (Array.isArray(old) && Array.isArray(now) && JSON.stringify(old) !== JSON.stringify(now)) {
+    before["photos"] = String(old.length);
+    after["photos"] = old.length === now.length ? `${now.length}, другие` : String(now.length);
+  }
+  return [before, after] as const;
+}
+
 /** Only what changed: "статус: Опубликован → Скрыт", "причина: …". */
 function Changes({ entry: e }: { entry: AuditEntry }) {
-  const before = asObject(e.old_value);
-  const after = asObject(e.new_value);
+  const regions = useRegions().data;
+  const [before, after] = readable(e, (id) => regions?.find((r) => r.id === id)?.name_ru);
   const created = e.old_value === null;
   const labels = valueLabels[e.entity] ?? {};
   const hotels = e.entity in hotelTabs;

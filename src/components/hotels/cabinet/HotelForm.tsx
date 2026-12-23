@@ -75,7 +75,11 @@ const fieldsOf = (hotel: HostHotel | null, regionId: string): Fields => {
 };
 
 /** Where the form is in the address: the same page and property, maybe another step. */
-type Place = { pathname: string; search: { tab?: string; hotel?: string; step?: string } };
+type Place = {
+  pathname: string;
+  /** `host`: the owner the team works for (О4). */
+  search: { tab?: string; host?: string; hotel?: string; step?: string };
+};
 
 /**
  * The form of a property in steps (docs/hotels-plan.md, О3): what it is →
@@ -142,7 +146,11 @@ export function HotelForm({
       const [a, b] = [from as Place, next as Place];
       const idOf = ({ search }: Place) =>
         made && hotel && search.hotel === "new" ? hotel.id : search.hotel;
-      const same = a.pathname === b.pathname && idOf(a) === idOf(b) && !b.search.tab;
+      const same =
+        a.pathname === b.pathname &&
+        a.search.host === b.search.host &&
+        idOf(a) === idOf(b) &&
+        !b.search.tab;
       // The steps keep what is typed; a place in work is closed by leaving its step.
       if (same)
         return unsaved.current.unit && (a.search.step ?? "what") !== (b.search.step ?? "what");

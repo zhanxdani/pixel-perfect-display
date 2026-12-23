@@ -66,7 +66,7 @@ export function validateHotelsAdminSearch(s: Record<string, unknown>): HotelsAdm
       tab: s["tab"] === "calendar" ? "calendar" : undefined,
     });
     return {
-      host,
+      host: host.toLowerCase(),
       ...(s["tab"] === "calendar" ? { tab: "calendar" as const } : {}),
       ...(hotel ? { hotel } : {}),
       ...(step ? { step } : {}),

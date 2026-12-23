@@ -58,14 +58,21 @@ export function HotelOwnerPage({
   if (search.tab !== "calendar" && search.hotel) {
     return (
       <div>
-        <p className="mb-4 text-[14px] text-muted-foreground">
+        <p className="mb-4 text-[14px] text-muted-foreground [overflow-wrap:anywhere]">
           {o.workingFor.replace("{name}", host.data.name)}
         </p>
         <HotelEditor
+          key={id}
           id={search.hotel}
           step={search.step ?? "what"}
           regionId={host.data.region_id ?? ""}
           host={id}
+          missing={
+            <>
+              <Back onClick={() => goTo({}, true)} label={o.backToItems} />
+              <p className={empty}>{o.missingHotel}</p>
+            </>
+          }
           go={goTo}
         />
       </div>

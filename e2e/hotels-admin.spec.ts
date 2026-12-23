@@ -49,7 +49,7 @@ const jpg = (name: string) => ({ name, mimeType: "image/jpeg", buffer: PHOTO });
 const PHOTOS = [1, 2, 3].map((n) => `/demo/kyrgyzstan.jpg?${n}`);
 const APPLICATION_PHOTO = `${HOST.id}/place.jpg`;
 
-const setFlag = (audience: "all" | "off") =>
+const setFlag = (audience: "all" | "staff" | "off") =>
   sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
     where key = 'hotels'`);
 /** The rows of this spec: its owners' and those it makes itself. */
@@ -574,9 +574,71 @@ test("the journal names every action in words; no message of the bot is stuck", 
     expect((await sentTo(chat)).filter((c) => c.text?.includes("админке"))).toHaveLength(0);
 });
 
+test("two people at once, a stale link, an owner's page left with something typed", async ({
+  page,
+}) => {
+  setFlag("all");
+  await signIn(page, "admin@e2e.kg");
+
+  // Someone has answered already: the card does not stay «Новая».
+  const taken = await request(LONE.unit, 90, "ru");
+  setFlag("staff");
+  await open(page, "/admin/hotels?tab=requests");
+  // There is nothing for guests yet: the panel must not send the team to open it.
+  await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("рано");
+  const waiting = page.getByTestId("hotel-request");
+  await expect(waiting).toHaveCount(1);
+  await as(MOD, "host_answer_hotel_request", {
+    p_id: taken,
+    p_status: "accepted",
+    p_message: null,
+  });
+  await waiting.getByRole("button", { name: "Принять" }).click();
+  await expect(page.getByText("Заявка уже обработана")).toBeVisible();
+  await expect(waiting).toHaveCount(0);
+
+  // A property is never filled in under another owner's name.
+  await open(page, `/admin/hotels?host=${LONE.host}&hotel=${OWN.hotel}`);
+  await expect(page.getByText("У этого владельца нет такого объекта.")).toBeVisible();
+  await expect(page.locator("#hotel-title")).toHaveCount(0);
+
+  // From one owner's new property straight to another's: what is typed asks first and stays behind.
+  await open(page, `/admin/hotels?host=${OWN.host}&hotel=new`);
+  await page.getByRole("button", { name: "К объектам" }).click();
+  await page.getByRole("button", { name: "К владельцам" }).click();
+  await hostRow(page, "Э2Э Бермет").getByRole("button", { name: "Объекты и календарь" }).click();
+  await page.getByRole("button", { name: "Добавить объект" }).click();
+  await page.locator("#hotel-title").fill("Дом Бермет");
+  await page.evaluate(() => history.go(-4));
+  await page.getByRole("button", { name: "Выйти", exact: true }).click();
+  await expect(page.getByText("Вы заполняете за владельца «Э2Э Токтогул».")).toBeVisible();
+  await expect(page.locator("#hotel-title")).toHaveValue("");
+
+  // Whose cabinet it is now — in the journal, in words.
+  await open(page, `/admin/hotels?host=${LONE.host}`);
+  await page.getByRole("button", { name: "Изменить данные" }).click();
+  await dialog(page).locator("#hotel-owner-account").fill("@hotels_stranger");
+  await dialog(page).getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByTestId("admin-hotel-owner")).toContainText("@hotels_stranger");
+  await open(page, "/admin/log?action=hotels");
+  const change = page
+    .locator("table.admin-table tbody tr")
+    .filter({ hasText: "Владелец жилья изменён" })
+    .first();
+  await expect(change).toContainText("аккаунт: нет → привязан");
+  await expect(
+    page
+      .locator("table.admin-table tbody tr")
+      .filter({ hasText: "Владелец жилья добавлен" })
+      .first(),
+  ).toContainText("область: Чуйская область");
+});
+
 test("390 px: every tab, an owner's page and the dialogs fit the phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, MOD.email);
+  // The longest name there can be, in one word.
+  sql(`update public.hotel_hosts set name = 'Э2Э ' || repeat('Щ', 116) where id = '${OWN.host}'`);
   for (const query of [
     "",
     "?tab=items&status=all",

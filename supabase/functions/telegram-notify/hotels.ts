@@ -292,7 +292,7 @@ export function renderHotelMessage(job: HotelJob): Message {
           !d.approved && d.reason && `Причина: ${e(d.reason)}`,
           d.approved
             ? d.edit
-              ? "Он остаётся на сайте с новыми данными."
+              ? "Делать больше ничего не нужно."
               : "Заявки гостей придут сюда и в кабинет."
             : "Исправьте объект и отправьте его на проверку снова.",
         ],
