@@ -57,7 +57,7 @@ const result = (page: Page, title: string) =>
 const form = (page: Page) => page.getByTestId("hotel-request-form");
 const dates = (from: number, to: number) => `in=${day(from)}&out=${day(to)}`;
 /** «16 000»: the site groups the digits with a space that does not break. */
-const sum = (n: number) => new RegExp(String(n).replace(/\B(?=(\d{3})+$)/g, "\\s"));
+const sum = (n: number) => new RegExp(String(n).replace(/\B(?=(\d{3})+$)/g, "\\s?"));
 
 test.describe.configure({ mode: "serial" });
 
@@ -66,7 +66,7 @@ test.beforeAll(() => {
   sql(`
     insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at, created_at) values
       ('${GUEST.id}', '${GUEST.email}', '${PASSWORD}', '{"name": "Анна"}', now(), now() - interval '30 days'),
-      ('${FRESH.id}', '${FRESH.email}', '${PASSWORD}', '{"name": "Олег"}', null, now());
+      ('${FRESH.id}', '${FRESH.email}', '${PASSWORD}', '{"name": "Олег"}', now(), now());
     update public.profiles set username = 'hotels_visitor' where id = '${GUEST.id}';
     insert into public.hotel_hosts (id, name, whatsapp, is_active) values ('${HOST}', 'Айбек', '996555300601', true);
     insert into public.hotels (id, host_id, kind, title, title_en, slug, description, region_id, place, address, lat, lng,
@@ -110,6 +110,9 @@ test("closed: the page says so, nothing on the site leads to it, search does not
   await open(page, "/");
   await expect(page.locator('a[href="/hotels"]')).toHaveCount(0);
   expect(await (await page.request.get("/sitemap-hotels.xml")).text()).not.toContain(LAKE.slug);
+  expect(await (await page.request.get("/sitemap.xml")).text()).not.toContain("sitemap-hotels");
+  await open(page, "/delete-account");
+  await expect(page.getByRole("main")).not.toContainText("жиль");
 });
 
 test("the list: from a night's price; the dates hide what is taken and give the whole sum", async ({
@@ -130,6 +133,38 @@ test("the list: from a night's price; the dates hide what is taken and give the 
   await expect(page).toHaveURL(/kind=house/);
   await expect(result(page, LAKE.title)).toHaveCount(0);
   await expect(page.getByTestId("hotels-empty")).toBeVisible();
+});
+
+test("open: the menus, the home page, the catalog and search lead to it", async ({ page }) => {
+  await open(page, "/");
+  await expect(page.getByTestId("home-hotels").getByTestId("hotel-result").first()).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Отели" })).toHaveAttribute(
+    "href",
+    "/hotels",
+  );
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Отели" })).toHaveAttribute(
+    "href",
+    "/hotels",
+  );
+  await open(page, "/tours");
+  await expect(page.getByTestId("catalog-hotels").first()).toHaveAttribute("href", "/hotels");
+  await open(page, "/delete-account");
+  await expect(page.getByRole("main")).toContainText("Жильё держит аккаунт");
+
+  const map = await (await page.request.get("/sitemap-hotels.xml")).text();
+  expect(map).toContain(`/hotels/${LAKE.slug}</loc>`);
+  // Written in Russian and in English: the Kyrgyz page is not for search.
+  expect(map).toContain(`/en/hotels/${LAKE.slug}</loc>`);
+  expect(map).not.toContain(`/ky/hotels/${LAKE.slug}</loc>`);
+  expect(await (await page.request.get("/sitemap.xml")).text()).toContain("sitemap-hotels.xml");
+  await open(page, `/hotels/${LAKE.slug}`);
+  const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(ld.join()).toContain("LodgingBusiness");
+  expect(ld.join()).not.toContain(ADDRESS);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index/);
+  // With dates and filters the list is a search of its own: not for the robots.
+  await open(page, "/hotels?kind=yurts");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^noindex/);
 });
 
 test("a guest: the sum is the database's, what is filled in waits through the sign-in", async ({
@@ -207,7 +242,18 @@ test("the price changed meanwhile: the new sum is shown before anything is sent"
 });
 
 test("without a confirmed email: asked to confirm it, nothing is sent", async ({ page }) => {
+  // The sign-in with a password needs a confirmed email; the session of an account
+  // that has none (a changed address) says so itself.
   await signIn(page, FRESH.email);
+  sql(`update auth.users set email_confirmed_at = null where id = '${FRESH.id}'`);
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage).filter((k) => /^sb-.*-auth-token$/.test(k))) {
+      const session = JSON.parse(localStorage.getItem(key)!) as { user: Record<string, unknown> };
+      delete session.user["email_confirmed_at"];
+      delete session.user["confirmed_at"];
+      localStorage.setItem(key, JSON.stringify(session));
+    }
+  });
   await open(page, `/hotels/${LAKE.slug}?${dates(30, 32)}&guests=2`);
   await expect(form(page)).toContainText(FRESH.email);
   await expect(form(page).getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);

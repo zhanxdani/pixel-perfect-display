@@ -13,7 +13,15 @@ import { untypedSupabase } from "@/lib/tours";
  * src/routes/sitemap*.xml.ts.
  */
 
-export const SITEMAPS = ["pages", "tours", "organizers", "partners", "contests", "shop"] as const;
+export const SITEMAPS = [
+  "pages",
+  "tours",
+  "organizers",
+  "partners",
+  "contests",
+  "shop",
+  "hotels",
+] as const;
 export type SitemapName = (typeof SITEMAPS)[number];
 
 /** Pages without a slug, in every language. */
@@ -97,7 +105,7 @@ const entityPages = (kind: PageKind, facts: PageFacts[]): Page[] =>
     lastmod: f.updatedAt,
   }));
 
-const KINDS: Record<Exclude<SitemapName, "pages" | "shop">, PageKind> = {
+const KINDS: Record<Exclude<SitemapName, "pages" | "shop" | "hotels">, PageKind> = {
   tours: "tour",
   organizers: "organizer",
   partners: "partner",
@@ -143,17 +151,54 @@ const FLAG_PAGES = [
   { key: "hike_guides", path: "/guides" },
 ] as const satisfies readonly { key: FlagKey; path: string }[];
 
-async function flagPages(): Promise<Page[]> {
+async function fetchFlags(): Promise<SiteFlagsAnswer> {
   const { data } = await untypedSupabase.rpc("get_site_flags");
-  const flags = (data as SiteFlagsAnswer | null) ?? {};
+  return (data as SiteFlagsAnswer | null) ?? {};
+}
+
+/** The languages a flag is open to every visitor in. */
+function openLangs(flags: SiteFlagsAnswer, key: FlagKey): readonly SiteLang[] {
+  const flag = flags[key];
+  if (flag?.audience !== "all") return [];
+  return flag.langs?.length ? SITE_LANGS.filter((l) => flag.langs!.includes(l)) : SITE_LANGS;
+}
+
+async function flagPages(): Promise<Page[]> {
+  const flags = await fetchFlags();
   return FLAG_PAGES.flatMap(({ key, path }) => {
-    const flag = flags[key];
-    if (flag?.audience !== "all") return [];
-    const langs = flag.langs?.length
-      ? SITE_LANGS.filter((l) => flag.langs!.includes(l))
-      : SITE_LANGS;
-    return [{ path, langs, listed: langs, lastmod: null }];
+    const langs = openLangs(flags, key);
+    return langs.length ? [{ path, langs, listed: langs, lastmod: null }] : [];
   });
+}
+
+/**
+ * «Отели» (docs/hotels-plan.md): the section's page, «Отельный бизнес» and the
+ * properties, each in the languages it is written in (hotels_sitemap() in the
+ * database). Empty until the flag is open to every visitor; the examples are
+ * noindex (hotelsSeo.ts), so they are not named here either.
+ */
+async function hotelsPages(): Promise<Page[]> {
+  const open = openLangs(await fetchFlags(), "hotels");
+  if (!open.length) return [];
+  const { data, error } = await untypedSupabase.rpc("hotels_sitemap");
+  if (error) throw error;
+  const rows = (data ?? []) as {
+    path: string;
+    updated_at: string | null;
+    langs: string[];
+    is_sample: boolean;
+  }[];
+  return [
+    { path: "/hotels", langs: open, listed: open, lastmod: null },
+    { path: "/hotel-business", langs: open, listed: open, lastmod: null },
+    ...rows
+      .filter((r) => INDEX_DEMO_CONTENT || !r.is_sample)
+      .map((r) => {
+        const langs = open.filter((l) => r.langs.includes(l));
+        return { path: r.path, langs, listed: langs, lastmod: r.updated_at };
+      })
+      .filter((p) => p.langs.length > 0),
+  ];
 }
 
 /** The XML of one sitemap. */
@@ -170,6 +215,7 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
     ]);
   }
   if (name === "shop") return urlset(await shopPages());
+  if (name === "hotels") return urlset(await hotelsPages());
   const kind = KINDS[name];
   return urlset(entityPages(kind, await listPageFacts(kind)));
 }
@@ -177,12 +223,13 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
 /** /sitemap.xml: the index of the sitemaps. */
 export async function buildSitemapIndex(): Promise<string> {
   const origin = siteOrigin();
-  const { shopOpen } = await fetchShopSwitches();
+  const [{ shopOpen }, flags] = await Promise.all([fetchShopSwitches(), fetchFlags()]);
+  const hotelsOpen = openLangs(flags, "hotels").length > 0;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    // The shop's file is in the index while the section is open to visitors.
-    ...SITEMAPS.filter((n) => n !== "shop" || shopOpen).map(
+    // The shop's and the hotels' files are in the index while the section is open to visitors.
+    ...SITEMAPS.filter((n) => (n !== "shop" || shopOpen) && (n !== "hotels" || hotelsOpen)).map(
       (n) => `  <sitemap><loc>${xml(`${origin}/sitemap-${n}.xml`)}</loc></sitemap>`,
     ),
     "</sitemapindex>",

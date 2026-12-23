@@ -38,6 +38,7 @@ import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { shopIsNew, useShopOpen } from "@/lib/shop";
 import { useEsimSalesOpen } from "@/lib/esim";
 import { useMyHotelState } from "@/lib/hotelCabinet";
@@ -49,11 +50,21 @@ import { cn, nameInitials } from "@/lib/utils";
 
 // Every link in the page's language. The catalog has no link of its own: the
 // tours are on the home page the logo opens, and in the footer.
-const navLinks = (t: Dict, lang: SiteLang, shopOpen: boolean, battleNav: boolean) =>
+const navLinks = (
+  t: Dict,
+  lang: SiteLang,
+  shopOpen: boolean,
+  hotelsOn: boolean,
+  battleNav: boolean,
+) =>
   [
     // «Всё для туристов» (docs/shop.md): set apart by its fill, the backpack and «Новое»;
     // gone while an administrator keeps the section hidden («Скрыть раздел»).
     ...(shopOpen ? [{ to: routeTo(lang, "/shop"), label: t.nav.gear, gear: true } as const] : []),
+    // «Отели» (docs/hotels-plan.md), with the flag «hotels»; on phones — a row of the menu.
+    ...(hotelsOn
+      ? [{ to: routeTo(lang, "/hotels"), label: t.hotels.guest.title, hotels: true } as const]
+      : []),
     // «Батл областей» (docs/battle.md): the arena's dark pill, with the flags
     // «battle» and «battle_nav» both on; on phones — a card in the menu.
     ...(battleNav
@@ -174,8 +185,9 @@ export function SiteHeader() {
   const lang = useLang();
   const t = useT();
   const shopOpen = useShopOpen();
+  const hotelsOn = useHotelsOn();
   const battleNav = useBattleNav();
-  const links = navLinks(t, lang, shopOpen, battleNav);
+  const links = navLinks(t, lang, shopOpen, hotelsOn, battleNav);
   // A dot by «Contests» while one is open for entries or votes.
   const contestLive = !!useContestBanner(lang).data;
   const [scrolled, setScrolled] = useState(false);
@@ -376,7 +388,13 @@ export function SiteHeader() {
             {/* «Батл областей»: its own card, first in the menu. */}
             {battleNav ? <BattleMenuCard className="mb-2" /> : null}
             {links
-              .filter((link) => !("services" in link) && !("gear" in link) && !("battle" in link))
+              .filter(
+                (link) =>
+                  !("services" in link) &&
+                  !("gear" in link) &&
+                  !("hotels" in link) &&
+                  !("battle" in link),
+              )
               .map((link) => (
                 <Link
                   key={link.label}
@@ -403,6 +421,16 @@ export function SiteHeader() {
                 <Backpack className="h-5 w-5" aria-hidden />
                 {t.nav.gear}
                 {shopIsNew() ? <NewMark /> : null}
+              </Link>
+            ) : null}
+            {hotelsOn ? (
+              <Link
+                to={routeTo(lang, "/hotels")}
+                data-testid="menu-hotels"
+                className="inline-flex items-center gap-2.5 self-start py-3 text-[17px] font-semibold text-primary transition-colors duration-150 hover:text-primary/80"
+              >
+                <BedDouble className="h-5 w-5" aria-hidden />
+                {t.hotels.guest.title}
               </Link>
             ) : null}
             <EsimMenuLink />

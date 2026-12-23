@@ -13,6 +13,7 @@ import {
   type HotelUnitKind,
   type PriceBasis,
 } from "@/lib/hotelCabinet";
+import type { RegionRow } from "@/lib/organizer";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 import { kickTelegramNotifications } from "@/lib/telegram";
 
@@ -86,6 +87,8 @@ export type HotelCard = {
   slug: string;
   kind: HotelKind;
   title: string;
+  /** The languages it is written in; a database before О5 does not say. */
+  langs?: SiteLang[];
   region_id: string;
   region: string | null;
   place: string | null;
@@ -209,11 +212,23 @@ export type MyHotelRequest = {
   } | null;
 };
 
+/** «Сон-Куль, Нарынская область». */
+export const hotelPlace = (h: Pick<HotelCard, "place" | "region">) =>
+  [h.place, h.region].filter(Boolean).join(", ");
+
+export function regionName(r: RegionRow, lang: SiteLang): string {
+  const names = r.names as Partial<Record<SiteLang, string>> | null;
+  return names?.[lang] || (lang === "en" ? r.name_en : null) || r.name_ru;
+}
+
 /* ---------------- The sum ---------------- */
 
 /** The least of these places that holds the guests. */
 export const unitsFor = (unit: Pick<HotelPageUnit, "max_guests">, guests: number) =>
   Math.ceil(guests / unit.max_guests);
+
+/** The places the guests can take: those free on the dates, else all there are. */
+export const placesLeft = (u: Pick<HotelPageUnit, "free" | "quantity">) => u.free ?? u.quantity;
 
 /** The whole stay, counted as _hotel_total does; null — no dates yet. */
 export const stayTotal = (

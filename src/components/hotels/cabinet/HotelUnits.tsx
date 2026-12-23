@@ -8,9 +8,9 @@ import {
   ConfirmDialog,
   Pills,
   Section,
-  SelectBox,
   Translations,
 } from "@/components/hotels/cabinet/fields";
+import { SelectBox } from "@/components/hotels/SelectBox";
 import { invalidProps, type FieldErrors } from "@/components/hotels/cabinet/forms";
 import { rangeRu, som, somPer, upToGuestsRu } from "@/components/hotels/cabinet/words";
 import { HotelPhotosField } from "@/components/hotels/HotelPhotosField";

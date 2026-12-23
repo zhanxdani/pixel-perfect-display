@@ -1,6 +1,6 @@
 # Сервисы вокруг поездки
 
-«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Жильё — раздел «Отели»: база, кабинет владельца и админка готовы, страниц для гостя ещё нет, [план](../hotels-plan.md).
+«Снаряжение», жильё, eSIM, партнёры, видеоуроки и статьи. Жильё — раздел «Отели»: база, страницы гостя, кабинет владельца и админка готовы, раздел закрыт флагом до запуска, [план](../hotels-plan.md).
 
 Часть [дерева проекта](../project-tree.md). Проверено по коду 22 декабря 2026.
 
@@ -155,9 +155,13 @@
 
 ### «Отели»
 
-Жильё от гостиниц до мест под палатку: объект, в нём номера или места с ценой и количеством, заявка на даты. Готовы база (О2), [кабинет владельца](#отельный-бизнес) (О3), [админка](#отели-в-админке) и [сообщения бота](android-telegram.md#telegram-отели) (О4), страниц для гостя ещё нет. Раздел встанет на место прежнего, который людям так и не открывали и который убран 22 декабря 2026. Что делать дальше и в каком порядке — в [плане](../hotels-plan.md).
+Жильё от гостиниц до мест под палатку. Гость ищет на свои даты, видит цену за всю поездку и оставляет заявку; платит на месте. Вторая сторона — [кабинет владельца](#отельный-бизнес), третья — [админка](#отели-в-админке) и [сообщения бота](android-telegram.md#telegram-отели). Готово всё, кроме запуска (О6) и приложений (О7). Раздел встанет на место прежнего, который людям так и не открывали и который убран 22 декабря 2026. Что делать дальше и в каком порядке — в [плане](../hotels-plan.md).
 
-- Флаг `hotels` выключен: гостю и владельцу функции отвечают `hotels_closed`, а команда работает и так — раздел можно наполнить до запуска.
+- Флаг `hotels` выключен: гостю и владельцу функции отвечают `hotels_closed`, а команда работает и так — раздел можно наполнить до запуска. Ссылки, плитку, вкладку и полосу на главной прячет `useHotelsOn()`, сами страницы — `HotelsGate`.
+- `/hotels`: даты, гости, вид, область и цена живут в адресе. С датами — только объекты, где хватает мест, и цена за всю поездку, без дат — «от … за ночь». «Показать ещё» открывает до 60 объектов: больше `get_hotels` за раз не отдаёт.
+- `/hotels/<адрес>`: места с ценой и «осталось N», отзывы и заявка. Примерное место — ссылка на карту Google с округлённой точкой: своей карты на сайте нет.
+- Заявку заполняют и без входа: место, количество и комментарий ждут в `sessionStorage`, даты и гости — в адресе. Без подтверждённой почты вместо кнопки — просьба подтвердить.
+- «Мои заявки» → «Отели» работает и при закрытом разделе: статус, отмена до дня заезда, отзыв после выезда.
 - Владельцем становится любой человек по анкете (`hotel_applications`), профиль организатора не нужен. Владельца без аккаунта заводит команда и работает за него теми же функциями `host_*` с `p_host`; её действия пишутся в журнал.
 - Выключенный командой владелец новых гостей не принимает, но заявки видит, отказывает и отменяет. То же — при закрытом разделе: гость не ждёт зря.
 - Объект (`hotels`) проходит проверку. Правка текста или фото опубликованного остаётся на сайте и снова попадает модератору; цены, количество и календарь проверки не ждут.
@@ -166,21 +170,21 @@
 - Гость присылает сумму, которую видел. Не совпала с расчётом базы — `hotels_price_changed` с новой суммой.
 - Адрес, WhatsApp и точную точку гость получает только в принятой заявке.
 - Заявку без ответа в день заезда закрывает `hotels_expire()` раз в час. День считается по Бишкеку: `_hotel_today()`.
-- Категория type-hotels («Отели») есть в ряду видов туров.
-- Категорию не видно нигде: она выключена (`is_active` = false), а сайт и оба приложения прячут её и по slug.
+- Категория type-hotels («Отели») есть в ряду видов туров: её плитка на главной ведёт в `/hotels`. Без флага плитки нет; в каталоге, форме тура и обоих приложениях категорию прячут по slug всегда.
 - Тур в эту категорию не положить: триггер `tour_categories_not_hotels` отвечает `category_is_hotels`.
-- Страниц для гостя нет: их делает О5.
+- В поиске раздел появляется, только когда флаг открыт всем: до этого noindex и нет карты сайта. Объект без перевода — только на русском (`langs`), примеры и списки с фильтрами не индексируются никогда.
 - Код прежнего раздела — в истории: `git show a3498765:src/components/homes/host/HomeForm.tsx`, миграция — `supabase/migrations/20261207223000_cc_nomad_homes.sql`.
 - Фото для примеров жилья остались в `public/demo/homes`, на них же смотрят тесты Android и учебные туры для снимков App Store (`ios/store/demo.sql`).
 - В хранилище рабочей базы остался пустой бакет nomad-homes: удаляет его владелец в панели Supabase.
 
-- **Код:** `src/lib/hotelsCategory.ts`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/lib/tours.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`
+- **Адреса:** `/hotels`, `/hotels/$slug`, `/en/hotels…`, `/ky/hotels…`, `/account/bookings?tab=hotels`, `/sitemap-hotels.xml`
+- **Код:** `src/lib/hotels.ts`, `src/lib/hotelDates.ts`, `src/lib/hotelsSeo.ts`, `src/lib/hotelsCategory.ts`, `src/components/hotels/guest/HotelsPage.tsx`, `src/components/hotels/guest/HotelGuestPage.tsx`, `src/components/hotels/guest/HotelRequestForm.tsx`, `src/components/hotels/guest/MyHotelRequests.tsx`, `src/components/home/HomeHotelsSection.tsx`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/routes/hotels.index.tsx`, `src/routes/hotels.$slug.tsx`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261223190000_cc_hotels_guest.sql`
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`, `categories`, `site_flags`
-- **Функции базы:** `get_hotels`, `get_hotel`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `_tour_categories_not_hotels`, `apply_category_order`
+- **Функции базы:** `get_hotels`, `get_hotel`, `hotels_sitemap`, `hotel_unit_calendar`, `submit_hotel_request`, `my_hotel_requests`, `cancel_hotel_request`, `submit_hotel_review`, `submit_hotel_application`, `my_hotel_state`, `host_hotels`, `host_save_hotel`, `host_submit_hotel`, `host_save_hotel_unit`, `host_save_unit_price`, `host_unit_calendar`, `host_set_unit_blocks`, `host_hotel_requests`, `host_answer_hotel_request`, `staff_hotels`, `staff_review_hotel`, `staff_hotel_applications`, `staff_review_hotel_application`, `staff_save_hotel_host`, `staff_hotel_counts`, `hotels_expire`, `_tour_categories_not_hotels`, `apply_category_order`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет, вид «Отели» спрятан и на iPhone, и на Android.
 - **Подробно:** `docs/hotels-plan.md`, `docs/flags.md`
-- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-category.spec.ts`
+- **Тесты:** `supabase/tests/cc_hotels_test.sql`, `supabase/tests/cc_hotels_race_test.sql`, `supabase/tests/cc_hotels_guest_test.sql`, `supabase/tests/cc_hotels_replace_homes_test.sql`, `e2e/hotels-guest.spec.ts`, `e2e/hotels-category.spec.ts`
 
 ### «Отельный бизнес»
 
@@ -191,7 +195,7 @@
 - Форма объекта — пять шагов: что это → где → места и цены → фото → правила. Новый объект становится черновиком после шага «Где»: места добавляют к уже сохранённому объекту. Уход с несохранёнными правками спрашивает подтверждение.
 - Место (номер, кровать, юрта, дом, палатка, место под палатку) сохраняется своей кнопкой, особая цена на даты — сразу.
 - Календарь пишет на каждой ночи «7 из 10». В режиме «Закрыть» нажатие закрывает ещё столько мест, сколько выбрано, в режиме «Открыть» — возвращает: каждая бронь по телефону занимает свои места. Места принятых заявок занимаются сами.
-- Точка на карте — координаты или длинная ссылка из Google, 2ГИС или Яндекса; короткую ссылку форма не разберёт. Карту с меткой добавит О5.
+- Точка на карте — координаты или длинная ссылка из Google, 2ГИС или Яндекса; короткую ссылку форма не разберёт. Карты с меткой нет: точку проверяют по ссылке.
 - Раздел закрыт флагом, а кабинет у человека есть: остаются только заявки, отказать и отменить можно, принять нельзя. Кабинет выключила команда: видно всё, менять можно только заявки.
 - База без миграции выглядит как закрытый раздел. Сбой связи форму не закрывает: остаётся прежний ответ `my_hotel_state`, а если его ещё не было — кнопка «Повторить».
 - Входы: строка в «Профиле» на телефоне и пункт в меню аккаунта на компьютере, оба со счётчиком новых заявок. Строка «Сдавать жильё» видна только в режиме организатора; путешественнику вход в анкету с раздела «Отели» даст О5.

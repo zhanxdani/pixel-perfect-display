@@ -1029,8 +1029,8 @@ select pg_temp.eq((select count(*)::integer from jsonb_array_elements(public.sta
 -- ====================================================================
 select pg_temp.eq((select string_agg(p.oid::regprocedure::text, ', ' order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname ~ 'hotel' and has_function_privilege('anon', p.oid, 'execute')),
-  'get_hotel(text,text,date,date), get_hotels(text,uuid,text,integer,integer,date,date,integer,integer), hotel_unit_calendar(uuid,date,date)',
-  '14) a visitor calls three functions');
+  'get_hotel(text,text,date,date), get_hotels(text,uuid,text,integer,integer,date,date,integer,integer), hotel_unit_calendar(uuid,date,date), hotels_sitemap()',
+  '14) a visitor calls four functions');
 select pg_temp.check(not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ '^_.*hotel'
   and p.proname <> '_hotel_today' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))),
   '14) inner functions are nobody''s');

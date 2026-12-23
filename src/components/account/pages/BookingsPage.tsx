@@ -16,7 +16,10 @@ import {
 } from "@/lib/booking";
 import { ListSkeleton } from "@/components/Skeletons";
 import { accountPath } from "@/components/account/paths";
+import { MyHotelRequests } from "@/components/hotels/guest/MyHotelRequests";
 import { ShopRequests } from "@/components/shop/ShopRequests";
+import { useMyHotelRequests } from "@/lib/hotels";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { SHOP_ON, useMyShopRequests } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { routeTo, useLang, useT } from "@/i18n";
@@ -32,15 +35,16 @@ import { toast } from "sonner";
 
 /**
  * «Мои заявки» / My requests: /account/bookings and /en/account/bookings
- * (?id= highlights one). «Туры | Снаряжение»: the requests to the shops of
- * «Всё для туристов» (?tab=gear, docs/shop.md) have a tab of their own.
+ * (?id= highlights one). «Туры | Снаряжение | Отели»: the requests to the shops
+ * of «Всё для туристов» (?tab=gear, docs/shop.md) and for accommodation
+ * (?tab=hotels, docs/hotels-plan.md) have tabs of their own.
  */
 export function BookingsPage() {
   const dict = useT();
   const t = dict.cabinet.account.bookings;
   const { id, tab, chat } = useSearch({ strict: false }) as {
     id?: string;
-    tab?: "gear";
+    tab?: "gear" | "hotels";
     chat?: string;
   };
   const bookings = useMyBookings();
@@ -52,6 +56,10 @@ export function BookingsPage() {
   // The tabs appear with the section, or with the first request to a shop.
   const gear = useMyShopRequests(lang);
   const showGear = SHOP_ON || tab === "gear" || !!gear.data?.length;
+  // «Отели»: with the flag, or with a request made while it was on.
+  const hotels = useMyHotelRequests(lang);
+  const hotelsOn = useHotelsOn();
+  const showHotels = hotelsOn || tab === "hotels" || !!hotels.data?.length;
   const additions = useGroupAdditionIds(lang);
   const navigate = useNavigate();
   const socialOn = useSocialOn();
@@ -112,19 +120,33 @@ export function BookingsPage() {
   return (
     <div>
       <SectionTitle>{t.title}</SectionTitle>
-      {showGear ? (
+      {showGear || showHotels ? (
         <nav
           aria-label={dict.shop.my.tabs.label}
-          className="mt-5 inline-flex rounded-[12px] border border-border bg-card p-1"
+          className="mt-5 inline-flex max-w-full overflow-x-auto rounded-[12px] border border-border bg-card p-1"
         >
           {[
             { key: "tours" as const, label: dict.shop.my.tabs.tours, count: 0, search: {} },
-            {
-              key: "gear" as const,
-              label: dict.shop.my.tabs.gear,
-              count: gear.data?.length ?? 0,
-              search: { tab: "gear" as const },
-            },
+            ...(showGear
+              ? [
+                  {
+                    key: "gear" as const,
+                    label: dict.shop.my.tabs.gear,
+                    count: gear.data?.length ?? 0,
+                    search: { tab: "gear" as const },
+                  },
+                ]
+              : []),
+            ...(showHotels
+              ? [
+                  {
+                    key: "hotels" as const,
+                    label: dict.hotels.my.tab,
+                    count: hotels.data?.length ?? 0,
+                    search: { tab: "hotels" as const },
+                  },
+                ]
+              : []),
           ].map((x) => {
             const active = x.key === (tab ?? "tours");
             return (
@@ -136,7 +158,7 @@ export function BookingsPage() {
                 aria-current={active ? "page" : undefined}
                 data-testid={`requests-tab-${x.key}`}
                 className={cn(
-                  "inline-flex h-10 items-center rounded-[9px] px-4 text-[15px] font-semibold transition-colors duration-150",
+                  "inline-flex h-10 shrink-0 items-center rounded-[9px] px-3 text-[15px] sm:px-4 font-semibold transition-colors duration-150",
                   active
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:text-foreground",
@@ -154,6 +176,10 @@ export function BookingsPage() {
       {tab === "gear" ? (
         <div className="mt-8">
           <ShopRequests />
+        </div>
+      ) : tab === "hotels" ? (
+        <div className="mt-8">
+          <MyHotelRequests />
         </div>
       ) : (
         <>

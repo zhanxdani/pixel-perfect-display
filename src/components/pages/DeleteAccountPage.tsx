@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Mail, Trash2 } from "lucide-react";
 import { accountPath } from "@/components/account/paths";
 import { routeTo, useLang, useT } from "@/i18n";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 
 /** The address people write to when they cannot sign in (privacy policy, section 13). */
 const SUPPORT_EMAIL = "support@tourricon.com";
@@ -15,6 +16,7 @@ const SUPPORT_EMAIL = "support@tourricon.com";
 export function DeleteAccountPage() {
   const lang = useLang();
   const t = useT().deleteAccount;
+  const hotelsOn = useHotelsOn();
   const [before, after] = t.noAccess.split("{email}");
   return (
     <div className="container-page py-10 md:py-16">
@@ -43,6 +45,7 @@ export function DeleteAccountPage() {
             ))}
           </ol>
           <p className="mt-5 text-[15px] text-muted-foreground">{t.organizer}</p>
+          {hotelsOn ? <p className="mt-3 text-[15px] text-muted-foreground">{t.hotels}</p> : null}
           <Link
             to={accountPath(lang, "profile")}
             hash="delete-account"

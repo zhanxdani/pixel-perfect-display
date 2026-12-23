@@ -42,6 +42,7 @@ import { canReview } from "@/lib/reviews";
 import { useShopOpen } from "@/lib/shop";
 import { useFlag } from "@/lib/siteFlags";
 import { useHotelsOpen, useMyHotelState } from "@/lib/hotelCabinet";
+import { useHotelsOn } from "@/lib/hotelsCategory";
 import { useMyShopState } from "@/lib/shopCabinet";
 import { useGroupAdditionIds, useSocialCounts } from "@/lib/social";
 import { cn, nameInitials } from "@/lib/utils";
@@ -94,6 +95,7 @@ export function ProfileHub({ className }: { className?: string }) {
   // section is closed — there are guests' requests to answer.
   const hotels = useMyHotelState().data;
   const hotelsOpen = useHotelsOpen();
+  const hotelsOn = useHotelsOn();
   const shopOpen = useShopOpen();
   const esimOpen = useEsimSalesOpen();
   // «Опыт и награды» (docs/xp.md): with the flag «battle».
@@ -281,6 +283,12 @@ export function ProfileHub({ className }: { className?: string }) {
         {shopOpen && mode === "tourist" ? (
           <Row to={routeTo(lang, "/shop")} icon={Backpack} accent>
             {dict.nav.gear}
+          </Row>
+        ) : null}
+        {/* «Отели» (docs/hotels-plan.md), with the flag «hotels»: for travellers too. */}
+        {hotelsOn && mode === "tourist" ? (
+          <Row to={routeTo(lang, "/hotels")} icon={BedDouble} accent>
+            {dict.hotels.guest.title}
           </Row>
         ) : null}
         {hasShop ? (

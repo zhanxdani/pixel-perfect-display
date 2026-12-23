@@ -3835,9 +3835,13 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
           _hotel_assert_ready: undefined | null
+          _hotel_langs: string[] | null
           _hotel_visible: boolean | null
         }
-        ComputedFields: "_hotel_assert_ready" | "_hotel_visible"
+        ComputedFields:
+          | "_hotel_assert_ready"
+          | "_hotel_langs"
+          | "_hotel_visible"
         Insert: {
           address?: string | null
           amenities?: string[]
@@ -9012,6 +9016,15 @@ export type Database = {
         Returns: number
       }
       _hotel_kinds: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _hotel_langs: {
+        Args: {
+          h: Omit<
+            Database["public"]["Tables"]["hotels"]["Row"],
+            Database["public"]["Tables"]["hotels"]["ComputedFields"]
+          >
+        }
+        Returns: string[]
+      }
       _hotel_log: {
         Args: {
           _action: string
@@ -11339,6 +11352,7 @@ export type Database = {
         Returns: Json
       }
       hotels_expire: { Args: Record<PropertyKey, never>; Returns: number }
+      hotels_sitemap: { Args: Record<PropertyKey, never>; Returns: Json }
       i18n_apply_reference_dictionary: {
         Args: Record<PropertyKey, never>
         Returns: Json

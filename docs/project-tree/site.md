@@ -238,7 +238,7 @@
 
 Как страницы видят Google, Яндекс и Bing: заголовки, основные адреса, языковые версии, разметка и карты сайта. Примеры (демо-данные) из поиска убраны.
 
-- Карт сайта шесть плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop. Магазин попадает в индекс, только пока раздел открыт гостям.
+- Карт сайта семь плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop, hotels. Магазин и отели попадают в индекс, только пока раздел открыт гостям.
 - В карте страниц 13 постоянных адресов на трёх языках. `/battle` и `/guides` добавляются, когда их флаг открыт всем.
 - На каких языках страница существует, решает база: `sitemap_entries`. Страница без перевода получает noindex и основной адрес оригинала.
 - Демо-туры, демо-организаторы, пробные партнёры и магазины закрыты от поиска: `INDEX_DEMO_CONTENT` = false в `src/lib/seo.ts`.
@@ -246,10 +246,10 @@
 - Страница `/esim` всегда noindex и не входит в карты сайта, даже когда продажи открыты.
 - Все адреса, кроме tourricon.com, получают X-Robots-Tag: noindex.
 
-- **Адреса:** `/sitemap.xml`, `/sitemap-pages.xml`, `/sitemap-tours.xml`, `/sitemap-organizers.xml`, `/sitemap-partners.xml`, `/sitemap-contests.xml`, `/sitemap-shop.xml`
+- **Адреса:** `/sitemap.xml`, `/sitemap-pages.xml`, `/sitemap-tours.xml`, `/sitemap-organizers.xml`, `/sitemap-partners.xml`, `/sitemap-contests.xml`, `/sitemap-shop.xml`, `/sitemap-hotels.xml`
 - **Код:** `src/lib/seo.ts`, `src/lib/pageSeo.ts`, `src/lib/pageLangs.ts`, `src/lib/jsonld.ts`, `src/lib/sitemap.ts`, `public/robots.txt`, `scripts/indexnow.mjs`
 - **Таблицы:** `tours`, `organizer_translations`, `tour_translations`, `partners`, `contests`
-- **Функции базы:** `sitemap_entries`, `seo_page_langs`, `shop_sitemap`
+- **Функции базы:** `sitemap_entries`, `seo_page_langs`, `shop_sitemap`, `hotels_sitemap`
 - **Подробно:** `docs/seo.md`, `docs/seo-audit.md`
 - **Тесты:** `e2e/seo.spec.ts`, `supabase/tests/cc_sitemap_test.sql`
 
