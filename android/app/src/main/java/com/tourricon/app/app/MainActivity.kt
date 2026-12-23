@@ -29,14 +29,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) follow(intent)
         setContent {
             val dark = graph.appearance.current.isDark()
-            LaunchedEffect(dark) {
+            val darkBars = dark || graph.appearance.darkScreens > 0
+            LaunchedEffect(dark, darkBars) {
                 // The app goes under the system's bars; their icons follow its theme, not the phone's.
-                val bars = if (dark) {
-                    SystemBarStyle.dark(Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                }
-                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                enableEdgeToEdge(statusBarStyle = bars(darkBars), navigationBarStyle = bars(darkBars))
                 window.setBackgroundDrawable(Palette.of(dark).background.toArgb().toDrawable())
             }
             CompositionLocalProvider(LocalGraph provides graph, LocalNavigator provides navigator) {
@@ -44,6 +40,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private fun bars(dark: Boolean) =
+        if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
 
     override fun onStart() {
         super.onStart()

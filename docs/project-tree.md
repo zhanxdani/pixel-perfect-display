@@ -194,7 +194,7 @@ flowchart LR
   - [Опыт в админке](project-tree/community.md#опыт-в-админке) — `/admin/xp`
   - [Батл областей](project-tree/community.md#батл-областей) — `/battle`, сезоны
   - [Карта областей](project-tree/community.md#карта-областей) — 9 областей в SVG · `/battle`
-  - [Паспорт путешественника](project-tree/community.md#паспорт-путешественника) — штампы, только iPhone
+  - [Паспорт путешественника](project-tree/community.md#паспорт-путешественника) — штампы, в приложениях
 - **Квиз и ссылки**
   - [Какой вы путешественник?](project-tree/community.md#какой-вы-путешественник) — `/quiz`, 5 вопросов
   - [Превью ссылок](project-tree/community.md#превью-ссылок) — `/admin/share`
@@ -352,12 +352,14 @@ flowchart LR
   - [Приложение Android](project-tree/android-telegram.md#приложение-android) — Kotlin, Compose, файл APK
   - [Android: «Туры» и заявка](project-tree/android-telegram.md#android-туры-и-заявка) — каталог, тур, заявка, копии · `/tours`
   - [Android: «В походе» и билет](project-tree/android-telegram.md#android-в-походе-и-билет) — поездка и QR-код без сети · `/checkin/$bookingId`
+  - [Android: «Батл», опыт и конкурсы](project-tree/android-telegram.md#android-батл-опыт-и-конкурсы) — сезон, отметка похода, фото · `/battle`
+  - [Android: паспорт и виджеты](project-tree/android-telegram.md#android-паспорт-и-виджеты) — штампы, карта, экран телефона
   - [Android: «Чаты» и колокольчик](project-tree/android-telegram.md#android-чаты-и-колокольчик) — заявки, друзья, команда · `/account/messages`
   - [Android: уведомления](project-tree/android-telegram.md#android-уведомления) — через Google или опросом
   - [Android: вход и «Профиль»](project-tree/android-telegram.md#android-вход-и-профиль) — почта и Google — свои · `/login`
   - [Android: страницы сайта внутри](project-tree/android-telegram.md#android-страницы-сайта-внутри) — WebScreen и общая сессия
   - [Android: сборка и выпуск](project-tree/android-telegram.md#android-сборка-и-выпуск) — GitHub Actions, ключ, магазин · `/delete-account`
-  - [Android: что осталось](project-tree/android-telegram.md#android-что-осталось) — шаги 5–7 плана
+  - [Android: что осталось](project-tree/android-telegram.md#android-что-осталось) — шаги 6–7 плана
 - **Telegram**
   - [Telegram Mini App](project-tree/android-telegram.md#telegram-mini-app) — сайт внутри Telegram
   - [Telegram-бот](project-tree/android-telegram.md#telegram-бот) — команды, кнопки, подключение
@@ -472,7 +474,7 @@ node scripts/mindmap.mjs            # перерисовать карты
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | «Отели»: жильё от гостиниц до мест под палатку             | [hotels-plan.md](hotels-plan.md)                                                                 |
 | iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
-| Android: шаги 5–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
+| Android: шаги 6–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
 | План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                   |
 | Проверки дешевле (открыт PR №278)                          | [deploy.md](deploy.md)                                                                           |
 

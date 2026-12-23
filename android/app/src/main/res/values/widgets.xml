@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The look of the home-screen widgets (features/widgets): the same in both themes, as the live card of the iPhone is. -->
+<resources>
+    <color name="widget_deep">#09424A</color>
+    <color name="widget_mint">#8CE0E2</color>
+    <color name="widget_gold">#F5C442</color>
+    <color name="widget_silver">#CCD4DB</color>
+    <color name="widget_bronze">#D68C54</color>
+
+    <style name="Widget.Tourricon.Line" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Widget.Tourricon.Caption" parent="Widget.Tourricon.Line">
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:textColor">@color/widget_mint</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.Tourricon.Title" parent="Widget.Tourricon.Line">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginTop">4dp</item>
+    </style>
+    <style name="Widget.Tourricon.Hero" parent="Widget.Tourricon.Line">
+        <item name="android:textColor">@color/widget_mint</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

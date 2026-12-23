@@ -126,10 +126,14 @@ class HikeSection(
 
     /** The live card, the reminders and the next alarm follow what the phone knows now. */
     suspend fun showDay(remind: Boolean = false) {
-        val owner = user
-        val trips = if (owner == null) emptyList() else keptTrips(owner)
-        val notes = if (owner == null) emptyMap() else notes(dao.all(Kind.NOTE, owner))
+        val (trips, notes) = kept()
         day.show(trips, notes, remind)
+    }
+
+    /** The person's trips and notes on this phone, asked for without a screen. */
+    suspend fun kept(): Pair<List<HikeTrip>, Map<String, HikeNote>> {
+        val owner = user ?: return emptyList<HikeTrip>() to emptyMap()
+        return keptTrips(owner) to notes(dao.all(Kind.NOTE, owner))
     }
 
     // The trips

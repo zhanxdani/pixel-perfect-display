@@ -47,12 +47,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tourricon.app.R
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
+import com.tourricon.app.core.PollPlan
+import com.tourricon.app.core.Polling
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.ButtonKind
 import com.tourricon.app.core.design.ErrorState
 import com.tourricon.app.core.design.GroupGap
 import com.tourricon.app.core.design.GroupPiece
 import com.tourricon.app.core.design.LoadingState
+import com.tourricon.app.core.design.OfflineNote
 import com.tourricon.app.core.design.Page
 import com.tourricon.app.core.design.ReadableWidth
 import com.tourricon.app.core.design.Space

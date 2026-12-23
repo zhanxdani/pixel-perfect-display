@@ -95,6 +95,7 @@ class AuthApi(private val http: OkHttpClient, private val url: String, private v
 }
 
 internal val JSON_TYPE = "application/json".toMediaType()
+internal val JPEG_TYPE = "image/jpeg".toMediaType()
 
 internal fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull
 

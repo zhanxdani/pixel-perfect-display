@@ -8,6 +8,8 @@ activity = "1.13.1"
 navigation3 = "1.2.2"
 lifecycle = "2.11.1"
 core = "1.20.0"
+coreAltitude = "1.0.1"
+camera = "1.7.0"
 splash = "1.2.0"
 browser = "1.10.0"
 webkit = "1.18.0"
@@ -26,7 +28,11 @@ firebaseMessaging = "26.0.3"
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
+androidx-core-altitude = { module = "androidx.core:core-location-altitude", version.ref = "coreAltitude" }
 androidx-lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }

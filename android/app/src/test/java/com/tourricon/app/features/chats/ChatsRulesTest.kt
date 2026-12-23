@@ -1,6 +1,7 @@
 package com.tourricon.app.features.chats
 
 import com.tourricon.app.R
+import com.tourricon.app.core.PollPlan
 import com.tourricon.app.core.backend.BackendJson
 import com.tourricon.app.core.backend.DatabaseError
 import com.tourricon.app.features.tours.ToursFormat

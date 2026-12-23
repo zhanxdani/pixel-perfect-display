@@ -9,6 +9,19 @@
     {
       "table": "Chats",
       "prefix": "chats."
+    },
+    {
+      "table": "Battle",
+      "prefix": "battle."
+    },
+    {
+      "table": "Passport",
+      "prefix": "passport."
+    },
+    {
+      "table": "Widgets",
+      "prefix": "widgets.",
+      "folder": "TourriconWidgets"
     }
   ],
   "skip": [
@@ -19,7 +32,21 @@
     "wallet.ok",
     "wallet.ticket.",
     "chats.guest.signIn",
-    "chats.trip.day."
+    "chats.trip.day.",
+    "battle.contest.apple",
+    "battle.capture.simulator",
+    "battle.capture.location.unavailable",
+    "widgets.season.inline",
+    "battle.error.contest_invalid_action",
+    "battle.error.contest_invalid_data",
+    "battle.error.contest_invalid_dates",
+    "battle.error.contest_invalid_places",
+    "battle.error.contest_invalid_score",
+    "battle.error.contest_invalid_status",
+    "battle.error.contest_not_judging",
+    "battle.error.contest_places_required",
+    "battle.error.contest_reason_required",
+    "battle.error.contest_slug_taken"
   ],
   "android": {
     "profile.signOut.question": {
@@ -81,6 +108,11 @@
       "ru": "Придёт накануне вечером и за два часа до сбора — даже если в это время нет сети.",
       "en": "It comes on the evening before and two hours before the meeting, even without a network.",
       "ky": "Бир күн мурун кечинде жана чогулууга эки саат калганда келет — ошол учурда тармак жок болсо да."
+    },
+    "battle.capture.camera.denied.text": {
+      "ru": "Отметка похода — это снимок, сделанный сейчас. Разрешите приложению камеру в настройках телефона.",
+      "en": "A hike check-in is a photo taken now. Allow the app to use the camera in the phone's settings.",
+      "ky": "Жүрүштү белгилөө — бул азыр тартылган сүрөт. Телефондун жөндөөлөрүнөн колдонмого камерага уруксат бериңиз."
     }
   }
 }

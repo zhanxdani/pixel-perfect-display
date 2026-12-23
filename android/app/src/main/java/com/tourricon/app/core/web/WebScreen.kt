@@ -14,13 +14,9 @@ import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,9 +49,7 @@ private class WebHolder(val model: WebModel) : ViewModel() {
 fun WebScreen(
     path: String,
     modifier: Modifier = Modifier,
-    /** Changes when the person taps the tab this screen is the start of. */
-    returnSignal: Int = 0,
-    /** Closes the screen; false when it is a tab's own. */
+    /** Closes the screen; false when there is nowhere to go back to. */
     onClose: () -> Boolean = { false },
 ) {
     Box(
@@ -69,14 +63,6 @@ fun WebScreen(
         val url = AppConfig.siteUrl(path, AppConfig.language(LocalContext.current))
         val model = viewModel { WebHolder(WebModel(context, url, graph.sessions, graph.google)) }.model
         Page(model, onClose)
-
-        var returned by rememberSaveable { mutableIntStateOf(returnSignal) }
-        LaunchedEffect(returnSignal) {
-            if (returnSignal != returned) {
-                returned = returnSignal
-                model.returnToStart()
-            }
-        }
     }
 }
 

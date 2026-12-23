@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- A refusal of the battle or a contest is worded in Russian by the
+         database itself, so the Russian table has no text of it
+         (features/battle/BattleWords.kt, errorTranslation). -->
+    <issue id="MissingTranslation">
+        <ignore regexp="&quot;battle_error_.*in &quot;ru&quot; \(Russian\)$" />
+    </issue>
+</lint>

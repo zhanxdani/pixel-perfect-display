@@ -18,13 +18,17 @@ import com.tourricon.app.core.offline.Outbox
 import com.tourricon.app.core.offline.OutboxDatabase
 import com.tourricon.app.core.offline.OutboxWorker
 import com.tourricon.app.core.offline.Reachability
+import com.tourricon.app.features.battle.BattleSection
 import com.tourricon.app.features.chats.ChatsSection
 import com.tourricon.app.features.chats.GoogleMessages
 import com.tourricon.app.features.chats.PhonePush
 import com.tourricon.app.features.hike.HikeSection
+import com.tourricon.app.features.passport.PassportSection
 import com.tourricon.app.features.tours.ToursSection
 import java.io.File
 import java.time.Instant
+import com.tourricon.app.features.widgets.HomeWidgets
+import com.tourricon.app.features.widgets.setShortcuts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,6 +51,7 @@ class TourriconApplication : Application(), Configuration.Provider {
         super.onCreate()
         graph = AppGraph(this)
         graph.start()
+        setShortcuts(this)
     }
 }
 
@@ -77,14 +82,20 @@ class AppGraph(
     val tours = ToursSection(context, http, site, backend, scope)
     val hike = HikeSection(context, http, site, backend, sessions, tours.api, scope, now)
     val chats = ChatsSection(context, backend, sessions, outbox, scope, now)
+    val battle = BattleSection(context, backend, sessions, outbox, scope, now)
+    val passport = PassportSection(context, backend, sessions, scope, now)
+    val widgets = HomeWidgets(context, sessions, hike, battle, scope, now)
     val push = PhonePush(context, chats, sessions, hike, GoogleMessages.start(context))
 
     /** Sections register their work here, before the queue starts. */
     fun start() {
         chats.start()
+        battle.start()
+        passport.start()
         outbox.start()
         hike.start()
         push.start()
+        widgets.start()
         scope.launch { network.isOnline.drop(1).collect { online -> if (online) outbox.retryNow() } }
     }
 

@@ -41,6 +41,7 @@ import com.tourricon.app.core.backend.isOffline
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.ButtonKind
+import com.tourricon.app.core.design.Note
 import com.tourricon.app.core.design.Page
 import com.tourricon.app.core.design.Pill
 import com.tourricon.app.core.design.ReadableWidth
@@ -113,8 +114,8 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                                     icon = Icons.Rounded.NotificationsActive,
                                 )
                             }
-                            note?.let { ChatNote(stringResource(it), tone = Tone.GOOD, icon = Icons.Rounded.NotificationsActive) }
-                            problem?.let { ChatNote(stringResource(it), tone = Tone.BAD) }
+                            note?.let { Note(stringResource(it), tone = Tone.GOOD, icon = Icons.Rounded.NotificationsActive) }
+                            problem?.let { Note(stringResource(it), tone = Tone.BAD) }
                         }
                     }
                 }
@@ -147,7 +148,7 @@ private fun Works(push: PhonePush, busy: Boolean, onTest: () -> Unit, onTurnOff:
 @Composable
 private fun Refused() {
     val context = LocalContext.current
-    ChatNote(stringResource(R.string.chats_settings_denied), tone = Tone.WARNING, icon = Icons.Rounded.NotificationsOff)
+    Note(stringResource(R.string.chats_settings_denied), tone = Tone.WARNING, icon = Icons.Rounded.NotificationsOff)
     AppButton(stringResource(R.string.chats_settings_openSystem), { context.openNotificationSettings() })
 }
 

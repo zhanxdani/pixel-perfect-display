@@ -95,7 +95,7 @@ class NoticesTest {
             text("trip_invite", """"actor":{"first_name":"Айжан"},"tour":{"slug":"son-kul","title":"Сон-Куль"},"trip":{"code":"abc"}"""),
         )
         assertEquals(
-            "Новая лига: Барс!" to to(Route.Web("/account/xp")),
+            "Новая лига: Барс!" to to(Route.Xp),
             text("xp", """"data":{"event":"league_up","league":{"ru":"Барс"},"path":"/account/xp"}"""),
         )
         assertEquals("Новое уведомление" to null, text("from_the_future", """"data":7"""))
