@@ -823,6 +823,8 @@ select pg_temp.eq((select array_agg(right(p.path, 6) order by p.path) from publi
 -- 12) Deleting an account
 -- ====================================================================
 -- The guest …11 and the host …12, whose two hotels show photos of a moderator.
+-- The host takes no letters, so the staff is told about their requests.
+update public.profiles set notify_email = false where id = pg_temp.u(12);
 select pg_temp.today('2031-12-22');
 select pg_temp.act_as(pg_temp.u(2));
 select pg_temp.keep('host12', public.staff_save_hotel_host('{"name": "Уходящий", "whatsapp": "0555001200",

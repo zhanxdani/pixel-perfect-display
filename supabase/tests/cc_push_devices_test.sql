@@ -107,7 +107,7 @@ select pg_temp.check(
   and has_function_privilege('service_role', f, 'execute'),
   '1) ' || f || ': the service role only')
 from unnest(array['public.push_device_report(uuid, integer, text)',
-  'public.push_apns_report(boolean, boolean, text)', 'public.push_notifications_claim(integer)']) f;
+  'public.push_apns_report(boolean, boolean, text)', 'public.push_notifications_claim(integer, boolean)']) f;
 select pg_temp.check(
   not has_function_privilege('anon', f, 'execute') and not has_function_privilege('authenticated', f, 'execute'),
   '1) ' || f || ': nobody from the API')

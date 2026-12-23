@@ -118,8 +118,8 @@ select pg_temp.check(
 select pg_temp.check(
   not has_function_privilege('authenticated', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
     and has_function_privilege('service_role', 'public.telegram_notifications_claim(integer, boolean, boolean, boolean, boolean, boolean, boolean, boolean, boolean)', 'execute')
-    and not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean, boolean, boolean)', 'execute')
-    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean, boolean, boolean)', 'execute'),
+    and not has_function_privilege('authenticated', 'public.booking_emails_claim(integer, boolean, boolean, boolean, boolean)', 'execute')
+    and has_function_privilege('service_role', 'public.booking_emails_claim(integer, boolean, boolean, boolean, boolean)', 'execute'),
   '0) the claims: service_role only');
 select pg_temp.check(exists (select 1 from public.cc_migration_marks where name = '20261201100000_cc_tour_rejection'),
   '0) the migration mark');
