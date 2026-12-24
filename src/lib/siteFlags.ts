@@ -55,6 +55,8 @@ export const ROLLOUT_FLAGS = [
   "hotels",
   // The site page of the hike guide articles, /guides (docs/hike-guides.md).
   "hike_guides",
+  // The page of the Android app, /app, and the ways to it (docs/android-app.md).
+  "android_app",
 ] as const;
 export type FlagKey = (typeof ROLLOUT_FLAGS)[number];
 export type FlagAudience = "all" | "staff" | "percent" | "off";

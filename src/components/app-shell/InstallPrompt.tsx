@@ -1,9 +1,11 @@
 import { Check, Share, SquarePlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useT } from "@/i18n";
+import { Link } from "@tanstack/react-router";
+import { routeTo, useLang, useT } from "@/i18n";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
-import { isIosSafari, isStandalone, oncePerSession, usePwa } from "@/lib/pwa";
+import { isAndroid, isIosSafari, isStandalone, oncePerSession, usePwa } from "@/lib/pwa";
+import { useFlag } from "@/lib/siteFlags";
 import { isMiniApp } from "@/lib/tma";
 
 /*
@@ -11,6 +13,8 @@ import { isMiniApp } from "@/lib/tma";
  * (docs/app-shell.md). Signed-in people on a phone, not in the installed app,
  * right after signing up or from the 3rd visit; «Не сейчас» hides it for 14
  * days. Chrome / Android installs with a button, iPhone Safari gets the steps.
+ * With the flag «android_app» on, Android phones are led to the app itself
+ * (/app, docs/android-app.md) instead.
  */
 
 const VISITS_KEY = "tourricon:visits";
@@ -47,12 +51,17 @@ function dismissedRecently(): boolean {
   return Number.isFinite(at) && Date.now() - at < HIDE_DAYS * 24 * 60 * 60 * 1000;
 }
 
-type Platform = "android" | "ios";
+type Platform = "app" | "android" | "ios";
+
+const primaryButton =
+  "inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
 
 export function InstallPrompt({ hidden }: { hidden: boolean }) {
   const { user } = useAuth();
   const { installEvent, installed } = usePwa();
+  const lang = useLang();
   const t = useT().appShell.install;
+  const appOn = useFlag("android_app");
   const [eligible, setEligible] = useState(false);
   const [closed, setClosed] = useState(false);
 
@@ -66,7 +75,8 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
     setEligible(phone && !isStandalone() && !dismissedRecently() && (newAccount || visits >= 3));
   }, [user]);
 
-  const platform: Platform | null = installEvent ? "android" : isIosSafari() ? "ios" : null;
+  const platform: Platform | null =
+    appOn && isAndroid() ? "app" : installEvent ? "android" : isIosSafari() ? "ios" : null;
   const show = eligible && !closed && !installed && !!platform;
 
   useEffect(() => {
@@ -110,7 +120,7 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
           id="install-prompt-title"
           className="min-w-0 flex-1 text-[15px] font-semibold leading-snug text-foreground"
         >
-          {t.title}
+          {platform === "app" ? t.appTitle : t.title}
         </h2>
         <button
           type="button"
@@ -157,13 +167,15 @@ export function InstallPrompt({ hidden }: { hidden: boolean }) {
           >
             {t.notNow}
           </button>
-          <button
-            type="button"
-            onClick={() => void install()}
-            className="inline-flex h-11 items-center justify-center rounded-[12px] bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
-          >
-            {t.button}
-          </button>
+          {platform === "app" ? (
+            <Link to={routeTo(lang, "/app")} onClick={dismiss} className={primaryButton}>
+              {t.appButton}
+            </Link>
+          ) : (
+            <button type="button" onClick={() => void install()} className={primaryButton}>
+              {t.button}
+            </button>
+          )}
         </div>
       )}
     </section>

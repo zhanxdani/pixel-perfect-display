@@ -89,6 +89,9 @@ export const en: Dict = {
       iosShare: "Tap «Share»",
       iosAddToHome: "Choose «Add to Home Screen»",
       iosAdd: "Tap «Add»",
+      /** On Android phones once «android_app» is on: the app's own page. */
+      appTitle: "Tourricon is now an app too: your ticket opens offline",
+      appButton: "See the app",
     },
     authBar: {
       title: "Your adventure starts here",
@@ -1224,6 +1227,11 @@ export const en: Dict = {
         title: "Delete your Tourricon account",
         description:
           "How to delete your Tourricon account and its data: the steps on the site and in the app, what is deleted, what is kept and for how long, and how to reach us.",
+      },
+      androidApp: {
+        title: "Tourricon for Android — download the app",
+        description:
+          "The Tourricon app for Android phones: tours in Kyrgyzstan, a ticket that opens offline, a live card on the day of the tour and points for your hikes. Free from our site.",
       },
     },
   },
@@ -2459,6 +2467,7 @@ export const en: Dict = {
         language: "Language",
         install: "Install on your phone",
         installed: "Already on the Home Screen",
+        androidApp: "Android app",
         tutorials: "Video guides",
       },
       home: {
@@ -3232,7 +3241,7 @@ export const en: Dict = {
     draftText:
       "We are preparing the full text of this document with our lawyers. Below are its structure and main points; the final version will appear here before the public launch.",
     isDraft: { terms: false, privacy: false },
-    updated: { terms: "Version of 4 November 2026", privacy: "Version of 22 December 2026" },
+    updated: { terms: "Version of 4 November 2026", privacy: "Version of 24 December 2026" },
     contents: "Contents",
     next: {
       updated: "Version of {date}",
@@ -3427,6 +3436,7 @@ export const en: Dict = {
       how: "How it works",
       tutorials: "Video guides",
       guides: "On the trail",
+      androidApp: "Android app",
       publish: "List a tour",
       pricing: "Terms for operators",
       aboutUs: "About us",
@@ -3437,6 +3447,94 @@ export const en: Dict = {
     },
   },
   /** «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner shops. */
+  /**
+   * «Tourricon для Android» (/app, docs/android-app.md, «Страница /app»): the
+   * file, how to install it and what is inside. Behind the flag «android_app».
+   */
+  androidApp: {
+    title: "Tourricon for Android",
+    lead: "Tours in Kyrgyzstan on your phone. The ticket opens offline, a live card shows the meeting time on the day of the tour, and every hike earns points for your region.",
+    download: "Download the app",
+    /** {size} is a number of megabytes. */
+    size: "{size} MB",
+    version: "Version {version}, {date}",
+    requires: "Android {android} or later",
+    free: "Free",
+    failed: "We could not find out which version is on the site now.",
+    soonTitle: "The app is coming here soon",
+    soon: "The first version is being prepared. Everything it does already works on the site.",
+    soonTours: "Browse tours",
+    qrTitle: "Download it straight to your phone",
+    qr: "Point your phone’s camera at the code to open this page there.",
+    qrLabel: "QR code of the app’s page",
+    insideTitle: "You are already in the app",
+    inside: "It will offer the next version itself. To check now: Profile → Check for updates.",
+    iphoneTitle: "On an iPhone?",
+    iphone:
+      "This file is for Android phones. On an iPhone, open Tourricon in Safari, tap Share and choose Add to Home Screen.",
+    screensTitle: "What is inside",
+    screens: {
+      tours: {
+        title: "Tours and requests",
+        text: "Search, dates with free places and a request to the operator. Offline you still see what you have opened.",
+        alt: "App screen: the list of tours",
+      },
+      ticket: {
+        title: "A ticket that works offline",
+        text: "The meeting time and place, the operator’s phone and a code the guide marks on the spot.",
+        alt: "App screen: a ticket with a QR code",
+      },
+      battle: {
+        title: "Battle of Regions",
+        text: "Mark a hike with a photo at the top even with no signal: it is sent for review later.",
+        alt: "App screen: the Battle of Regions",
+      },
+      passport: {
+        title: "Travel passport",
+        text: "The map of the country fills with colour, and every place leaves a stamp.",
+        alt: "App screen: the passport with stamps",
+      },
+    },
+    stepsTitle: "How to install",
+    steps: [
+      {
+        title: "Download the file",
+        text: "Tap “Download the app” on this page. The browser asks whether to keep the file: it asks this about every app that is not from a store.",
+        picture: "Download",
+      },
+      {
+        title: "Allow the installation",
+        text: "Open the downloaded file. The first time, the phone asks to let the browser install apps: turn the switch on and go back.",
+        picture: "Allow from this source",
+      },
+      {
+        title: "Install and sign in",
+        text: "Tap “Install”, then sign in the way you do on the site: your requests, tickets and points are already there.",
+        picture: "Install",
+      },
+    ],
+    newTitle: "What is new in version {version}",
+    faqTitle: "Questions about installing",
+    faq: [
+      {
+        q: "Is it safe?",
+        a: "Yes, if the file comes from tourricon.com. It is signed with Tourricon’s key, and the phone refuses an update signed by anyone else. If someone sent you the file in a chat or another site offers it, do not open it.",
+      },
+      {
+        q: "The phone says the app is unknown",
+        a: "Google Play Protect shows this window when it sees an app for the first time. Make sure the file came from tourricon.com, open “More details” and choose “Install anyway”.",
+      },
+      {
+        q: "How do updates arrive?",
+        a: "Once a day the app checks whether the site has a new version and offers it. The phone asks you before installing. You stay signed in and your data stays in place.",
+      },
+      {
+        q: "Which permissions does it need?",
+        a: "Notifications, to tell you about an answer to your request and the meeting time. The camera and your location, only when you mark a hike. If you refuse, the rest still works.",
+      },
+    ],
+    sum: "The file’s checksum (SHA-256)",
+  },
   deleteAccount: {
     title: "Delete your Tourricon account",
     lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon app for Android.",

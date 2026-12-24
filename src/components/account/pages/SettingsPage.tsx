@@ -24,7 +24,7 @@ import { routeTo, SITE_LANGS, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { usePushStatus, usePushSupport } from "@/lib/push";
 import { isIosApp } from "@/lib/iosApp";
-import { isIosSafari, isStandalone, usePwa } from "@/lib/pwa";
+import { isAndroid, isIosSafari, isStandalone, usePwa } from "@/lib/pwa";
 import { useFlag } from "@/lib/siteFlags";
 import { useSocialCounts } from "@/lib/social";
 import { isMiniApp } from "@/lib/tma";
@@ -202,23 +202,38 @@ function LanguageRow() {
 /**
  * «Установить на телефон»: Chrome's own install window; on iPhone Safari the
  * three steps under the row; already installed — said so. Nothing where
- * neither works (other browsers, inside Telegram) and in the iOS app.
+ * neither works (other browsers, inside Telegram) and in the iOS app. On
+ * Android, once the flag «android_app» is on, the way to the app itself (/app).
  */
 function InstallRow() {
   const dict = useT();
   const t = dict.cabinet.account.settings;
   const steps = dict.appShell.install;
+  const lang = useLang();
+  const appOn = useFlag("android_app");
   const { installEvent, installed } = usePwa();
-  const [where, setWhere] = useState<"installed" | "prompt" | "ios" | null>(null);
+  const [where, setWhere] = useState<"app" | "installed" | "prompt" | "ios" | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (isMiniApp() || isIosApp()) return setWhere(null);
+    if (appOn && isAndroid()) return setWhere("app");
     if (installed || isStandalone()) return setWhere("installed");
     if (installEvent) return setWhere("prompt");
     setWhere(isIosSafari() ? "ios" : null);
-  }, [installEvent, installed]);
+  }, [appOn, installEvent, installed]);
 
   if (!where) return null;
+  if (where === "app") {
+    return (
+      <li>
+        <Link to={routeTo(lang, "/app")} className={settingsRow}>
+          <Smartphone className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <span className="flex-1">{t.androidApp}</span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      </li>
+    );
+  }
   if (where === "installed") {
     return (
       <li className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-medium text-foreground">
