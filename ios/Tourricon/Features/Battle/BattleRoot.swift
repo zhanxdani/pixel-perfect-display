@@ -179,8 +179,8 @@ struct BattleHomeView: View {
                         HStack {
                             Text(BT.s("home.my")).font(.subheadline).foregroundStyle(BattleTheme.secondaryText)
                             Spacer()
-                            if let place = battle.me?.region_place, battle.me?.joined == true {
-                                BattlePill(text: BT.f("home.place", String(place), BattleRegions.short(battle.me?.region ?? "")), color: BattleTheme.gold)
+                            if let place = battle.standing?.region_place {
+                                BattlePill(text: BT.f("home.place", String(place), BattleRegions.short(battle.standing?.region ?? "")), color: BattleTheme.gold)
                             }
                         }
                         if let xp = model.xp {
@@ -190,7 +190,7 @@ struct BattleHomeView: View {
                                         .font(.largeTitle.weight(.bold).monospacedDigit())
                                         .contentTransition(.numericText(value: Double(xp.total)))
                                         .animation(Motion.spring, value: xp.total)
-                                    if battle.me?.joined == true, let points = battle.me?.points {
+                                    if let points = battle.standing?.points {
                                         Text(BT.f("home.seasonPoints", BT.number(points))).font(.callout)
                                     }
                                 }

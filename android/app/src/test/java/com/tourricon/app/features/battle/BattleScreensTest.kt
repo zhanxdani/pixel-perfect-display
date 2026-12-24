@@ -131,6 +131,19 @@ class BattleScreensTest : ScreenTest() {
         compose.onNodeWithText("Выйти на батл").assertDoesNotExist()
     }
 
+    /** The points and the place are of the season that ended: beside «no season goes on» they would read as today's. */
+    @Test fun betweenTheSeasonsAParticipantHasNoPlace() {
+        battle(
+            me = """{"joined":true,"region":"naryn","points":340,"region_place":12,"has_nick":true}""",
+            status = "finished", starts = "2026-09-01", ends = "2026-11-30",
+        )
+        open(person)
+        await("Сейчас сезон не идёт")
+        await("Мои очки")
+        compose.onNodeWithText("За сезон", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("12-е место", substring = true).assertDoesNotExist()
+    }
+
     @Test fun beforeTheFirstSeasonNothingIsCounted() {
         val first = """{"names":{"ru":"Зимний сезон"},"starts_at":"2027-01-10T00:00:00Z","ends_at":"2027-02-28T18:00:00Z"}"""
         battle(me = "null", status = "upcoming", starts = "2027-01-10", next = first)

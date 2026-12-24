@@ -89,10 +89,11 @@ final class TourPhotoShelf {
         }
     }
 
-    /// Somebody signed in: the photos that waited for this person go now.
+    /// Somebody signed in, or the app started: the photos that waited for this
+    /// person go now. What the site refused for good is not sent again.
     func signedIn(as user: String) {
         guard let outbox else { return }
-        for item in items where item.owner == user && item.url == nil {
+        for item in items where item.owner == user && item.url == nil && !item.failed {
             if let operation = item.operation { outbox.tryAgain(operation) }
         }
     }

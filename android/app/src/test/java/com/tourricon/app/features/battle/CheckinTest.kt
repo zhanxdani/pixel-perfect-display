@@ -273,9 +273,11 @@ class CheckinTest : ScreenTest() {
         for (code in listOf(
             "xp_claims_off", "xp_claims_banned", "xp_claim_account_young", "xp_claim_account_unverified",
             "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule",
+            // A claim that only waits for its check takes the place too, and may be refused.
+            "xp_claim_place_repeat",
         )) assertEquals(code, Refusal.FOR_NOW, Refusal.of("$code: …"))
         for (code in listOf(
-            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter", "xp_claim_place_repeat",
+            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
             "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid", "app_unreadable",
         )) assertEquals(code, Refusal.FINAL, Refusal.of("$code:"))
         assertEquals(Refusal.OTHER_ACCOUNT, Refusal.of("app_other_account:"))

@@ -31,7 +31,10 @@ enum class Refusal {
     /** The hike itself does not fit the rules: sent again, it gets the same answer. */
     FINAL,
 
-    /** A limit, a pause of the check-ins, a break on the server: later the same hike may be taken. */
+    /**
+     * A limit, a pause of the check-ins, a break on the server: later the same hike may be taken. So is a place that
+     * is counted already: the hike that took it may only wait for its check, and be refused there.
+     */
     FOR_NOW,
 
     /** It was made in another account: it goes by itself when that person signs in. */
@@ -40,7 +43,7 @@ enum class Refusal {
     companion object {
         /** The twin of ClaimRefusal on the iPhone (ClaimQueue.swift). */
         private val FINAL_CODES = setOf(
-            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter", "xp_claim_place_repeat",
+            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
             "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid", "app_unreadable",
         )
 

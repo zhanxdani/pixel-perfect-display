@@ -33,6 +33,14 @@ import Testing
         #expect(!Battle(open: true).hasPlaces)
     }
 
+    /// The points and the place are of the season that ended: beside «no season
+    /// goes on» they would read as today's.
+    @Test func betweenTheSeasonsAParticipantHasNoPlace() throws {
+        #expect(try Self.battle("active").standing?.region_place == 1)
+        #expect(try Self.battle("finished").standing == nil)
+        #expect(try Self.battle("upcoming").standing == nil)
+    }
+
     @Test func theWidgetShowsOnlyARunningSeason() throws {
         #expect(HomeWidgets.season(from: try Self.battle("active"))?.region == "naryn")
         #expect(HomeWidgets.season(from: try Self.battle("finished")) == nil)

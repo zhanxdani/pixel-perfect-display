@@ -184,10 +184,12 @@ import Testing
 
     @Test func whatARefusalLeavesToDo() {
         for code in ["xp_claims_off", "xp_claims_banned", "xp_claim_account_young", "xp_claim_account_unverified",
-                     "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule"] {
+                     "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule",
+                     // A claim that only waits for its check takes the place too, and may be refused.
+                     "xp_claim_place_repeat"] {
             #expect(ClaimRefusal("\(code): …") == .forNow, "\(code)")
         }
-        for code in ["invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter", "xp_claim_place_repeat",
+        for code in ["invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
                      "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid"] {
             #expect(ClaimRefusal("\(code): ") == .final, "\(code)")
         }

@@ -182,12 +182,13 @@ enum ClaimRefusal: Equatable {
     case otherAccount
 
     private static let finalCodes: Set<String> = [
-        "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter", "xp_claim_place_repeat",
+        "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
         "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid",
     ]
 
     /// A rule this version does not know is taken as one for now: a photo from
-    /// a summit is not made twice.
+    /// a summit is not made twice. So is a place that is counted already: the
+    /// claim that took it may only wait for its check, and be refused there.
     init(_ message: String) {
         let code = BattleError.parse(message).code ?? ""
         self = code == ClaimQueue.otherAccount ? .otherAccount : Self.finalCodes.contains(code) ? .final : .forNow
