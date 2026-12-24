@@ -3,8 +3,11 @@ import { devices, expect, test, type Page } from "@playwright/test";
 import {
   APP_URL,
   GOOGLE_DIRECT,
+  IPHONE_APP,
+  IPHONE_WEB_VIEW,
   PASSWORD,
   SUPABASE_URL,
+  goodsLinks,
   newTraveller,
   open,
   setGoogleAccount,
@@ -21,14 +24,10 @@ import {
 // and run in Xcode: nothing here checks its Swift code.
 
 const { defaultBrowserType: _browser, ...iphone } = devices["iPhone 15"];
-const WEB_VIEW =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 " +
-  "(KHTML, like Gecko) Mobile/15E148";
-// What WKWebView sends with the app's name added
-// (ios/Tourricon/Core/Backend/AppConfig.swift): the app with its own tabs.
-const APP_USER_AGENT = `${WEB_VIEW} TourriconApp/1.1.0 NativeTabs/1`;
+// The app with its own tabs.
+const APP_USER_AGENT = IPHONE_APP.userAgent;
 // The first shell: the site alone, with the site's own tab bar.
-const SHELL_USER_AGENT = `${WEB_VIEW} TourriconApp/1.0.0`;
+const SHELL_USER_AGENT = `${IPHONE_WEB_VIEW} TourriconApp/1.0.0`;
 // What a page holds in place of the app's refresh token (WebSessionBridge.swift).
 const REFRESH_PLACEHOLDER = "tourricon-ios-app";
 
@@ -267,7 +266,6 @@ test.describe("the site inside the iOS app", () => {
     page,
     browser,
   }) => {
-    const links = (on: Page) => on.locator('a[href$="/esim"], a[href$="/shop"]');
     const openMenu = async (on: Page) => {
       await open(on, "/about");
       await on.getByRole("button", { name: "Открыть меню" }).click();
@@ -277,12 +275,12 @@ test.describe("the site inside the iOS app", () => {
     const context = await browser.newContext({ ...iphone });
     const site = await context.newPage();
     await openMenu(site);
-    await expect(links(site).filter({ visible: true })).not.toHaveCount(0);
+    await expect(goodsLinks(site).filter({ visible: true })).not.toHaveCount(0);
     await context.close();
 
     await openMenu(page);
     await expect(page.locator("html")).toHaveClass(/is-iphone-app/);
-    await expect(links(page).filter({ visible: true })).toHaveCount(0);
+    await expect(goodsLinks(page).filter({ visible: true })).toHaveCount(0);
   });
 
   test("«Войти через Google» asks the app for the system sign-in window; closing it says so; Google's answer signs in", async ({

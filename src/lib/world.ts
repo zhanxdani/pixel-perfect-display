@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { continentOf, type Continent } from "@/lib/esimContinents";
+import { isIphoneApp } from "@/lib/iosApp";
 import { loaderRead } from "@/lib/loaderRead";
 import { serverCached } from "@/lib/serverCache";
 
@@ -333,13 +334,14 @@ type EsimDestinations = {
 /**
  * eSIMs for the route's countries, in its order, with their lowest price:
  * esim_destinations() — the same query (and cache) as the /esim page. Empty
- * while sales are off, still loading, or no country has one.
+ * while sales are off, still loading, or no country has one, and always in the
+ * iPhone app: it sells nothing.
  */
 export function useEsimOffers(stops: readonly WorldStop[]): EsimOffer[] {
   const codes = [...new Map(stops.map((s) => [s.country, s.country_name])).entries()];
   const q = useQuery({
     queryKey: ["esim", "destinations"],
-    enabled: codes.length > 0,
+    enabled: codes.length > 0 && !isIphoneApp(),
     staleTime: 5 * 60_000,
     queryFn: async () => {
       const { data, error } = await db.rpc("esim_destinations");
@@ -348,7 +350,7 @@ export function useEsimOffers(stops: readonly WorldStop[]): EsimOffer[] {
     },
   });
   const data = q.data;
-  if (!data?.enabled) return [];
+  if (!data?.enabled || isIphoneApp()) return [];
   return codes.flatMap(([code, name]) => {
     const d = data.destinations.find((x) => x.code.toUpperCase() === code && x.packages > 0);
     return d ? [{ code, name, from_usd: Number(d.from_usd) }] : [];
