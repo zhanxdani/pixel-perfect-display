@@ -636,8 +636,10 @@
     <string name="battle_claims_empty_title">No claims yet</string>
     <string name="battle_claims_failed">The check-ins did not load</string>
     <string name="battle_claims_inPhone">On the phone</string>
+    <string name="battle_claims_kept">The check-in and its photo are still on the phone: you can send them again in “My check-ins”.</string>
     <string name="battle_claims_question">The moderator asks for details</string>
     <string name="battle_claims_reason">Reason: %1$s</string>
+    <string name="battle_claims_sendAgain">Send again</string>
     <string name="battle_claims_sendNow">Send now</string>
     <string name="battle_claims_sent">Sent</string>
     <string name="battle_claims_title">My check-ins</string>
@@ -729,8 +731,8 @@
     <string name="battle_entry_untitled">Untitled</string>
     <string name="battle_error_account_blocked">Your account is blocked.</string>
     <string name="battle_error_app_other_account">This check-in was made in another account. Sign in to that account to send it, or delete it.</string>
-    <string name="battle_error_app_photo_upload">The photo could not be uploaded after several tries. Please make the check-in again.</string>
-    <string name="battle_error_app_send_failed">The check-in could not be sent after several tries. Please make it again.</string>
+    <string name="battle_error_app_photo_upload">The photo could not be uploaded after several tries.</string>
+    <string name="battle_error_app_send_failed">The check-in could not be sent after several tries.</string>
     <string name="battle_error_auth_required">Please sign in.</string>
     <string name="battle_error_battle_already_joined">You are already in the battle.</string>
     <string name="battle_error_battle_banned">You cannot take part in the battle.</string>

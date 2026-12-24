@@ -109,7 +109,7 @@ data class BookingForm(
             return BookingForm(
                 name = name,
                 phone = phone,
-                email = email?.takeUnless(::isServiceEmail).orEmpty(),
+                email = contactEmail(email),
                 departureId = chosen?.id,
                 isOwnDate = chosen == null && tour.allowsOwnDate,
             )
@@ -129,6 +129,17 @@ data class BookingForm(
 
         /** The address the site makes for an account without an email (a sign-in by Telegram or WhatsApp). */
         fun isServiceEmail(value: String) = value.trim().lowercase().endsWith("@users.tourricon.app")
+
+        /** «Скрыть почту» of Apple: it passes on only Tourricon's own letters (isRelayEmail on the site). */
+        private fun isRelayEmail(value: String) = value.trim().lowercase().endsWith("@privaterelay.appleid.com")
+
+        /**
+         * The account's address as a contact for the organizer, who writes from
+         * their own mailbox: empty when such a letter would not arrive
+         * (contactEmail in src/lib/auth.tsx). The person types one they read.
+         */
+        fun contactEmail(account: String?): String =
+            account?.takeUnless { isServiceEmail(it) || isRelayEmail(it) }.orEmpty()
     }
 }
 

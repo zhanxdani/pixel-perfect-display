@@ -34,6 +34,8 @@ data class BattleSeason(
     val names: Names = Names(),
     @SerialName("starts_at") val startsAt: Moment,
     @SerialName("ends_at") val endsAt: Moment,
+    /** upcoming, active, finished; [Battle.next] has none. */
+    val status: String? = null,
 )
 
 @Serializable
@@ -77,8 +79,14 @@ data class Battle(
     val top: List<TopRow> = emptyList(),
     val me: BattleMe? = null,
 ) {
-    /** The season that goes on now. */
-    val running: BattleSeason? get() = season.takeIf { open }
+    /** The season that goes on now. [season] is also the last one, or the first one to come, when none does. */
+    val running: BattleSeason? get() = season?.takeIf { open && it.status == "active" }
+
+    /** The person in the season that goes on: between the seasons [me] keeps the points and the place of the last one. */
+    val standing: BattleMe? get() = me?.takeIf { running != null && it.joined }
+
+    /** The places of the regions mean something: before the first season they come in their order, all at zero. */
+    val hasPlaces: Boolean get() = open && season != null && season.status != "upcoming"
 }
 
 // The live feed (get_battle_feed)

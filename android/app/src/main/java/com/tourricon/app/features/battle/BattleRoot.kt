@@ -283,14 +283,14 @@ private fun Mine(home: BattleHome, signedIn: Boolean, onJoin: () -> Unit) {
                 AnimatedContent(xp.total, label = "xp") {
                     Text(xpText(it, format), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
                 }
-                if (me?.joined == true) {
+                home.battle.standing?.let { mine ->
                     Text(
-                        stringResource(R.string.battle_home_seasonPoints, format.number(me.points)),
+                        stringResource(R.string.battle_home_seasonPoints, format.number(mine.points)),
                         style = MaterialTheme.typography.bodyLarge,
                     )
-                    if (me.regionPlace != null) {
+                    if (mine.regionPlace != null) {
                         GoldPill(
-                            stringResource(R.string.battle_home_place, "${me.regionPlace}", regionShortTitle(me.region)),
+                            stringResource(R.string.battle_home_place, "${mine.regionPlace}", regionShortTitle(mine.region)),
                             Modifier.padding(top = Space.xs),
                         )
                     }

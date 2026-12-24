@@ -26,15 +26,48 @@ import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
+/** What can be done with a refused hike. */
+enum class Refusal {
+    /** The hike itself does not fit the rules: sent again, it gets the same answer. */
+    FINAL,
+
+    /**
+     * A limit, a pause of the check-ins, a break on the server: later the same hike may be taken. So is a place that
+     * is counted already: the hike that took it may only wait for its check, and be refused there.
+     */
+    FOR_NOW,
+
+    /** It was made in another account: it goes by itself when that person signs in. */
+    OTHER_ACCOUNT;
+
+    companion object {
+        /** The twin of ClaimRefusal on the iPhone (ClaimQueue.swift). */
+        private val FINAL_CODES = setOf(
+            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
+            "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid", "app_unreadable",
+        )
+
+        /** [message]: «code: text», as the queue keeps it. */
+        fun of(message: String): Refusal = when (message.substringBefore(':').trim()) {
+            "app_other_account" -> OTHER_ACCOUNT
+            in FINAL_CODES -> FINAL
+            else -> FOR_NOW
+        }
+    }
+}
+
 /** A hike that waits in the phone, or was refused. */
 data class PendingClaim(
     val id: String,
     /** Null: another version of the app wrote it. */
     val draft: ClaimDraft?,
     val at: Instant,
-    /** The server refused it for good: its message, «code: text». */
+    /** The server refused it: its message, «code: text». */
     val refusal: String?,
 ) {
+    /** What can be done with the refusal; null: it waits. */
+    val afterRefusal: Refusal? get() = refusal?.let(Refusal::of)
+
     companion object {
         fun of(item: OutboxItem) = PendingClaim(
             item.id,
@@ -98,11 +131,13 @@ class ClaimQueue(private val outbox: Outbox, private val api: ClaimApi, private 
     private val user get() = sessions.session.value?.user?.id
 
     /**
-     * What is still in the phone, newest first. A hike made in another account
-     * is shown too: it is not sent, and the person decides what to do with it.
+     * The person's hikes that are still in the phone, newest first. One made in
+     * another account waits for its person ([signedIn]) and is not shown: the
+     * place and the day are theirs.
      */
     val pending: StateFlow<List<PendingClaim>> = combine(outbox.watch(KIND), sessions.session) { items, session ->
-        if (session == null) emptyList() else items.map(PendingClaim::of).sortedByDescending { it.at }
+        val user = session?.user?.id ?: return@combine emptyList()
+        items.map(PendingClaim::of).filter { it.draft == null || it.draft.author == user }.sortedByDescending { it.at }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Called once, when the app starts; [onSent] comes when the server has taken a hike. */
@@ -120,6 +155,19 @@ class ClaimQueue(private val outbox: Outbox, private val api: ClaimApi, private 
     suspend fun remove(claim: PendingClaim) = outbox.remove(claim.id)
 
     suspend fun sendNow() = outbox.retryNow()
+
+    /** The reason of the refusal may have passed: the same hike goes once more. */
+    suspend fun sendAgain(claim: PendingClaim) = outbox.tryAgain(claim.id)
+
+    /** Somebody signed in: the hikes they made on this phone before another person did go now. */
+    suspend fun signedIn(user: String) {
+        val claims = outbox.operations(KIND).map(PendingClaim::of)
+        for (claim in claims) {
+            if (claim.afterRefusal == Refusal.OTHER_ACCOUNT && claim.draft?.author == user) sendAgain(claim)
+        }
+        // What was tried with nobody signed in waits for its next try.
+        if (claims.any { it.refusal == null }) sendNow()
+    }
 
     private suspend fun send(operation: OutboxOperation) {
         val draft = try {
@@ -139,12 +187,16 @@ class ClaimQueue(private val outbox: Outbox, private val api: ClaimApi, private 
             try {
                 api.submit(draft, path)
             } catch (e: DatabaseError) {
-                val code = e.word ?: throw e
-                // «The photo was in a claim already»: when that claim is this one,
-                // the server took it on an earlier try and the answer was lost.
-                val isOurs = code in setOf("xp_photo_duplicate", "xp_photo_invalid") &&
-                    quietly { api.mine() }.getOrNull().orEmpty().any { claim -> claim.photos.any { it.path == path } }
-                if (isOurs) return@trying
+                if (e.word == null) throw e
+                // The server may have taken this very hike on an earlier try, and
+                // the answer was lost: then the repeat is refused whatever for (the
+                // place is taken, the limit is reached). Until that is known the
+                // refusal is not believed, and the photo is not removed.
+                val mine = quietly { api.mine() }.getOrElse {
+                    if (it.isOffline || operation.attempt < MAX_ATTEMPTS) throw it
+                    throw OutboxRejected(e.message.orEmpty())
+                }
+                if (mine.any { claim -> claim.photos.any { it.path == path } }) return@trying
                 quietly { api.remove(path) }
                 throw OutboxRejected(e.message.orEmpty())
             }

@@ -36,6 +36,7 @@ final class BattleHomeModel {
 
     func load(signedIn: Bool, force: Bool = true) async {
         if !force, let battleAt, Date().timeIntervalSince(battleAt) < Self.battleFreshFor { return }
+        let person = PhoneOwner().person
         async let battleAnswer: Result<Battle?, Error> = await Result { try await rpc(GetBattle()) }
         async let feedAnswer: BattleFeed? = try? await rpc(GetBattleFeed())
         async let xpAnswer: MyXp? = signedIn ? (try? await rpc(GetMyXp())) : nil
@@ -43,7 +44,11 @@ final class BattleHomeModel {
         async let contestAnswer: ContestCard? = try? await rpc(GetContestBanner(p_lang: AppConfig.language))
         async let open = BattleFlags.claimsOpen(signedIn: signedIn)
 
-        switch await battleAnswer {
+        let answer = await battleAnswer
+        // Another person, or nobody, by the time the server answered: the screen
+        // asks again for them (`.task(id:)`), and the widget keeps nothing of this one.
+        guard PhoneOwner().person == person else { return }
+        switch answer {
         case .success(let found):
             battle = .loaded(found ?? .closed)
             battleAt = Date()
@@ -52,7 +57,9 @@ final class BattleHomeModel {
             if battle.value == nil { battle = .failed(BattleError.text(error)) }
         }
         if let found = await feedAnswer { feed = found }
-        xp = await xpAnswer
+        let mine = await xpAnswer
+        guard PhoneOwner().person == person else { return }
+        xp = mine
         if let found = await catalogAnswer {
             catalog = found
             ClaimSupport.shared.use(rules: found.rules)

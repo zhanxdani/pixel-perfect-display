@@ -171,17 +171,70 @@ struct LiveClaimBackend: ClaimBackend {
     }
 }
 
+/// What a refusal of a claim («code: text») leaves the person to do.
+enum ClaimRefusal: Equatable {
+    /// A rule about the hike or its photo: the same claim is refused again.
+    case final
+    /// Refused as things are now — a limit, a pause, a broken server: the photo
+    /// stays in the phone and the claim can be sent again.
+    case forNow
+    /// Made in another account: it goes by itself when that one is signed in.
+    case otherAccount
+
+    private static let finalCodes: Set<String> = [
+        "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
+        "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid",
+    ]
+
+    /// A rule this version does not know is taken as one for now: a photo from
+    /// a summit is not made twice. So is a place that is counted already: the
+    /// claim that took it may only wait for its check, and be refused there.
+    init(_ message: String) {
+        let code = BattleError.parse(message).code ?? ""
+        self = code == ClaimQueue.otherAccount ? .otherAccount : Self.finalCodes.contains(code) ? .final : .forNow
+    }
+}
+
 /// The outbox's handler of the kind «xp.claim».
 enum ClaimQueue {
     static let kind = "xp.claim"
     /// A failure that is neither «no network» nor a rule of the database
     /// (the storage refused, the server broke) is tried this many times.
     static let maxAttempts = 8
+    /// The code of a claim made in an account that is not the signed-in one.
+    static let otherAccount = "app_other_account"
 
-    /// Tells the outbox how a claim is sent. Safe to call many times.
+    /// Tells the outbox how a claim is sent. Called when the app starts
+    /// (OutboxKinds): a claim saved before a relaunch waits for no screen.
     @MainActor
     static func register(in outbox: Outbox, backend: ClaimBackend = LiveClaimBackend()) {
         outbox.register(kind) { operation in try await send(operation, backend: backend) }
+    }
+
+    /// The person's claims that are still in the phone. One made in another
+    /// account waits for its person (`signedIn`) and is not shown: the place and
+    /// the day are theirs. One this version cannot read says nothing of anybody.
+    @MainActor
+    static func waiting(of userID: String?, in outbox: Outbox) -> [OutboxItem] {
+        // The counts are what a screen observes: operations() reads the file.
+        _ = outbox.pendingCount(kind)
+        _ = outbox.rejected[kind]
+        guard let userID else { return [] }
+        return outbox.operations(kind).filter { item in
+            guard let claim = try? JSONDecoder().decode(ClaimPayload.self, from: item.payload) else { return true }
+            return claim.userID == userID
+        }
+    }
+
+    /// Somebody signed in: the claims refused because another account was
+    /// signed in are sent now, and so are those that waited for a sign-in.
+    @MainActor
+    static func signedIn(as userID: String, in outbox: Outbox) {
+        for item in outbox.operations(kind) where item.failedAt != nil && ClaimRefusal(item.lastError ?? "") == .otherAccount {
+            guard let claim = try? JSONDecoder().decode(ClaimPayload.self, from: item.payload), claim.userID == userID else { continue }
+            outbox.tryAgain(item.id)
+        }
+        if outbox.pendingCount(kind) > 0 { outbox.retryNow() }
     }
 
     /// Where the photo number `index` of an operation goes: the same path on
@@ -192,8 +245,8 @@ enum ClaimQueue {
 
     /// Sends one claim. Returns: the server has it. Throws `OutboxError.rejected`
     /// with the server's message («code: text») when a rule of the database
-    /// refuses it for good — the weekly limit, a place counted this year, a
-    /// date out of range — and any other error to be tried again later.
+    /// refuses it — the weekly limit, a place counted this year, a date out of
+    /// range (ClaimRefusal) — and any other error to be tried again later.
     static func send(_ operation: OutboxOperation, backend: ClaimBackend) async throws {
         guard let payload = try? operation.decode(ClaimPayload.self) else {
             throw OutboxError.rejected("invalid_data: ")
@@ -201,7 +254,7 @@ enum ClaimQueue {
         guard let userID = await backend.currentUserID() else { throw ClaimSendError.signedOut }
         guard userID == payload.userID else {
             // Another person signed in on this phone: their account must not get this claim.
-            throw OutboxError.rejected("app_other_account: ")
+            throw OutboxError.rejected("\(otherAccount): ")
         }
 
         var photos: [SubmitXpClaim.Photo] = []
@@ -236,16 +289,19 @@ enum ClaimQueue {
             try await backend.submit(claim)
         } catch {
             guard !RpcFailure.isOffline(error), let message = (error as? PostgrestError)?.message,
-                  let code = BattleError.parse(message).code else {
+                  BattleError.parse(message).code != nil else {
                 throw try retryOrGiveUp(error, operation: operation, giveUp: "app_send_failed: ")
             }
-            // The photo «was in a claim already»: when that claim is this one —
-            // the server took it on an earlier try and the answer was lost —
-            // the work is done.
-            if code == "xp_photo_duplicate" || code == "xp_photo_invalid",
-               let taken = try? await backend.claimedPhotoPaths(), photos.contains(where: { taken.contains($0.path) }) {
-                return
+            // The server may have taken this very claim on an earlier try, and
+            // the answer was lost: a repeat meets whatever rule comes first —
+            // the place is counted, three claims wait. Its photo tells.
+            let taken: Set<String>
+            do {
+                taken = try await backend.claimedPhotoPaths()
+            } catch {
+                throw try retryOrGiveUp(error, operation: operation, giveUp: message)
             }
+            if photos.contains(where: { taken.contains($0.path) }) { return }
             await backend.remove(paths: photos.map(\.path))
             throw OutboxError.rejected(message)
         }

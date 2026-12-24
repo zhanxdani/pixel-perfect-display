@@ -261,7 +261,7 @@ internal fun mineFill(passport: Passport, code: String, accent: Color, empty: Co
  * those places mean nothing, and the map stays grey.
  */
 internal fun seasonFill(battle: Battle?, code: String, accent: Color, empty: Color): Color {
-    val place = battle?.takeIf { it.season != null }?.regions?.firstOrNull { it.code == code }?.place ?: return empty
+    val place = battle?.takeIf { it.hasPlaces }?.regions?.firstOrNull { it.code == code }?.place ?: return empty
     return when (place) {
         1 -> Gold
         2 -> Color(0xFFBFC7D1)
@@ -273,7 +273,7 @@ internal fun seasonFill(battle: Battle?, code: String, accent: Color, empty: Col
 @Composable
 private fun caption(passport: Passport, battle: Battle?, season: Boolean, chosen: String?): String? {
     // The region's own place; me.region_place is the person's place inside it.
-    val mine = battle?.takeIf { it.season != null && it.me?.joined == true }?.let { known ->
+    val mine = battle?.takeIf { it.hasPlaces && it.me?.joined == true }?.let { known ->
         known.regions.firstOrNull { it.code == known.me?.region }
     }
     return when {
@@ -282,7 +282,7 @@ private fun caption(passport: Passport, battle: Battle?, season: Boolean, chosen
         !season -> stringResource(R.string.passport_map_mine)
         battle == null -> null
         mine != null -> words(R.string.passport_map_season_mine, "region" to regionTitle(mine.code), "place" to mine.place)
-        battle.season == null -> stringResource(R.string.passport_map_season_closed)
+        !battle.hasPlaces -> stringResource(R.string.passport_map_season_closed)
         // The season is over: the battle shows its final standings.
         battle.running == null -> stringResource(R.string.passport_map_season_last)
         else -> stringResource(R.string.passport_map_season)

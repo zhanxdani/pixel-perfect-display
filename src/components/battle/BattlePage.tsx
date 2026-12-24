@@ -168,6 +168,9 @@ function BattleView({
   const s = b.season;
   const finished = s?.status === "finished";
   const active = s?.status === "active";
+  // A season of the past is only looked at. The latest one is not past: between
+  // the seasons the page shows it, and joining ahead, the settings and leaving stay.
+  const past = finished && s.id !== b.seasons[0]?.id;
   const me = meKnown ? b.me : null;
   const joined = me?.joined ? me : null;
 
@@ -238,7 +241,7 @@ function BattleView({
 
   // The call to join, wherever it stands: a guest signs in first.
   const callText = me && !me.joined && me.left_region ? t.join.rejoin : t.join.cta;
-  const wantsCall = !finished && meKnown && (!signedIn || !!canJoin);
+  const wantsCall = !past && meKnown && (!signedIn || !!canJoin);
   const call = (testid: string, className: string, body?: ReactNode) =>
     !signedIn ? (
       <Link
@@ -314,7 +317,7 @@ function BattleView({
                   </select>
                 </label>
               )}
-              {!finished && (
+              {!past && (
                 <div className="mt-1.5 flex flex-wrap gap-2.5" data-testid="battle-hero-actions">
                   {/*
                     The call's place is kept while it is not known who looks (the
@@ -442,7 +445,7 @@ function BattleView({
                     className={shown === selected ? undefined : "hidden lg:block"}
                     onClose={shown === selected ? () => go({ region: undefined }) : undefined}
                     action={
-                      !finished && canJoin ? (
+                      !past && canJoin ? (
                         <button
                           type="button"
                           className="battle-ghost h-11 w-full whitespace-normal text-[14px] leading-tight"
@@ -546,7 +549,7 @@ function BattleView({
             </section>
 
             <div className="flex min-w-0 flex-col gap-6">
-              {!finished && (
+              {!past && (
                 <section
                   ref={mine.ref}
                   className={cn(
@@ -627,7 +630,7 @@ function BattleView({
             onRegion={(code) => go({ region: code ?? undefined })}
           />
 
-          {!finished && <BattleEarn />}
+          {!past && <BattleEarn />}
         </div>
       </div>
 

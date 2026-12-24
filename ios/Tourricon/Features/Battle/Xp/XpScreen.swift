@@ -9,6 +9,7 @@ struct XpScreen: View {
     @Environment(SessionStore.self) private var session
     @State private var data: Loadable<(MyXp, XpCatalog)> = .loading
     @State private var claimsOpen = false
+    @State private var profile = ProfileModel()
 
     var body: some View {
         ScrollView {
@@ -18,7 +19,7 @@ struct XpScreen: View {
             case .failed(let text):
                 BattleNotice(title: BT.s("xp.failed"), text: text, actionTitle: BT.s("action.retry")) { Task { await load() } }
             case .loaded(let (xp, catalog)):
-                XpView(xp: xp, catalog: catalog, claimsOpen: claimsOpen, nick: nil)
+                XpView(xp: xp, catalog: catalog, claimsOpen: claimsOpen, nick: profile.profile?.username)
             }
         }
         .refreshable { await load() }
@@ -26,6 +27,8 @@ struct XpScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .battleScreen()
         .task { await load() }
+        // Not known without a network: the link then leads to the home page.
+        .task(id: session.user?.id) { await profile.load(userID: session.user?.id.uuidString.lowercased()) }
     }
 
     private func load() async {
@@ -69,7 +72,7 @@ struct XpView: View {
         .sheet(item: $opened) { item in
             AchievementSheet(
                 item: item, unlockedAt: xp.achievements.first { $0.code == item.code }?.unlocked_at,
-                share: (inviteURL, shareText(item))
+                share: (Self.inviteURL(nick: nick), shareText(item))
             )
         }
     }
@@ -90,7 +93,7 @@ struct XpView: View {
                 } else {
                     Text(BT.s("xp.topLeague.short")).font(.footnote).foregroundStyle(BattleTheme.secondaryText)
                 }
-                ShareLink(item: inviteURL, message: Text(BT.f("xp.share.league", catalog.leagueName(xp.league)))) {
+                ShareLink(item: Self.inviteURL(nick: nick), message: Text(BT.f("xp.share.league", catalog.leagueName(xp.league)))) {
                     Label(BT.s("xp.share"), systemImage: "square.and.arrow.up").frame(minHeight: 44)
                 }
             }
@@ -165,9 +168,11 @@ struct XpView: View {
         }
     }
 
-    /// The site's xpInviteUrl: the battle's page (the app does not know the nick).
-    private var inviteURL: URL {
-        AppConfig.siteURL(path: nick.map { "/u/\($0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0)?ref=1" } ?? "/battle")
+    /// What a friend opens from a shared medal (the site's xpInviteUrl): the
+    /// person's page, which counts the invitation; without a nick, the home page.
+    static func inviteURL(nick: String?) -> URL {
+        guard let nick, !nick.isEmpty else { return AppConfig.siteURL(path: "/") }
+        return FriendsRules.inviteURL(nick)
     }
 
     private func shareText(_ item: XpAchievement) -> String {

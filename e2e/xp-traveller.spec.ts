@@ -298,6 +298,23 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   await expect(share.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(share).toBeHidden();
+
+  // Without a nick there is no page of the person to lead to, and the battle's
+  // page may be closed to the friend: the link is the home page.
+  sql(`update public.profiles set username = null where id = '${G.id}'`);
+  try {
+    await page.reload();
+    await ach
+      .getByRole("button", { name: /^Поделиться: / })
+      .first()
+      .click();
+    await expect(share.getByRole("textbox", { name: "Ссылка" })).toHaveValue(
+      /^https?:\/\/[^/]+\/$/,
+    );
+    await page.keyboard.press("Escape");
+  } finally {
+    sql(`update public.profiles set username = '${G.username}' where id = '${G.id}'`);
+  }
   await expect(ach.locator("[data-locked=true]").first()).toBeVisible();
   await expect(ach.getByRole("button", { name: /^Поделиться: / })).toHaveCount(1);
   // The menu leads here.

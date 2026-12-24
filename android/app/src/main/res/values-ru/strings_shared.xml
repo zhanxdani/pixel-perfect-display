@@ -636,8 +636,10 @@
     <string name="battle_claims_empty_title">Заявок пока нет</string>
     <string name="battle_claims_failed">Отметки не загрузились</string>
     <string name="battle_claims_inPhone">В телефоне</string>
+    <string name="battle_claims_kept">Отметка и фото остались в телефоне: отправить ещё раз можно в «Моих отметках».</string>
     <string name="battle_claims_question">Модератор просит уточнить</string>
     <string name="battle_claims_reason">Причина: %1$s</string>
+    <string name="battle_claims_sendAgain">Отправить ещё раз</string>
     <string name="battle_claims_sendNow">Отправить сейчас</string>
     <string name="battle_claims_sent">Отправленные</string>
     <string name="battle_claims_title">Мои отметки</string>
@@ -728,8 +730,8 @@
     <string name="battle_entry_unlike">Убрать голос</string>
     <string name="battle_entry_untitled">Без названия</string>
     <string name="battle_error_app_other_account">Отметку сделали в другом аккаунте. Войдите в него, чтобы отправить её, или удалите отметку.</string>
-    <string name="battle_error_app_photo_upload">Фото не удалось загрузить после нескольких попыток. Сделайте отметку заново.</string>
-    <string name="battle_error_app_send_failed">Отметку не удалось отправить после нескольких попыток. Сделайте её заново.</string>
+    <string name="battle_error_app_photo_upload">Фото не удалось загрузить после нескольких попыток.</string>
+    <string name="battle_error_app_send_failed">Отметку не удалось отправить после нескольких попыток.</string>
     <string name="battle_error_generic">Не получилось. Попробуйте ещё раз.</string>
     <string name="battle_error_offline">Нет сети. Проверьте интернет и попробуйте ещё раз.</string>
     <string name="battle_error_signedOut">Войдите в аккаунт, чтобы отправить отметку.</string>

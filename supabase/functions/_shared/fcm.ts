@@ -67,8 +67,16 @@ export async function fcmJwt(config: FcmConfig, nowSec: number): Promise<string>
 }
 
 /**
+ * The key itself is no good: not a key, or Google refused it. Asking again
+ * changes nothing. Any other failure to get a token (no answer, 429, 503) is
+ * Google's, and passes.
+ */
+export class FcmKeyError extends Error {}
+
+/**
  * One access token for many requests: asked for on the first call and again
- * five minutes before it ends. Throws when Google does not give one.
+ * five minutes before it ends. Throws when Google does not give one:
+ * FcmKeyError when it is about the key.
  */
 export function fcmAuth(
   config: FcmConfig,
@@ -81,14 +89,17 @@ export function fcmAuth(
     const t = now();
     if (kept && t < kept.until) return kept.token;
     if (!config.projectId || !config.clientEmail || !config.privateKey) {
-      throw new Error("FCM_SERVICE_ACCOUNT is not the JSON file of a service account");
+      throw new FcmKeyError("FCM_SERVICE_ACCOUNT is not the JSON file of a service account");
     }
+    const assertion = await fcmJwt(config, t).catch((e: unknown) => {
+      throw new FcmKeyError(String(e instanceof Error ? e.message : e));
+    });
     const res = await fetcher(TOKEN_URL, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion: await fcmJwt(config, t),
+        assertion,
       }).toString(),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -101,7 +112,9 @@ export function fcmAuth(
     if (!res.ok || !answer.access_token) {
       // «invalid_grant Invalid JWT Signature.»: the key is revoked or not whole.
       const why = [answer.error, answer.error_description].filter(Boolean).join(" ");
-      throw new Error(`token ${res.status} ${why}`.trim());
+      const said = `token ${res.status} ${why}`.trim();
+      const refused = res.status >= 400 && res.status < 500 && ![408, 429].includes(res.status);
+      throw refused ? new FcmKeyError(said) : new Error(said);
     }
     kept = { token: answer.access_token, until: t + (answer.expires_in ?? 3600) - 300 };
     return kept.token;

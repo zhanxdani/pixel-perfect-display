@@ -511,7 +511,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Код:** `supabase/config.toml`, `.github/workflows/deploy-functions.yml`, `supabase/functions/_shared/telegram-api.ts`, `supabase/functions/_shared/oidc.ts`, `supabase/functions/_shared/transitpay.ts`
 - **Edge-функции:** `apple-auth`, `booking-emails`, `contest-emails`, `esim-installation`, `esim-orders`, `push-notify`, `telegram-auth`, `telegram-notify`, `telegram-webhook`, `wallet-pass`, `whatsapp-auth`
 - **Подробно:** `docs/deploy.md`
-- **Тесты:** `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/wallet-pass.test.mjs`
+- **Тесты:** `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`
 
 ### Функция booking-emails
 
@@ -686,7 +686,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Флаг:** web_push (только браузеры)
 - **Приложения:** Приложения регистрируют телефон через `register_push_device()`.
 - **Подробно:** `docs/push.md`
-- **Тесты:** `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `e2e/push-notify.spec.ts`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`
+- **Тесты:** `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `e2e/push-notify.spec.ts`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`
 
 ### Функция wallet-pass
 

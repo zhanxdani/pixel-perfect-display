@@ -27,7 +27,9 @@ enum HomeWidgets {
 
     /// Reads the battle for the widget; without a network what is kept stays.
     static func refreshBattle() async {
-        guard let found = (try? await rpc(GetBattle())) ?? nil else { return }
+        let person = PhoneOwner().person
+        // The answer names the region of who asked: signed out meanwhile, it is not kept.
+        guard let found = (try? await rpc(GetBattle())) ?? nil, PhoneOwner().person == person else { return }
         battle(found)
     }
 
@@ -47,7 +49,7 @@ enum HomeWidgets {
 
     /// nil when no season is running: the widget then says so.
     static func season(from battle: Battle) -> HomeWidgetData.Season? {
-        guard battle.open, let season = battle.season, season.status == nil || season.status == "active" else { return nil }
+        guard battle.running, let season = battle.season else { return nil }
         let regions = (battle.regions ?? []).sorted { $0.place < $1.place }
         let me = battle.me?.joined == true ? battle.me?.region : nil
         let mine = regions.first { $0.code == me }

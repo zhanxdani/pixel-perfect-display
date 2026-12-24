@@ -19,6 +19,9 @@ final class TourPhotoShelf {
     static let outboxKind = "organizer.tour.photo"
     /// The key of a tour that is not in the database yet.
     static let newTourKey = "new"
+    /// Not a failure of the photo: it was made in another account and goes
+    /// when that one is signed in (`signedIn`).
+    private static let waitsForOwner = "app_other_account: "
 
     struct Item: Codable, Equatable, Identifiable, Sendable {
         let id: UUID
@@ -45,12 +48,22 @@ final class TourPhotoShelf {
     private(set) var items: [Item] = []
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let outbox: Outbox?
+    @ObservationIgnored private let currentUser: @MainActor () -> String?
+    @ObservationIgnored private let upload: @MainActor (Data, String) async throws -> String
     @ObservationIgnored private var registered = false
 
-    /// `outbox: nil` — for previews and tests: nothing is sent.
-    init(directory: URL, outbox: Outbox? = .shared) {
+    /// `outbox: nil` — for previews: nothing is sent. Tests pass their own
+    /// person and their own site.
+    init(
+        directory: URL,
+        outbox: Outbox? = .shared,
+        currentUser: @escaping @MainActor () -> String? = { SessionStore.shared.user?.id.uuidString.lowercased() },
+        upload: @escaping @MainActor (Data, String) async throws -> String = { try await TourPhotoFile.upload($0, path: $1) }
+    ) {
         self.directory = directory
         self.outbox = outbox
+        self.currentUser = currentUser
+        self.upload = upload
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: listURL), let saved = try? JSONDecoder().decode([Item].self, from: data) {
             items = saved
@@ -65,13 +78,23 @@ final class TourPhotoShelf {
         try? data.write(to: listURL, options: .atomic)
     }
 
-    /// Tells the outbox how a photo is sent. Called when the cabinet opens:
-    /// photos that waited through a restart go from then on.
+    /// Tells the outbox how a photo is sent. Called when the app starts
+    /// (OutboxKinds): a photo that waited through a restart waits for no screen.
     func register() {
         guard !registered, let outbox else { return }
         registered = true
-        outbox.register(Self.outboxKind) { operation in
-            try await TourPhotoShelf.shared.send(operation)
+        outbox.register(Self.outboxKind) { [weak self] operation in
+            guard let self else { throw CancellationError() }
+            try await self.send(operation)
+        }
+    }
+
+    /// Somebody signed in, or the app started: the photos that waited for this
+    /// person go now. What the site refused for good is not sent again.
+    func signedIn(as user: String) {
+        guard let outbox else { return }
+        for item in items where item.owner == user && item.url == nil && !item.failed {
+            if let operation = item.operation { outbox.tryAgain(operation) }
         }
     }
 
@@ -143,13 +166,16 @@ final class TourPhotoShelf {
     private func send(_ operation: OutboxOperation) async throws {
         let job = try operation.decode(Job.self)
         // Taken back while it waited.
-        guard items.contains(where: { $0.id == job.item }) else { return }
+        guard let item = items.first(where: { $0.id == job.item }) else { return }
+        // The bucket takes a photo only into the folder of who is signed in:
+        // for anybody else it would be a refusal for good.
+        guard currentUser() == item.owner else { throw OutboxError.rejected(Self.waitsForOwner) }
         guard let file = operation.files.first, let jpeg = try? Data(contentsOf: file) else {
             mark(job.item) { $0.failed = true }
             throw OutboxError.rejected("no file")
         }
         do {
-            let url = try await TourPhotoFile.upload(jpeg, path: job.path)
+            let url = try await upload(jpeg, job.path)
             mark(job.item) {
                 $0.url = url
                 $0.operation = nil

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, verify } from "node:crypto";
 import { test } from "node:test";
 import {
+  FcmKeyError,
   buildFcmRequest,
   fcmAuth,
   fcmConfig,
@@ -112,6 +113,37 @@ test("Google gives no token: the reason, not the key", async () => {
   });
   const page = google([502, "<html>bad gateway</html>"]);
   await assert.rejects(fcmAuth(config, 1000, page.fetcher)(), { message: "token 502" });
+});
+
+test("no token: a refused key is said once, a break at Google is tried again", async () => {
+  const isRefusal = async (fetcher, text = file()) => {
+    try {
+      await fcmAuth(fcmConfig(env(text)), 1000, fetcher)();
+    } catch (e) {
+      return e instanceof FcmKeyError;
+    }
+    assert.fail("a token came");
+  };
+  const unasked = () => assert.fail("nothing is asked");
+  for (const status of [400, 401, 403]) {
+    const { fetcher } = google([status, { error: "invalid_grant" }]);
+    assert.equal(await isRefusal(fetcher), true, String(status));
+  }
+  // The secret is not a key at all: nothing is asked, and asking again changes nothing.
+  assert.equal(await isRefusal(unasked, file({ private_key: "" })), true);
+  assert.equal(await isRefusal(unasked, file({ private_key: "abc" })), true);
+  for (const status of [408, 429, 500, 502, 503]) {
+    const { fetcher } = google([status, "<html>try later</html>"]);
+    assert.equal(await isRefusal(fetcher), false, String(status));
+  }
+  // An answer without a token is not a refusal either.
+  assert.equal(await isRefusal(google([200, "{}"]).fetcher), false);
+  assert.equal(
+    await isRefusal(async () => {
+      throw new TypeError("connection refused");
+    }),
+    false,
+  );
 });
 
 test("the request: the phone, the data the app reads, the priority and the life", () => {

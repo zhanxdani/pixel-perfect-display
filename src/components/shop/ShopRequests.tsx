@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatNumberIn, localePath, routeTo, useLang, useT } from "@/i18n";
 import { waLink } from "@/lib/contactLinks";
+import { isIphoneApp } from "@/lib/iosApp";
 import { absolute } from "@/lib/seo";
 import {
   shopDay,
@@ -116,17 +117,20 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
     t.my.pieces.replace("{n}", String(r.quantity)),
     r.size ? t.my.size.replace("{size}", r.size) : null,
   ].filter(Boolean);
-  const title = r.item.slug ? (
-    <Link
-      to={routeTo(lang, "/shop/$seller/$item")}
-      params={{ seller: r.seller.slug, item: r.item.slug }}
-      className="hover:text-primary"
-    >
-      {r.item.title}
-    </Link>
-  ) : (
-    r.item.title
-  );
+  // The iPhone app has no shop to open: the names are only read there.
+  const inShop = !isIphoneApp();
+  const title =
+    r.item.slug && inShop ? (
+      <Link
+        to={routeTo(lang, "/shop/$seller/$item")}
+        params={{ seller: r.seller.slug, item: r.item.slug }}
+        className="hover:text-primary"
+      >
+        {r.item.title}
+      </Link>
+    ) : (
+      r.item.title
+    );
   const message = t.whatsappMessage
     .replace("{title}", r.item.title)
     .replace(
@@ -223,7 +227,7 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
           {t.my.pickup}
         </p>
         <p className="mt-1.5 text-[15px] font-semibold text-foreground">
-          {r.seller.deleted ? (
+          {r.seller.deleted || !inShop ? (
             r.seller.name
           ) : (
             <Link

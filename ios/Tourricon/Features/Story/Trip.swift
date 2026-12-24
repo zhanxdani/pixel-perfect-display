@@ -117,6 +117,11 @@ final class TripsModel {
 
     nonisolated static func key(account: String) -> String { "trips.\(account)" }
 
+    /// The person is not signed in any more (PersonalData).
+    nonisolated static func forget(defaults: UserDefaults = .standard) {
+        defaults.removeKeys(startingWith: "trips.")
+    }
+
     func load(account: String, passport: Passport) async {
         let key = Self.key(account: account)
         if trips.isEmpty, let data = defaults.data(forKey: key), let kept = try? JSONDecoder().decode([Trip].self, from: data) {
@@ -128,6 +133,8 @@ final class TripsModel {
             let found = try await Self.sorted(
                 bookings.compactMap { Trip($0, passport: passport) } + (claims ?? []).compactMap { Trip($0) }
             )
+            // Signed out while the server was answering: nothing is kept.
+            guard PhoneOwner().person == account else { return }
             trips = found
             if let data = try? JSONEncoder().encode(found) { defaults.set(data, forKey: key) }
         } catch {

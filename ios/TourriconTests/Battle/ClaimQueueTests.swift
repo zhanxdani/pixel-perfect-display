@@ -20,6 +20,8 @@ import Testing
         var submitErrors: [Error] = []
         /// The paths the server already has in the person's claims.
         var claimed: Set<String> = []
+        /// Thrown by the next questions about them.
+        var claimedErrors: [Error] = []
 
         func currentUserID() async -> String? { userID }
 
@@ -36,7 +38,10 @@ import Testing
             claimed.formUnion(claim.p_photos.map(\.path))
         }
 
-        func claimedPhotoPaths() async throws -> Set<String> { claimed }
+        func claimedPhotoPaths() async throws -> Set<String> {
+            if !claimedErrors.isEmpty { throw claimedErrors.removeFirst() }
+            return claimed
+        }
 
         func remove(paths: [String]) async {
             removed += paths
@@ -119,7 +124,7 @@ import Testing
         let bench = OutboxTests.Bench()
         let outbox = bench.outbox()
         let backend = FakeBackend()
-        let message = "xp_claims_week_limit: Не больше 5 заявок за 7 дней"
+        let message = "xp_claim_date_invalid: Дата похода — не в будущем и не старше 2 лет"
         backend.submitErrors = [PostgrestError(code: "P0001", message: message)]
         ClaimQueue.register(in: outbox, backend: backend)
 
@@ -128,6 +133,7 @@ import Testing
         #expect(outbox.pendingCount(ClaimQueue.kind) == 0)
         #expect(outbox.rejected[ClaimQueue.kind] == 1)
         #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .refused(message))
+        #expect(ClaimRefusal(message) == .final)
         // The photo of a refused claim does not stay in the bucket.
         #expect(backend.removed == [ClaimQueue.photoPath(userID: "u1", operation: id, index: 0)])
 
@@ -136,6 +142,58 @@ import Testing
         await outbox.flush()
         #expect(backend.submitted.isEmpty)
         #expect(backend.uploadCalls == 1)
+    }
+
+    /// «Three claims wait already» passes: the photo from the summit stays in
+    /// the phone, and the same claim is sent when the person asks again.
+    @Test func aLimitIsForNowAndTheClaimIsSentAgain() async throws {
+        let bench = OutboxTests.Bench()
+        let outbox = bench.outbox()
+        let backend = FakeBackend()
+        let message = "xp_claims_week_limit: Не больше 5 заявок за 7 дней"
+        backend.submitErrors = [PostgrestError(code: "P0001", message: message)]
+        ClaimQueue.register(in: outbox, backend: backend)
+
+        let id = try enqueue(in: outbox)
+        await outbox.flush()
+        #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .refused(message))
+        #expect(ClaimRefusal(message) == .forNow)
+
+        outbox.tryAgain(id)
+        #expect(outbox.pendingCount(ClaimQueue.kind) == 1)
+        await outbox.flush()
+        #expect(backend.submitted.count == 1)
+        #expect(backend.uploaded == [ClaimQueue.photoPath(userID: "u1", operation: id, index: 0)])
+        #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .sent)
+    }
+
+    @Test func whatWaitsIsShownToItsPersonOnly() async throws {
+        let bench = OutboxTests.Bench()
+        let outbox = bench.outbox()
+        bench.online = false
+        ClaimQueue.register(in: outbox, backend: FakeBackend())
+        let mine = try enqueue(in: outbox)
+        let theirs = try enqueue(in: outbox, userID: "u2")
+
+        // The place and the day of a hike are the person's own.
+        #expect(ClaimQueue.waiting(of: "u1", in: outbox).map(\.id) == [mine])
+        #expect(ClaimQueue.waiting(of: "u2", in: outbox).map(\.id) == [theirs])
+        #expect(ClaimQueue.waiting(of: nil, in: outbox).isEmpty)
+        #expect(outbox.pendingCount(ClaimQueue.kind) == 2)
+    }
+
+    @Test func whatARefusalLeavesToDo() {
+        for code in ["xp_claims_off", "xp_claims_banned", "xp_claim_account_young", "xp_claim_account_unverified",
+                     "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule",
+                     // A claim that only waits for its check takes the place too, and may be refused.
+                     "xp_claim_place_repeat"] {
+            #expect(ClaimRefusal("\(code): …") == .forNow, "\(code)")
+        }
+        for code in ["invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
+                     "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid"] {
+            #expect(ClaimRefusal("\(code): ") == .final, "\(code)")
+        }
+        #expect(ClaimRefusal("app_other_account: ") == .otherAccount)
     }
 
     @Test func aLostNetworkDuringSendingIsTriedAgainWithoutASecondUpload() async throws {
@@ -159,7 +217,16 @@ import Testing
         #expect(outbox.pendingCount(ClaimQueue.kind) == 0)
     }
 
-    @Test func aClaimTheServerAlreadyTookIsNotSentTwice() async throws {
+    /// What submit_xp_claim answers to a repeat of a claim it took
+    /// (supabase/tests/cc_xp_claims_test.sql, «2) a repeat»): the place and the
+    /// limits are asked about before the photo.
+    @Test(arguments: [
+        "xp_claim_place_repeat: Это место уже засчитано в этом году",
+        "xp_claims_pending_limit: Уже 3 заявки на проверке",
+        "xp_claims_week_limit: Не больше 5 заявок за 7 дней",
+        "xp_photo_duplicate: Это фото уже было в заявке",
+    ])
+    func aClaimTheServerAlreadyTookIsNotSentTwice(answer: String) async throws {
         let bench = OutboxTests.Bench()
         let outbox = bench.outbox()
         let backend = FakeBackend()
@@ -167,17 +234,41 @@ import Testing
         let id = try enqueue(in: outbox)
 
         // The server took the claim on an earlier try, the answer was lost:
-        // the photo is there, and a repeat is refused as a duplicate.
+        // the photo is there, and a repeat is refused.
         let path = ClaimQueue.photoPath(userID: "u1", operation: id, index: 0)
         backend.uploaded = [path]
         backend.claimed = [path]
-        backend.submitErrors = [PostgrestError(code: "P0001", message: "xp_photo_duplicate: Это фото уже было в заявке")]
+        backend.submitErrors = [PostgrestError(code: "P0001", message: answer)]
 
         await outbox.flush()
         #expect(outbox.pendingCount(ClaimQueue.kind) == 0)
         #expect(outbox.rejected[ClaimQueue.kind] == nil)
         #expect(backend.removed.isEmpty)
         #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .sent)
+    }
+
+    /// Whether the claim is on the server is not known: it is asked again, and
+    /// a photo the server may have taken is not removed.
+    @Test func aRefusalThatCannotBeCheckedIsTriedAgain() async throws {
+        let bench = OutboxTests.Bench()
+        let outbox = bench.outbox()
+        let backend = FakeBackend()
+        ClaimQueue.register(in: outbox, backend: backend)
+        let id = try enqueue(in: outbox)
+        let path = ClaimQueue.photoPath(userID: "u1", operation: id, index: 0)
+        let repeated = PostgrestError(code: "P0001", message: "xp_claim_place_repeat: Это место уже засчитано в этом году")
+        backend.uploaded = [path]
+        backend.claimed = [path]
+        backend.submitErrors = [repeated, repeated]
+        backend.claimedErrors = [offline]
+
+        await outbox.flush()
+        #expect(outbox.pendingCount(ClaimQueue.kind) == 1)
+        #expect(backend.removed.isEmpty)
+        bench.clock += 5
+        await outbox.flush()
+        #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .sent)
+        #expect(backend.removed.isEmpty)
     }
 
     @Test func aDuplicateOfAnotherClaimIsRefused() async throws {
@@ -223,6 +314,19 @@ import Testing
         #expect(backend.uploadCalls == 0)
         #expect(backend.submitted.isEmpty)
         #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .refused("app_other_account: "))
+
+        // A third person: still not theirs.
+        backend.userID = "u3"
+        ClaimQueue.signedIn(as: "u3", in: outbox)
+        await outbox.flush()
+        #expect(backend.uploadCalls == 0)
+
+        // «Войдите в него, чтобы отправить её»: from there it goes by itself.
+        backend.userID = "u1"
+        ClaimQueue.signedIn(as: "u1", in: outbox)
+        await outbox.flush()
+        #expect(backend.submitted.count == 1)
+        #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .sent)
     }
 
     @Test func aBrokenServerIsTriedEightTimesThenTheClaimEnds() async throws {

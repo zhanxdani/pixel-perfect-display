@@ -4,6 +4,7 @@ import { useCarouselControls } from "@/hooks/use-carousel-controls";
 import { usePageIdle } from "@/hooks/use-page-idle";
 import { useReveal } from "@/hooks/use-reveal";
 import { localePath, useLang, useT } from "@/i18n";
+import { isIphoneApp } from "@/lib/iosApp";
 import { SHOP_PAGE_SIZE, useShopItems, useShopOpen, type ShopSearch } from "@/lib/shop";
 import { useSiteFlags } from "@/lib/siteFlags";
 
@@ -35,7 +36,8 @@ export function HomeGearSection() {
       0,
       HOME_GEAR_SHOWN,
     ) ?? [];
-  if (!open || items.length === 0) return null;
+  // The iPhone app sells nothing (docs/ios-native-plan.md).
+  if (!open || items.length === 0 || isIphoneApp()) return null;
   return (
     <section
       ref={revealRef}

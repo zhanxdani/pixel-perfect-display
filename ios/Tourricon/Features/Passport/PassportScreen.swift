@@ -204,7 +204,7 @@ struct PassportScreen: View {
     /// With no season get_battle still lists the regions in order, all at zero:
     /// those places mean nothing, and the map stays grey.
     private func seasonFill(_ code: String) -> Color {
-        guard model.season?.season != nil,
+        guard model.season?.hasPlaces == true,
               let score = model.season?.regions?.first(where: { $0.code == code }) else {
             return Color(.tertiarySystemFill)
         }
@@ -226,17 +226,17 @@ struct PassportScreen: View {
             ]))
         } else if mode == .mine {
             Text(verbatim: PassportText.string("map.mine"))
-        } else if model.season?.season != nil, let me = model.season?.me, me.joined, let region = me.region,
+        } else if model.season?.hasPlaces == true, let me = model.season?.me, me.joined, let region = me.region,
                   // The region's own place; me.region_place is the person's place inside it.
                   let place = model.season?.regions?.first(where: { $0.code == region })?.place {
             Text(verbatim: PassportText.string("map.season.mine", [
                 "region": BattleRegions.name(region), "place": String(place),
             ]))
-        } else if model.season?.season?.status == "finished" {
+        } else if model.season?.running == true {
+            Text(verbatim: PassportText.string("map.season"))
+        } else if model.season?.hasPlaces == true {
             // The season is over: the battle shows its final standings.
             Text(verbatim: PassportText.string("map.season.last"))
-        } else if model.season?.open == true, model.season?.season != nil {
-            Text(verbatim: PassportText.string("map.season"))
         } else if model.season != nil {
             Text(verbatim: PassportText.string("map.season.closed"))
         }

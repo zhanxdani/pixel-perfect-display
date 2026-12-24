@@ -68,10 +68,11 @@
 - Ключ продления лежит в Связке ключей и на страницу не попадает: страница хранит слово tourricon-ios-app.
 - Страница сообщает свою сессию (`sessionSync`). Приложение отвечает «та же», «принял», «возьми мою», «выйди» или «позже»; при двух разных аккаунтах остаётся аккаунт приложения.
 - «Выйти» в одном месте выходит в обоих. Перед выходом разделы получают до полутора секунд на прощание с сервером (SessionStore.`onSignOut`).
+- Когда вошедший человек сменился, личное всех разделов стирается сразу, по одному списку (`PersonalData`, `PhoneOwner`). Остаются неотправленные отметки и черновики туров: их видит только автор.
 - «Войти через Apple» — системная кнопка. Имя Apple отдаёт один раз: оно лежит на телефоне, пока его не примет `set_my_name_once`; код Apple уходит в apple-auth, чтобы отозвать токен при удалении аккаунта. Ждёт аккаунта Apple Developer, провайдера в Supabase и секретов.
 
 - **Адреса:** `/login`, `/register`, `/auth/google`
-- **Код:** `ios/Tourricon/Core/Backend/SessionStore.swift`, `ios/Tourricon/Core/Backend/SignInGate.swift`, `ios/Tourricon/Core/Backend/AppleSignIn.swift`, `ios/Tourricon/Core/Backend/GoogleSignIn.swift`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`, `src/lib/iosAppSession.ts`, `src/lib/oauth.ts`, `src/integrations/supabase/client.ts`, `ios/Config/Tourricon.entitlements`
+- **Код:** `ios/Tourricon/Core/Backend/SessionStore.swift`, `ios/Tourricon/Core/Backend/PhoneOwner.swift`, `ios/Tourricon/App/PersonalData.swift`, `ios/Tourricon/Core/Backend/SignInGate.swift`, `ios/Tourricon/Core/Backend/AppleSignIn.swift`, `ios/Tourricon/Core/Backend/GoogleSignIn.swift`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`, `src/lib/iosAppSession.ts`, `src/lib/oauth.ts`, `src/integrations/supabase/client.ts`, `ios/Config/Tourricon.entitlements`
 - **Таблицы:** `apple_tokens`
 - **Функции базы:** `set_my_name_once`
 - **Edge-функции:** `telegram-auth`, `whatsapp-auth`, `apple-auth`
@@ -86,14 +87,14 @@
 - Хранилища SwiftData лежат в Application Support/Offline: Tours, Hike, Chats, Organizer, wallet и отдельное для очереди Outbox. «Батл» держит там же простые файлы JSON (места и правила отметки), а паспорт, список поездок, черновики отзывов и черновик нового тура лежат в UserDefaults.
 - Очередь обслуживает три вида работы: xp.claim (отметка похода), chat.message (сообщение), organizer.tour.photo (фото тура). Больше ничего без сети не отправляется.
 - Пауза между попытками растёт от 5 секунд до 15 минут; ошибка OutboxError.rejected завершает работу без повтора.
-- Обработчик сообщений регистрируется при запуске приложения, отметок похода — при открытии «Батла», фото тура — при открытии кабинета организатора.
+- Все три вида работы очередь знает с запуска приложения (`OutboxKinds`): сохранённое до перезапуска уходит, даже если вкладку не открывали. Работа одного аккаунта от имени другого не отправляется, она ждёт автора.
 - Без сети открываются сохранённые туры (до 4 фото), «В походе», прочитанные переписки, билеты, списки участников 12 ближайших выездов, паспорт и список поездок.
 - Заявка на тур, список заявок, друзья, конкурсы и отзывы без сети не работают.
 
-- **Код:** `ios/Tourricon/Core/Offline/Outbox.swift`, `ios/Tourricon/Core/Offline/OfflineStore.swift`, `ios/Tourricon/Core/Offline/Reachability.swift`, `ios/Tourricon/Features/Tours/SavedTours.swift`, `ios/Tourricon/Features/Hike/HikeStore.swift`, `ios/Tourricon/Features/Chats/ChatOutbox.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Organizer/TourPhotoShelf.swift`
+- **Код:** `ios/Tourricon/App/OutboxKinds.swift`, `ios/Tourricon/Core/Offline/Outbox.swift`, `ios/Tourricon/Core/Offline/OfflineStore.swift`, `ios/Tourricon/Core/Offline/Reachability.swift`, `ios/Tourricon/Features/Tours/SavedTours.swift`, `ios/Tourricon/Features/Hike/HikeStore.swift`, `ios/Tourricon/Features/Chats/ChatOutbox.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Organizer/TourPhotoShelf.swift`
 - **Приложения:** iOS: родное.
 - **Подробно:** `docs/ios-native-plan.md`
-- **Тесты:** `ios/TourriconTests/OutboxTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Organizer/ParticipantsStoreTests.swift`
+- **Тесты:** `ios/TourriconTests/OutboxTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Organizer/ParticipantsStoreTests.swift`, `ios/TourriconTests/Organizer/TourPhotoShelfTests.swift`, `scripts/ios-app.test.mjs`
 
 ### Уведомления на iPhone
 
@@ -231,10 +232,11 @@
 - Лента обновляется раз в 45 секунд, пока экран открыт.
 - Отметка похода: снимок только камерой приложения, к нему координаты, высота и время; из галереи выбрать нельзя. Дальше обычная заявка на опыт с проверкой модератора.
 - Отметка всегда идёт через очередь xp.claim: фото в закрытую корзину xp-claim-photos, затем `submit_xp_claim`. Путь фото строится из номера операции, поэтому повтор не создаёт второе.
+- Отказ на время (лимит, заявки закрыты, сбой) не теряет отметку: в «Моих отметках» есть «Отправить ещё раз». Окончательный отказ можно только убрать.
 - Измеренные камерой точность и высота и пометка «Tourricon iOS» передаются внутри exif.camera: для точности и пометки отдельных полей в базе нет. Высота ещё подставляется в поле формы и уходит как `p_altitude`, его человек может поправить.
 - Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи (корзина contest-entries, до 15 МБ). На экране сказано, что Apple в конкурсе не участвует: этого требует App Store.
 - Скидок и eSIM за лиги нет. Смена области и выход из батла — страница сайта. Карты на экране «Батла» нет, туда ведёт ссылка на `/battle`; свою карту мест областей в сезоне показывает «Паспорт», режим «Сезон».
-- Пока батл закрыт флагом или сезона нет, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать (`Battle.running`).
+- Пока батл закрыт флагом, сезона нет или он уже закончился, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать (`Battle.running`).
 
 - **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
 - **Код:** `ios/Tourricon/Features/Battle/BattleRoot.swift`, `ios/Tourricon/Features/Battle/Data/BattleAPI.swift`, `ios/Tourricon/Features/Battle/Claim/CaptureScreen.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Battle/Claim/HikeLocation.swift`, `ios/Tourricon/Features/Battle/Contests/ContestAPI.swift`, `ios/Tourricon/Features/Battle/Contests/ContestScreen.swift`, `ios/Tourricon/Features/Battle/Xp/XpScreen.swift`
@@ -243,7 +245,7 @@
 - **Флаг:** xp_claims
 - **Приложения:** iOS: родной экран. Android: свои экраны.
 - **Подробно:** `docs/ios-battle.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`, `docs/ios-living-look.md`
-- **Тесты:** `ios/TourriconTests/Battle/ClaimFormTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Battle/LeagueUpTests.swift`, `supabase/tests/cc_xp_claims_test.sql`
+- **Тесты:** `ios/TourriconTests/Battle/ClaimFormTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Battle/LeagueUpTests.swift`, `ios/TourriconTests/Battle/SeasonTests.swift`, `supabase/tests/cc_xp_claims_test.sql`
 
 ### Профиль и настройки в iOS
 
@@ -403,6 +405,7 @@
 Решение владельца: eSIM, магазина и скидок в приложении нет. Своих экранов магазина «Снаряжение» и любого жилья в iOS нет; магазин и eSIM открываются только страницами сайта, а на страницах сайта внутри приложения ссылки на `/shop` и `/esim` спрятаны.
 
 - «Отели» не спрятаны: ссылка в меню сайта есть и внутри приложения, `/hotels` открывается в WebScreen.
+- Блоки, которые продают, внутри приложения не рисуются: eSIM на странице тура за границу и в заявке, «Снаряжение» на главной (`isIphoneApp()`). Кабинет продавца остаётся.
 - Ссылки `/shop` и `/esim` разбираются в .web и открываются в WebScreen поверх вкладки «Туры».
 - Из экранов приложения к магазину и отелям ведёт одна строка: «Мои заявки» → «Остальные заявки» (`MyBookings.swift`, текст «Компанией, отели и магазины — на сайте»). Ссылка `/account/bookings?tab=hotels` из письма и уведомления открывается страницей сайта.
 - Магазин и «Отели» убраны из типов туров по слагам type-gear и type-hotels в `ToursBackend.swift` и `TourEditorAPI.swift`.
@@ -467,9 +470,9 @@
 
 1. BattleRoot → «Отметить поход» → CaptureScreen: камера, HikeLocation добавляет координаты, высоту и время.
 2. ClaimFormScreen проверяет форму и кладёт работу xp.claim с файлом фото в Outbox.
-3. Когда есть сеть и вкладку «Батл» открывали, ClaimQueue.send загружает фото в xp-claim-photos по пути из номера операции.
+3. Когда есть сеть, ClaimQueue.send загружает фото в xp-claim-photos по пути из номера операции.
 4. Затем вызывается `submit_xp_claim`. Повтор после потерянного ответа узнаёт своё фото через `my_xp_claims`.
-5. Отказ по правилу базы остаётся в «Моих отметках» с причиной, фото удаляется из корзины.
+5. Отказ остаётся в «Моих отметках» с причиной, фото удаляется из корзины, но не из телефона. Если отказ на время, ту же отметку можно отправить ещё раз.
 6. Модератор решает на сайте; одобренная отметка даёт опыт и штамп в паспорте.
 
 ### Уведомление от события в базе до iPhone
@@ -525,14 +528,14 @@
 - Сессию продлевает только приложение. Если страница сайта внутри приложения начнёт продлевать её сама, Supabase закроет сессию обоим (`src/lib/iosAppSession.ts`, `ios/Tourricon/Core/Web/WebSessionBridge.swift`).
 - Нельзя менять строку «`TourriconApp/<версия>` NativeTabs/1» в user agent и имена сообщений моста только с одной стороны: их читают и сайт, и оба приложения (`src/lib/iosApp.ts`, `ios/Tourricon/Core/Backend/AppConfig.swift`).
 - Ссылка внутри страницы сайта не открывает родной экран: WebModel оставляет все адреса tourricon.com в том же окне. Со страницы `/u/<ник>` тур откроется страницей сайта (`ios/Tourricon/Core/Web/WebModel.swift`).
-- Сайт внутри приложения iPhone прячет только ссылки, адрес которых кончается на `/shop` или `/esim` (класс is-iphone-app в `src/components/app-shell/glass.css`). Ссылка на товар или с параметрами останется видна, а сами страницы открываются (`src/lib/iosApp.ts`, `src/lib/pwa.ts`).
+- Сайт внутри приложения iPhone прячет все ссылки в `/shop` и `/esim`, с параметрами тоже (класс is-iphone-app в `src/components/app-shell/glass.css`), но сами страницы открываются. Новый блок с товарами или eSIM надо ещё и не рисовать там: `isIphoneApp()` из `src/lib/iosApp.ts`, проверка — `goodsLinks` в `e2e/support/helpers.ts`.
 - RouteParser отбрасывает параметры у `/organizer/bookings` (кроме chat) и `/organizer/reviews`: ссылка на вкладку нового раздела откроет в приложении обычные заявки на туры (`ios/Tourricon/App/Routes.swift`).
 - Адрес `/account/bookings` в приложении — вкладка «В походе», а не список заявок. Чтобы открыть список, нужен маршрут .account(.bookings), а страницу сайта — .web(path:) (`ios/Tourricon/App/Routes.swift`).
 - Флаг «Части посетителей» читается в приложении двумя способами: в «Батле» он значит «всем», в кабинете организатора — «никому, кроме сотрудников», пока не 100 процентов (BattleFlags в `ios/Tourricon/Features/Battle/Data/BattleAPI.swift` и FlagRules в `ios/Tourricon/Features/Organizer/OrganizerRules.swift`).
-- Работа в очереди лежит без движения, пока раздел не зарегистрировал обработчик: после перезапуска отметка похода уйдёт только после открытия «Батла», фото тура — после открытия кабинета (`ios/Tourricon/Core/Offline/Outbox.swift`, `BattleRoot.swift`, `OrganizerRoot.swift`).
+- Новый вид работы в очереди добавляют в `ios/Tourricon/App/OutboxKinds.swift`, новое место хранения — в `ios/Tourricon/App/PersonalData.swift`: иначе работа не уйдёт после перезапуска, а личное останется на телефоне после выхода. Забытое находит `scripts/ios-app.test.mjs`.
 - Обработчик очереди обязан переносить повтор: приложение могут закрыть после ответа сервера. Для этого нужен номер операции, как у `send_booking_message_once` и у пути фото в ClaimQueue.`photoPath`.
 - После отправки заявки приложение не спрашивает разрешение на уведомления, хотя документы это обещают: `suggestPermission`(after: .booking) вызывает только HikeReminders. Человек, который только подал заявку, об ответе по push не узнает (`ios/Tourricon/Features/Tours/BookingSheet.swift`, `ios/Tourricon/Features/Hike/HikeReminders.swift`).
-- При выходе из аккаунта сразу стирают свои данные только «Чаты» с отзывами и «В походе» (если вкладку открывали). Билеты, виджеты и живая активность очищаются при следующем открытии приложения, списки участников с телефонами — только когда кабинет на этом телефоне откроет другой организатор, паспорт и поездки остаются в UserDefaults под ключом аккаунта (`WalletLaunch.swift`, `ParticipantsStore.swift`, `PassportModel.swift`).
+- Ответ сервера может прийти уже после выхода, когда список `PersonalData` пройден: всё, что кладут на телефон после `await` (напоминания, карточка тура, виджет, копии чатов), сначала сверяют с `PhoneOwner().person`. Новое такое место дописывают в `AFTER_AN_ANSWER` в `scripts/ios-app.test.mjs`.
 - Система хранит 64 отложенных уведомления на приложение. Сейчас они поделены: 40 у «Чатов», 10 у «В походе», 5 у отзывов. Новому разделу нужно уложиться в остаток (`PushRoutes.swift`, `HikeReminders.swift`, `ReviewReminders.swift`).
 - Час и координаты сбора в базе есть (`tour_meeting`), но задать их можно только вызовом `set_tour_meeting`: ни сайт, ни приложения этого не делают. Без них нет отсчёта в живой активности и виджете (`supabase/migrations/20261218150000_cc_wallet_tickets.sql`, `docs/ios-wallet.md`).
 - `TourTemplatesData.swift` и `KyrgyzstanMapData.swift` — копии файлов сайта. При правке `src/lib/tourTemplates.ts` и `src/lib/battleMap.ts` их надо обновлять; проверка карты (node `scripts/ios-battle-map.mjs` --check) в CI не включена.

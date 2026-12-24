@@ -1,5 +1,6 @@
 package com.tourricon.app.features.battle
 
+import android.content.Intent
 import android.content.res.Configuration
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.IntentCompat
 import com.tourricon.app.ScreenTest
 import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.Route
@@ -22,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** «Батл» and «Опыт и награды». */
@@ -41,10 +44,13 @@ class BattleScreensTest : ScreenTest() {
         answer("/rest/v1/rpc/get_site_flags", """{"xp_claims":true}""")
     }
 
-    private fun battle(me: String) = answer(
+    /** The answer of get_battle: between the seasons it gives the last one, before the first the one to come. */
+    private fun battle(
+        me: String, status: String = "active", starts: String = "2026-12-01", ends: String = "2027-02-28", next: String = "null",
+    ) = answer(
         "/rest/v1/rpc/get_battle",
         """{"open":true,"season":{"names":{"ru":"Зимний сезон","en":"Winter season","ky":"Кышкы сезон"},
-            "starts_at":"2026-12-01T00:00:00Z","ends_at":"2027-02-28T18:00:00Z"},"next":null,
+            "starts_at":"${starts}T00:00:00Z","ends_at":"${ends}T18:00:00Z","status":"$status"},"next":$next,
           "regions":[
             {"code":"issyk_kul","names":{"ru":"Иссык-Кульская область"},"points":18420,"place":1},
             {"code":"naryn","names":{"ru":"Нарынская область"},"points":15210,"place":2},
@@ -112,6 +118,41 @@ class BattleScreensTest : ScreenTest() {
         compose.onNodeWithText("Карта батла и настройки на сайте").assertDoesNotExist()
     }
 
+    @Test fun betweenTheSeasonsTheLastOneDoesNotGoOn() {
+        battle(
+            me = """{"joined":false,"has_nick":true}""", status = "finished", starts = "2026-09-01", ends = "2026-11-30",
+            next = """{"names":{"ru":"Весенний сезон"},"starts_at":"2027-03-01T00:00:00Z","ends_at":"2027-05-31T18:00:00Z"}""",
+        )
+        open(person)
+        await("Сейчас сезон не идёт")
+        await("Следующий сезон «Весенний сезон» начнётся 1 марта 2027.")
+        compose.onNodeWithText("последний день", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Гонка областей").assertDoesNotExist()
+        compose.onNodeWithText("Выйти на батл").assertDoesNotExist()
+    }
+
+    /** The points and the place are of the season that ended: beside «no season goes on» they would read as today's. */
+    @Test fun betweenTheSeasonsAParticipantHasNoPlace() {
+        battle(
+            me = """{"joined":true,"region":"naryn","points":340,"region_place":12,"has_nick":true}""",
+            status = "finished", starts = "2026-09-01", ends = "2026-11-30",
+        )
+        open(person)
+        await("Сейчас сезон не идёт")
+        await("Мои очки")
+        compose.onNodeWithText("За сезон", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("12-е место", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun beforeTheFirstSeasonNothingIsCounted() {
+        val first = """{"names":{"ru":"Зимний сезон"},"starts_at":"2027-01-10T00:00:00Z","ends_at":"2027-02-28T18:00:00Z"}"""
+        battle(me = "null", status = "upcoming", starts = "2027-01-10", next = first)
+        open()
+        await("Сейчас сезон не идёт")
+        compose.onNodeWithText("до конца", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Гонка областей").assertDoesNotExist()
+    }
+
     @Test fun joiningTheBattle() {
         battle(me = """{"joined":false,"has_nick":true}""")
         answer("/rest/v1/rpc/battle_join", "{}")
@@ -164,6 +205,42 @@ class BattleScreensTest : ScreenTest() {
         await("Поделиться")
         compose.mainClock.advanceTimeBy(3_000)
         shot("xp-achievement")
+    }
+
+    /** What was handed to the phone's sheet «Поделиться». */
+    private fun shared(): String {
+        compose.waitForIdle()
+        val chooser = checkNotNull(shadowOf(compose.activity).nextStartedActivity)
+        return checkNotNull(IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java))
+            .getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+    }
+
+    private fun openXp() {
+        navigator.show(AppTab.BATTLE)
+        navigator.push(Route.Xp)
+        app(person)
+        await("Всего опыта")
+    }
+
+    /** The friend who opens it is invited by this person (docs/xp.md, «Пригласи друга»). */
+    @Test fun aSharedMedalInvites() {
+        answer("/rest/v1/profiles", """[{"id":"u","username":"aigerim"}]""")
+        openXp()
+        until { sent["/rest/v1/profiles"] != null }
+        compose.onNodeWithText("Поделиться").performScrollTo().performClick()
+        assertTrue(shared().endsWith("\nhttps://tourricon.com/u/aigerim?ref=1"))
+        compose.onNodeWithText("Первый шаг").performScrollTo().performClick()
+        await("Поделиться")
+        compose.onAllNodesWithText("Поделиться").onLast().performClick()
+        assertTrue(shared().endsWith("\nhttps://tourricon.com/u/aigerim?ref=1"))
+    }
+
+    /** The page of the battle is not there while the battle is closed: the home page always is. */
+    @Test fun withoutANickAFriendComesToTheHomePage() {
+        answer("/rest/v1/profiles", """[{"id":"u","username":null}]""")
+        openXp()
+        compose.onNodeWithText("Поделиться").performScrollTo().performClick()
+        assertTrue(shared().endsWith("\nhttps://tourricon.com/"))
     }
 
     @Test fun withoutANetworkTheBattleIsWhatItWas() {

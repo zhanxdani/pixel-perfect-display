@@ -1,5 +1,13 @@
 import { devices, expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
+import {
+  IPHONE_APP,
+  PASSWORD,
+  SUPABASE_URL,
+  goodsLinks,
+  open,
+  signIn,
+  sql,
+} from "./support/helpers";
 
 // Trips abroad, «Вокруг света» (docs/world-tours.md): the operator's
 // «Куда едем» (countries, cities with nights, own city, activities, the
@@ -217,6 +225,20 @@ test.describe("phone", () => {
     await open(page, `/en/tours/${TRIP.slug}`);
     await expect(page.getByTestId("world-details")).toContainText("3 nights");
     await expect(page.getByTestId("world-details")).toContainText("Istanbul");
+  });
+
+  test("the tour page in the iPhone app offers no eSIM: nothing is sold there", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext(IPHONE_APP);
+    const app = await context.newPage();
+    await open(app, `/tours/${TRIP.slug}`);
+    await expect(app.getByTestId("world-details")).toContainText("Стамбул");
+    // The prices of the eSIMs are read by the page itself.
+    await app.waitForLoadState("networkidle");
+    await expect(app.getByTestId("esim-suggestion")).toHaveCount(0);
+    await expect(goodsLinks(app).filter({ visible: true })).toHaveCount(0);
+    await context.close();
   });
 
   test("home: a collection opens the catalog with its countries", async ({ page }) => {

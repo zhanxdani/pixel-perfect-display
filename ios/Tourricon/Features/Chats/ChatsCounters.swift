@@ -50,7 +50,7 @@ final class ChatsCounters {
 
     @discardableResult
     func refresh() async -> Bool {
-        guard SessionStore.shared.isSignedIn else {
+        guard SessionStore.shared.isSignedIn, let person = PhoneOwner().person else {
             messages = 0
             bell = 0
             requests = 0
@@ -65,6 +65,8 @@ final class ChatsCounters {
         async let team = try? await rpc(MyTeamUnread())
         async let social = try? await rpc(SocialBadgeCounts())
         let (b, f, t, s) = await (booking, friends, team, social)
+        // Signed out while the server was answering: the number is not of who is here now.
+        guard PhoneOwner().person == person else { return true }
         let answered = b != nil || f != nil || t != nil || s != nil
         guard answered else { return false }
         messages = ChatsCounters.sum(booking: b, friends: f, team: t)

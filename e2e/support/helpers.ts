@@ -1,9 +1,33 @@
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { devices, expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 export const APP_URL = process.env["E2E_APP_URL"] ?? "http://127.0.0.1:5188";
+
+const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 15"];
+
+/** The start of the user agent of the iPhone's web view: the app adds its name. */
+export const IPHONE_WEB_VIEW =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 " +
+  "(KHTML, like Gecko) Mobile/15E148";
+
+/**
+ * A page of the site inside the iPhone app (docs/ios-app.md): what WKWebView
+ * sends with the app's name added (ios/Tourricon/Core/Backend/AppConfig.swift).
+ */
+export const IPHONE_APP = {
+  ...IPHONE,
+  userAgent: `${IPHONE_WEB_VIEW} TourriconApp/1.1.0 NativeTabs/1`,
+};
+
+/**
+ * Links to what the iPhone app does not have, eSIM and the shop
+ * (docs/ios-native-plan.md), wherever they lead inside it. The seller's own
+ * cabinet sells nothing to the person.
+ */
+export const goodsLinks = (page: Page) =>
+  page.locator('a[href*="/esim"], a[href*="/shop"]:not([href*="/shop-cabinet"])');
 export const SUPABASE_URL = process.env["E2E_SUPABASE_URL"] ?? "http://127.0.0.1:24321";
 export const PASSWORD = "password123";
 

@@ -215,7 +215,6 @@ struct ClaimFormScreen: View {
         )
         let payload = ClaimPayload(form: form, userID: userID, photos: [meta], stamp: shot.stamp, rules: support.rules)
         do {
-            ClaimQueue.register(in: outbox)
             let id = try outbox.enqueue(ClaimQueue.kind, payload: payload, files: [OutboxFile(name: fileName, data: shot.jpeg)])
             onSaved(id, payload)
         } catch {

@@ -19,11 +19,12 @@ struct BattleRoot: View {
     @State private var newLeague: (code: String, name: String)?
 
     var body: some View {
+        let claims = ClaimQueue.waiting(of: session.user?.id.uuidString.lowercased(), in: outbox)
         BattleHomeView(
             model: model,
             signedIn: session.isSignedIn,
-            waitingClaims: outbox.pendingCount(ClaimQueue.kind),
-            refusedClaims: outbox.rejected[ClaimQueue.kind] ?? 0,
+            waitingClaims: claims.filter { $0.failedAt == nil }.count,
+            refusedClaims: claims.filter { $0.failedAt != nil }.count,
             onCheckin: { gate.require("auth.reason.hike") { checkin = true } },
             onJoin: { gate.require(nil) { joining = true } },
             onSite: { navigator.open(.web(path: $0)) },
@@ -48,8 +49,6 @@ struct BattleRoot: View {
             }
         }
         .task(id: session.user?.id) {
-            // Claims saved before a relaunch are sent from here on.
-            ClaimQueue.register(in: outbox)
             await model.load(signedIn: session.isSignedIn)
             await ClaimSupport.shared.refresh()
         }
@@ -134,7 +133,7 @@ struct BattleHomeView: View {
     // MARK: - The season
 
     @ViewBuilder private func seasonLine(_ battle: Battle) -> some View {
-        if let season = battle.season {
+        if battle.running, let season = battle.season {
             let days = BattleDates.daysLeft(until: season.ends_at)
             Text([season.names.text(), days.map { BT.f($0 == 0 ? "home.lastDay" : "home.daysLeft", String($0)) }]
                 .compactMap { $0 }.joined(separator: " · "))
@@ -180,8 +179,8 @@ struct BattleHomeView: View {
                         HStack {
                             Text(BT.s("home.my")).font(.subheadline).foregroundStyle(BattleTheme.secondaryText)
                             Spacer()
-                            if let place = battle.me?.region_place, battle.me?.joined == true {
-                                BattlePill(text: BT.f("home.place", String(place), BattleRegions.short(battle.me?.region ?? "")), color: BattleTheme.gold)
+                            if let place = battle.standing?.region_place {
+                                BattlePill(text: BT.f("home.place", String(place), BattleRegions.short(battle.standing?.region ?? "")), color: BattleTheme.gold)
                             }
                         }
                         if let xp = model.xp {
@@ -191,7 +190,7 @@ struct BattleHomeView: View {
                                         .font(.largeTitle.weight(.bold).monospacedDigit())
                                         .contentTransition(.numericText(value: Double(xp.total)))
                                         .animation(Motion.spring, value: xp.total)
-                                    if battle.me?.joined == true, let points = battle.me?.points {
+                                    if let points = battle.standing?.points {
                                         Text(BT.f("home.seasonPoints", BT.number(points))).font(.callout)
                                     }
                                 }

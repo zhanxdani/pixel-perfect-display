@@ -212,6 +212,18 @@ select pg_temp.check(pg_temp.error_of($$ select pg_temp.submit(1, 'пик  фо�
     = 'xp_claim_place_repeat',
   '2) …also with other case, spaces and punctuation');
 
+-- The phone repeats a claim whose answer was lost: the same call with the same
+-- photo. The place is asked about before the photo, so the apps look for their
+-- photo in my_xp_claims at any refusal (ClaimQueue.swift, ClaimQueue.kt).
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(pg_temp.error_of($$ select public.submit_xp_claim('peak', null, 'Пик Фото', 'naryn',
+    pg_temp.today() - 20, null, null, '', jsonb_build_array(jsonb_build_object(
+      'path', pg_temp.u(1)::text || '/same-photo.jpg',
+      'sha256', encode(sha256(convert_to('same-photo', 'UTF8')), 'hex')))) $$) = 'xp_claim_place_repeat'
+  and exists (select 1 from public.my_xp_claims() c
+    where c.photos @> jsonb_build_array(jsonb_build_object('path', pg_temp.u(1)::text || '/same-photo.jpg'))),
+  '2) a repeat of a claim already taken is refused for its place, and its photo is in my_xp_claims');
+
 -- The winter kind follows the months of the rule claim_winter.
 select pg_temp.owner();
 update public.xp_rules set params = params || '{"months": [11]}' where code = 'claim_winter';

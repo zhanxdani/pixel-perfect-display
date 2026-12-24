@@ -172,10 +172,14 @@ private fun Waiting(claim: PendingClaim, online: Boolean) = ArenaCard {
         if (claim.refusal == null && estimate > 0) {
             Estimate(stringResource(R.string.battle_saved_estimate_short, format.number(estimate)))
         }
-        val isRefused = claim.refusal != null
+        if (claim.afterRefusal == Refusal.FOR_NOW) {
+            AppButton(stringResource(R.string.battle_claims_sendAgain), { scope.launch { section.claims.sendAgain(claim) } })
+        }
+        // One that may still be taken is not thrown away by one tap.
+        val isOver = claim.afterRefusal == Refusal.FINAL
         AppButton(
-            stringResource(if (isRefused) R.string.battle_claims_dismiss else R.string.battle_claims_delete),
-            { if (isRefused) scope.launch { section.claims.remove(claim) } else asking = true },
+            stringResource(if (isOver) R.string.battle_claims_dismiss else R.string.battle_claims_delete),
+            { if (isOver) scope.launch { section.claims.remove(claim) } else asking = true },
             kind = ButtonKind.SECONDARY,
         )
     }

@@ -225,6 +225,32 @@ import Testing
         #expect(outbox.operations("note").isEmpty)
     }
 
+    /// Refused for now (a limit): the person asks again later, and the files are still there.
+    @Test func aRefusedOperationIsSentAgainWhenAsked() async throws {
+        let bench = Bench()
+        let outbox = bench.outbox()
+        var tries = 0
+        outbox.register("note") { operation in
+            tries += 1
+            #expect(operation.attempt == 1)
+            #expect(try Data(contentsOf: #require(operation.files.first)) == Data([1, 2, 3]))
+            if tries == 1 { throw OutboxError.rejected("limit") }
+        }
+        let id = try outbox.enqueue("note", payload: Note(text: "x"), files: [OutboxFile(name: "a.bin", data: Data([1, 2, 3]))])
+        await outbox.flush()
+        #expect(outbox.rejected["note"] == 1)
+
+        outbox.tryAgain(id)
+        #expect(outbox.rejected["note"] == nil)
+        #expect(outbox.pendingCount("note") == 1)
+        #expect(outbox.operations("note").first?.lastError == nil)
+        await outbox.flush()
+        #expect(tries == 2)
+        #expect(outbox.operations("note").isEmpty)
+        // Nothing to try: no harm.
+        outbox.tryAgain(id)
+    }
+
     @Test func workWithoutAHandlerWaits() async throws {
         let bench = Bench()
         let outbox = bench.outbox()

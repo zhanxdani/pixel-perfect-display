@@ -30,8 +30,10 @@ import com.tourricon.app.app.RootView
 import com.tourricon.app.app.Route
 import com.tourricon.app.core.Photos
 import com.tourricon.app.core.backend.Session
+import com.tourricon.app.core.backend.SessionUser
 import java.io.File
 import java.time.Instant
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import okio.Buffer
@@ -180,7 +182,7 @@ class CheckinTest : ScreenTest() {
     @Test fun theServerRefuses() {
         allow("CAMERA", "ACCESS_FINE_LOCATION")
         answer("/rest/v1/rpc/submit_xp_claim", """{"code":"P0001","message":"xp_claims_week_limit: too many"}""", 400)
-        open()
+        val graph = open()
         await("Снимите вид с точки")
         shoot()
         compose.onAllNodesWithText("Место").onLast().performScrollTo().performTextInput("ала")
@@ -193,6 +195,92 @@ class CheckinTest : ScreenTest() {
         shot("checkin-refused")
         // The photo of a refused hike does not stay on the server.
         assertTrue("-1.jpg" in checkNotNull(sent["/storage/v1/object/xp-claim-photos"]))
+        // It stays in the phone, and the person is told so.
+        await("остались в телефоне")
+        compose.onNodeWithText("Готово").performScrollTo().performClick()
+
+        // The limit has passed: the same hike goes with the same photo.
+        answer("/rest/v1/rpc/submit_xp_claim", "\"c1\"")
+        sent.clear()
+        compose.runOnUiThread { navigator.push(Route.MyClaims) }
+        await("В телефоне")
+        // It is not thrown away by one tap.
+        compose.onNodeWithText("Удалить отметку").performClick()
+        compose.onNodeWithText("Отмена").performClick()
+        shot("claims-refused")
+        compose.onNodeWithText("Отправить ещё раз").performClick()
+        until { graph.battle.claims.pending.value.isEmpty() }
+        assertTrue(sent.keys.any { it.endsWith("-1.jpg") })
+        assertTrue(sent.containsKey("/rest/v1/rpc/submit_xp_claim"))
+    }
+
+    private val draft = ClaimDraft(
+        author = "u",
+        form = ClaimForm(HikeKind.LAKE, place = "Ала-Арча", placeId = "l2", date = "2026-12-20", truth = true),
+        stamp = HikeStamp(Instant.parse("2026-12-20T09:20:00Z")),
+        sha256 = "0",
+        exif = PhotoExif("2026-12-20T15:20:00", camera = "Tourricon Android"),
+    )
+
+    /** The server took the hike and its answer was lost: the repeat is refused for the place the hike has itself taken. */
+    @Test fun whatTheServerAlreadyTookIsNotRefused() {
+        answer("/rest/v1/rpc/submit_xp_claim", "gateway", 502)
+        val graph = open()
+        val claims = graph.battle.claims
+        val id = runBlocking { claims.add(draft, picture) }
+        fun tried(times: Int) = until { runBlocking { graph.outbox.operations(ClaimQueue.KIND) }.single().attempts == times }
+        tried(1)
+
+        // Whether it is there cannot be asked now: nothing is decided, and the photo stays.
+        answer("/rest/v1/rpc/submit_xp_claim", """{"code":"P0001","message":"xp_claim_place_repeat: already"}""", 400)
+        answer("/rest/v1/rpc/my_xp_claims", "gateway", 502)
+        runBlocking { claims.sendNow() }
+        tried(2)
+        assertNull(claims.pending.value.single().refusal)
+        assertFalse(sent.containsKey("/storage/v1/object/xp-claim-photos"))
+
+        answer(
+            "/rest/v1/rpc/my_xp_claims",
+            """[{"id":"c1","kind":"lake","hike_date":"2026-12-20","status":"pending","photos":[{"path":"u/$id-1.jpg"}]}]""",
+        )
+        runBlocking { claims.sendNow() }
+        until { claims.pending.value.isEmpty() }
+        assertFalse(sent.containsKey("/storage/v1/object/xp-claim-photos"))
+    }
+
+    @Test fun aHikeOfAnotherAccountGoesWhenItsPersonIsBack() {
+        val graph = open(person.copy(user = SessionUser("other", "o@b.kg")))
+        fun inPhone() = runBlocking { graph.outbox.operations(ClaimQueue.KIND) }
+        runBlocking { graph.battle.claims.add(draft, picture) }
+        until { inPhone().single().failedAt != null }
+        compose.waitForIdle()
+        assertFalse(sent.containsKey("/rest/v1/rpc/submit_xp_claim"))
+        // Where and when somebody hiked is not shown to another person.
+        assertEquals(emptyList<PendingClaim>(), graph.battle.claims.pending.value)
+
+        answer(
+            "/auth/v1/token",
+            """{"access_token":"a.b.c","refresh_token":"r","expires_at":${person.expiresAt},"user":{"id":"u","email":"a@b.kg"}}""",
+        )
+        graph.scope.launch {
+            graph.sessions.signOut()
+            graph.sessions.signIn("a@b.kg", "secret")
+        }
+        until { sent.containsKey("/rest/v1/rpc/submit_xp_claim") && inPhone().isEmpty() }
+    }
+
+    @Test fun whatARefusalLeavesToDo() {
+        for (code in listOf(
+            "xp_claims_off", "xp_claims_banned", "xp_claim_account_young", "xp_claim_account_unverified",
+            "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule",
+            // A claim that only waits for its check takes the place too, and may be refused.
+            "xp_claim_place_repeat",
+        )) assertEquals(code, Refusal.FOR_NOW, Refusal.of("$code: …"))
+        for (code in listOf(
+            "invalid_data", "xp_claim_date_invalid", "xp_claim_not_winter",
+            "xp_photos_count", "xp_photo_duplicate", "xp_photo_invalid", "app_unreadable",
+        )) assertEquals(code, Refusal.FINAL, Refusal.of("$code:"))
+        assertEquals(Refusal.OTHER_ACCOUNT, Refusal.of("app_other_account:"))
     }
 
     @Test fun withoutTheCameraThereIsNoHike() {

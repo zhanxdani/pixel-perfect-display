@@ -2,6 +2,7 @@ package com.tourricon.app.features.battle
 
 import com.tourricon.app.core.backend.Backend
 import com.tourricon.app.core.backend.quietly
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.put
 
@@ -15,6 +16,13 @@ class BattleApi(private val backend: Backend) {
     suspend fun feed(): BattleFeed = backend.rpc<BattleFeed?>("get_battle_feed") ?: BattleFeed()
 
     suspend fun myXp(): MyXp? = backend.rpc("get_my_xp")
+
+    /** The person's nick, for the link that invites a friend; null: not chosen yet. */
+    suspend fun nick(user: String): String? =
+        backend.select<List<Nick>>("profiles", "select" to "username", "id" to "eq.$user").firstOrNull()?.username?.ifBlank { null }
+
+    @Serializable
+    private data class Nick(val username: String? = null)
 
     /** The database has no defaults here: an empty value is sent as null. */
     suspend fun join(region: String, city: String?, showCity: Boolean, showInRanking: Boolean) = backend.rpc<Unit>("battle_join") {

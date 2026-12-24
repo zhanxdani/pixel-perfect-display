@@ -3,7 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
 import {
   APP_URL,
+  IPHONE_APP,
   PASSWORD,
+  goodsLinks,
   open,
   rpcFromPage,
   signIn,
@@ -610,6 +612,26 @@ test("the traveller takes back a new request", async ({ page }) => {
   await page.getByRole("alertdialog").getByRole("button", { name: "Отменить" }).click();
   await expect(page.getByText("Заявка отменена", { exact: true })).toBeVisible();
   await expect(lamp.getByTestId("shop-request-status")).toHaveText("Отменена");
+});
+
+test("the iPhone app sells nothing: no goods on the home page, one's own requests lead to no shop", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(IPHONE_APP);
+  const app = await context.newPage();
+  await open(app, "/");
+  // The goods are read once the page is idle.
+  await app.waitForLoadState("networkidle");
+  await expect(app.getByTestId("home-gear")).toHaveCount(0);
+  await expect(goodsLinks(app).filter({ visible: true })).toHaveCount(0);
+
+  await signIn(app, TOURIST.email);
+  await open(app, "/account/bookings?tab=gear");
+  const lamp = app.getByTestId("shop-request").filter({ hasText: "Фонарь налобный" });
+  // The names stay to be read.
+  await expect(lamp.getByText("Фонарь налобный").first()).toBeVisible();
+  await expect(goodsLinks(app).filter({ visible: true })).toHaveCount(0);
+  await context.close();
 });
 
 test("English and Kyrgyz: the texts, the titles in the page's language, robots by translation", async ({

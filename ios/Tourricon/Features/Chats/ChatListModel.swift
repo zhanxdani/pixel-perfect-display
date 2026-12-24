@@ -63,7 +63,8 @@ final class ChatListModel {
         let team = await soft(MyTeamUnread())
         let friends = await soft(MyFriendChats())
         let bookings = await soft(MyBookingChats(p_lang: AppConfig.language))
-        guard account == owner else { return true }
+        // Signed out while the server was answering: no copy of theirs is kept.
+        guard account == owner, PhoneOwner().person == account else { return true }
         if offline {
             // Without a network the phone's copy stays as it is.
             isOffline = true

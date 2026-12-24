@@ -91,8 +91,10 @@ class PhonePush(
         sessions.onSignOut(::forget)
         chats.scope.launch {
             sessions.session.map { it?.user?.id }.distinctUntilChanged().collect { user ->
+                // Not only while the app is open: it may have been closed right after the sign-out.
                 if (user != prefs.getString(OWNER, null)) {
                     notifier.cancelAll(NewsKind.entries.mapTo(mutableSetOf(), ::channel))
+                    hike.day.forget()
                     prefs.edit {
                         remove(MARKS)
                         putString(OWNER, user)

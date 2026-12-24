@@ -119,8 +119,17 @@ struct Battle: Decodable, Equatable, Sendable {
 
     static let closed = Battle(open: false)
 
-    /// There is a season to join and to follow.
-    var running: Bool { open && season != nil }
+    /// There is a season to join and to follow. `season` is also the last one,
+    /// or the first one to come, when none goes on.
+    var running: Bool { open && season?.status == "active" }
+
+    /// The person in the season that goes on. Between the seasons `me` keeps the
+    /// points and the place of the last one, and they are nobody's today.
+    var standing: BattleMe? { running && me?.joined == true ? me : nil }
+
+    /// The places of the regions mean something: before the first season they
+    /// come in their order, all at zero.
+    var hasPlaces: Bool { open && season != nil && season?.status != "upcoming" }
 }
 
 struct GetBattle: RpcFunction {

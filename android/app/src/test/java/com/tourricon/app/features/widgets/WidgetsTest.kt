@@ -43,9 +43,11 @@ import org.robolectric.annotation.Config
 class WidgetsTest : ScreenTest() {
     private val morning = bishkek("2026-12-22", "09:00")
 
-    private fun season(me: BattleMe? = BattleMe(joined = true, region = "naryn"), ends: Instant = bishkek("2027-03-01", "00:00")) = Battle(
+    private fun season(
+        me: BattleMe? = BattleMe(joined = true, region = "naryn"), ends: Instant = bishkek("2027-03-01", "00:00"), status: String = "active",
+    ) = Battle(
         open = true,
-        season = BattleSeason(Names("Зимний сезон", "Winter season", "Кышкы сезон"), bishkek("2026-12-01", "00:00"), ends),
+        season = BattleSeason(Names("Зимний сезон", "Winter season", "Кышкы сезон"), bishkek("2026-12-01", "00:00"), ends, status),
         regions = listOf(
             RegionScore("issyk_kul", points = 18420, place = 1), RegionScore("naryn", points = 15210, place = 2),
             RegionScore("chui", points = 14980, place = 3), RegionScore("bishkek", points = 9100, place = 4),
@@ -89,6 +91,8 @@ class WidgetsTest : ScreenTest() {
         // A season that is over is not shown, even if the app was not opened since.
         assertNull(WidgetRules.season(ending, bishkek("2026-12-22", "18:00")))
         assertNull(WidgetRules.season(season().copy(open = false), morning))
+        // One that has not begun yet.
+        assertNull(WidgetRules.season(season(status = "upcoming"), morning))
     }
 
     // The look
