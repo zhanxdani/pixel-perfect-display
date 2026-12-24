@@ -41,12 +41,22 @@ html.is-standalone {
 }
 /* The iPhone app has no eSIM and no shop (docs/ios-native-plan.md): its pages of
    the site lead to neither, whatever stands after the address (/esim?to=TR,
-   /shop/sell). A seller's own cabinet stays. The blocks that sell are not drawn
-   at all (isIphoneApp). Nor do they lead to the page of the Android app: Apple
-   does not take apps that name another platform. The class is set by
-   src/lib/pwa.ts. */
+   /shop/sell); a person or a tour whose name begins so is not one of them, nor is
+   a seller's own cabinet. The blocks that sell are not drawn at all
+   (isIphoneApp). Nor do they lead to the page of the Android app: Apple does not
+   take apps that name another platform. The class is set by src/lib/pwa.ts. */
 html.is-iphone-app
-  a[href^="/"]:is([href*="/esim"], [href*="/shop"]:not([href*="/shop-cabinet"]), [href$="/app"]) {
+  a[href^="/"]:is(
+    [href$="/esim"],
+    [href*="/esim?"],
+    [href*="/esim#"],
+    [href*="/esim/"],
+    [href$="/shop"],
+    [href*="/shop?"],
+    [href*="/shop#"],
+    [href*="/shop/"],
+    [href$="/app"]
+  ) {
   display: none;
 }
 /* The Telegram Mini App (docs/telegram-mini-app.md; the class is set by

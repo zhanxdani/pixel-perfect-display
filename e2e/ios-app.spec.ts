@@ -281,6 +281,21 @@ test.describe("the site inside the iOS app", () => {
     await openMenu(page);
     await expect(page.locator("html")).toHaveClass(/is-iphone-app/);
     await expect(goodsLinks(page).filter({ visible: true })).toHaveCount(0);
+
+    // Whatever stands around the address; a person or a tour with such a name is not the shop.
+    const sells = ["/esim?to=TR", "/en/esim", "/shop#rent", "/ky/shop/sell", "/account/esim"];
+    const others = ["/u/shopaholic", "/tours/shopping-in-osh", "/u/esim_kg", "/shop-cabinet"];
+    await page.evaluate(
+      (links) => {
+        const list = document.createElement("p");
+        for (const href of links)
+          list.append(Object.assign(document.createElement("a"), { href, innerText: href }), " ");
+        document.body.prepend(list);
+      },
+      [...sells, ...others],
+    );
+    const shown = page.locator("body > p:first-child > a").filter({ visible: true });
+    await expect(shown).toHaveText(others);
   });
 
   test("«Войти через Google» asks the app for the system sign-in window; closing it says so; Google's answer signs in", async ({
