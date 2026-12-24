@@ -43,6 +43,7 @@ import {
 import { liveFeed, useBattleFeed, useBattleNews } from "@/lib/battleFeed";
 import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
+import { xpInviteUrl } from "@/lib/xp";
 import { drawBattleImage, xpImageFile } from "@/lib/xpImage";
 
 /** Where the page goes: a season, a region (undefined drops it). */
@@ -213,7 +214,8 @@ function BattleView({
           place: joined!.region_place!,
           seasonName: seasonName(s!, lang),
           nick: nick!,
-          inviteUrl: pageUrl,
+          // The QR invites (docs/xp.md, «Приглашения»); the link beside the picture is this page.
+          inviteUrl: xpInviteUrl(nick),
         };
         const [story, post] = await Promise.all([
           drawBattleImage({ ...opts, format: "story" }),

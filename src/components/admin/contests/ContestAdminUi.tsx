@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage } from "@/lib/contests";
 import { cn } from "@/lib/utils";
 import type { ContestEntryStatus, ContestStatus } from "@/types/contests";
@@ -20,7 +20,7 @@ import type { ContestEntryStatus, ContestStatus } from "@/types/contests";
 /* Building blocks of the contest screens in the admin panel: the dense admin
    style (AdminUi, HeroEditor) — 14px fields, cards, small badges. */
 
-const t = ru.admin.contests;
+const t = staffTexts.admin.contests;
 
 export const inputClass =
   "h-11 lg:h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[14px] text-foreground transition-colors duration-150 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/20 aria-[invalid=true]:border-destructive disabled:opacity-60";

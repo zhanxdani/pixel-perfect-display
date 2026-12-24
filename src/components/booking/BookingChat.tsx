@@ -1,7 +1,7 @@
 import { Loader2, MessageCircle } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
-import { ReplyTemplatesTools } from "@/components/booking/ReplyTemplates";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
   Sheet,
@@ -33,6 +33,11 @@ import { LeagueAvatarFrame } from "@/components/xp/LeagueAvatarFrame";
  * having blocked the other: read only. The organizer's side may pass `reply`:
  * the booking's data for «Шаблоны» above the input (flag reply_templates).
  */
+
+/** «Шаблоны» of the organizer's chat: loaded with their texts, a traveller never needs them. */
+const ReplyTemplatesTools = lazy(() =>
+  import("@/components/booking/ReplyTemplates").then((m) => ({ default: m.ReplyTemplatesTools })),
+);
 
 export type ChatBooking = {
   id: string;
@@ -152,7 +157,11 @@ function Conversation({
       }}
       composerTools={
         templates
-          ? (insert) => <ReplyTemplatesTools context={templates} insert={insert} />
+          ? (insert) => (
+              <Suspense fallback={null}>
+                <ReplyTemplatesTools context={templates} insert={insert} />
+              </Suspense>
+            )
           : undefined
       }
     />

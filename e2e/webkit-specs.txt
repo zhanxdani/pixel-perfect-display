@@ -73,3 +73,5 @@ apple.spec.ts
 checkin.spec.ts
 # The page of the Android app (docs/android-app.md, «Страница /app»): an iPhone opens the link too.
 android-app.spec.ts
+# The first load (docs/i18n.md, «Что загружается»): Safari never asks again for a file that failed.
+first-load.spec.ts

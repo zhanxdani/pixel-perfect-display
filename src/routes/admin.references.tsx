@@ -18,11 +18,11 @@ import {
   SearchField,
   SelectField,
   TableMessage,
-  Tabs,
   Tag,
   Thumb,
   table,
 } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import {
   CategoryCoverDialog,
   type CategoryWithCover,
@@ -36,7 +36,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   adminErrorMessage,
   parseLocationPoint,
@@ -76,7 +76,7 @@ export const Route = createFileRoute("/admin/references")({
   component: ReferencesPage,
 });
 
-const t = ru.admin.references;
+const t = staffTexts.admin.references;
 
 const knownIcons = new Set<string>(iconNames);
 
@@ -121,7 +121,7 @@ function ReferencesPage() {
           {t.add}
         </button>
       </AdminPageHeader>
-      <Tabs
+      <SegmentedTabs
         value={tab}
         onChange={(v) =>
           void navigate({ search: v === "categories" ? {} : { tab: v }, replace: true })
@@ -244,7 +244,7 @@ function CategoriesTable({
             <th className={cn(table.th, "hidden md:table-cell")}>{t.nameEn}</th>
             <th className={table.th}>{t.photo}</th>
             <th className={table.th}>{t.icon}</th>
-            <th className={table.th}>{ru.admin.users.columns.status}</th>
+            <th className={table.th}>{staffTexts.admin.users.columns.status}</th>
             <th className={table.th}>
               <span className="sr-only">{t.edit}</span>
             </th>
@@ -429,7 +429,7 @@ function LocationsTable({
           <tbody>
             {visible.length === 0 ? (
               <TableMessage colSpan={5}>
-                {rows.length ? ru.admin.table.empty : t.empty}
+                {rows.length ? staffTexts.admin.table.empty : t.empty}
               </TableMessage>
             ) : (
               visible.map((l) => (
@@ -577,7 +577,7 @@ function TextField({
 }
 
 function namesError(ru_: string, en: string) {
-  return ru_.trim() && en.trim() ? null : ru.admin.errors.invalid_name;
+  return ru_.trim() && en.trim() ? null : staffTexts.admin.errors.invalid_name;
 }
 
 function CategoryDialog({
@@ -618,7 +618,7 @@ function CategoryDialog({
     const err = namesError(form.name_ru, form.name_en);
     if (err) return setError(err);
     const order = Number(form.sort_order);
-    if (!Number.isInteger(order)) return setError(ru.admin.errors.invalid_sort_order);
+    if (!Number.isInteger(order)) return setError(staffTexts.admin.errors.invalid_sort_order);
     setError(null);
     save.mutate(
       {
@@ -810,11 +810,11 @@ function LocationDialog({
   }, [open]);
 
   const submit = () => {
-    if (!form.region_id) return setError(ru.admin.errors.invalid_region);
+    if (!form.region_id) return setError(staffTexts.admin.errors.invalid_region);
     const err = namesError(form.name_ru, form.name_en);
     if (err) return setError(err);
     const point = parseLocationPoint(form.lat, form.lng, form.altitude);
-    if (point === "invalid_point") return setError(ru.admin.errors.invalid_point);
+    if (point === "invalid_point") return setError(staffTexts.admin.errors.invalid_point);
     const was = value && value !== "new" ? value : null;
     const samePoint =
       (was?.lat ?? null) === point.lat &&

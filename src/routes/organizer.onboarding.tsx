@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { TelegramConnectCard } from "@/components/telegram/TelegramConnectCard";
-import ru from "@/i18n/ru";
 import { useCabinetT } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import { useMyOrganizer } from "@/lib/organizer";
@@ -12,7 +12,10 @@ import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/onboarding")({
   head: () => ({
-    meta: [{ title: `${ru.cabinet.organizer.onboarding.title} — Tourricon` }, noindex()],
+    meta: [
+      { title: `${dictionary("ru").cabinet.organizer.onboarding.title} — Tourricon` },
+      noindex(),
+    ],
   }),
   component: OnboardingPage,
 });

@@ -9,6 +9,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   hotelErrorMessage,
   useDeleteHotel,
@@ -20,7 +21,7 @@ import {
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.list;
+const t = staffTexts.hotelCabinet.list;
 const failed = (e: unknown) => toast.error(hotelErrorMessage(e));
 
 /**
@@ -113,7 +114,7 @@ function HotelCard({ h, canEdit, go }: { h: HostHotelCard; canEdit: boolean; go:
               badgeTone[badge],
             )}
           >
-            {ru.hotelCabinet.status[badge]}
+            {staffTexts.hotelCabinet.status[badge]}
           </span>
           <h3 className="break-words text-[18px] font-bold leading-snug text-foreground">
             {h.title}
@@ -126,7 +127,7 @@ function HotelCard({ h, canEdit, go }: { h: HostHotelCard; canEdit: boolean; go:
             {h.price_from !== null && h.price_basis
               ? ` · ${t.from
                   .replace("{price}", formatPrice(h.price_from))
-                  .replace("{basis}", ru.hotelCabinet.priceBasis[h.price_basis])}`
+                  .replace("{basis}", staffTexts.hotelCabinet.priceBasis[h.price_basis])}`
               : null}
           </p>
         </div>

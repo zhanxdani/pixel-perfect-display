@@ -6,7 +6,7 @@ import { ReasonDialog } from "@/components/booking/ReasonDialog";
 import { InstagramPost } from "@/components/contests/EntryPageView";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDate } from "@/lib/admin";
 import { contestErrorMessage, contestPhotoUrl } from "@/lib/contests";
 import {
@@ -18,7 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdminContestEntry } from "@/types/contests";
 
-const t = ru.admin.contests.moderation;
+const t = staffTexts.admin.contests.moderation;
 
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
@@ -119,7 +119,7 @@ export function ModerationTab({ contest }: { contest: AdminContest }) {
                 <button
                   type="button"
                   onClick={() => setCurrentId(e.id)}
-                  aria-label={e.title || ru.admin.contests.untitled}
+                  aria-label={e.title || staffTexts.admin.contests.untitled}
                   aria-current={e.id === current.id}
                   className={cn(
                     "block h-16 w-16 overflow-hidden rounded-[10px] border-2 bg-muted",
@@ -207,7 +207,7 @@ function EntryReview({
       <div className="flex min-w-0 flex-col gap-4">
         <div>
           <h2 className="text-[20px] font-bold leading-snug text-foreground">
-            {e.title || ru.admin.contests.untitled}
+            {e.title || staffTexts.admin.contests.untitled}
           </h2>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {t.sent.replace("{date}", formatBishkekDateTime(e.created_at))} ·{" "}
@@ -231,7 +231,7 @@ function EntryReview({
             {t.author}
           </p>
           <p className="mt-1 font-semibold text-foreground">
-            {e.author.name || ru.admin.contests.noName}
+            {e.author.name || staffTexts.admin.contests.noName}
           </p>
           {e.author.email ? <p className="text-muted-foreground">{e.author.email}</p> : null}
           {e.author.account_created_at ? (

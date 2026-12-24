@@ -10,7 +10,7 @@
 | Страница  | `src/components/pages/AboutPage.tsx`, `src/components/about/*`; маршруты `about.tsx`, `en.about.tsx`, `ky.about.tsx`            |
 | JSON-LD   | `aboutNodes()` в `src/lib/jsonld.ts`                                                                                            |
 | Админка   | `src/routes/admin.about.tsx`, `src/components/admin/about/*`                                                                    |
-| Тексты    | `about` и `admin.about` в `src/i18n/ru.ts` (`en.ts`, `ky.ts` — `about`)                                                         |
+| Тексты    | `about` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; `admin.about` в `src/i18n/staffTexts.ts`                                          |
 | E2E       | `e2e/about.spec.ts`                                                                                                             |
 
 ## База
@@ -54,7 +54,7 @@
 
 **`site_media_check`** заменена той же сигнатурой с новым видом `'pdf'` (`application/pdf`, до 20 МБ); правила для фото и видео прежние. **`site_media_in_use`** теперь учитывает логотипы партнёров, фото команды, фото первого экрана и презентацию — `admin_unused_site_media` их не отдаст на удаление.
 
-**Ошибки** — `код: русский текст` (`docs/i18n.md`, «Админ-панель»): `about_invalid_data`, `about_text_too_long`, `about_invalid_founder`, `about_invalid_values`, `about_invalid_metrics`, `about_invalid_email`, `about_invalid_url`, `about_invalid_stats_min`, `about_member_not_found`, `about_member_invalid_group`, `about_member_invalid_name`, `about_member_photo_required`, `about_member_invalid_order`, `about_invalid_linkedin`, `about_invalid_telegram`, `about_invalid_instagram`, `about_invalid_website`, `about_roadmap_not_found`, `about_roadmap_invalid_title`, `about_roadmap_invalid_status`, `about_roadmap_invalid_category`, `about_roadmap_invalid_date`, `about_roadmap_invalid_progress`, `about_roadmap_completed_required`, `about_roadmap_note_required`, `about_roadmap_promised`. Английские тексты — в `src/i18n/errors.ts`.
+**Ошибки** — `код: русский текст` (`docs/i18n.md`, «Админ-панель»): `about_invalid_data`, `about_text_too_long`, `about_invalid_founder`, `about_invalid_values`, `about_invalid_metrics`, `about_invalid_email`, `about_invalid_url`, `about_invalid_stats_min`, `about_member_not_found`, `about_member_invalid_group`, `about_member_invalid_name`, `about_member_photo_required`, `about_member_invalid_order`, `about_invalid_linkedin`, `about_invalid_telegram`, `about_invalid_instagram`, `about_invalid_website`, `about_roadmap_not_found`, `about_roadmap_invalid_title`, `about_roadmap_invalid_status`, `about_roadmap_invalid_category`, `about_roadmap_invalid_date`, `about_roadmap_invalid_progress`, `about_roadmap_completed_required`, `about_roadmap_note_required`, `about_roadmap_promised`. Английские тексты — в `src/i18n/dbErrors.en.ts`.
 
 **Сид.** Миграция вставляет строку настроек с текстами словаря (бейдж, заголовок, подзаголовок, миссия, тексты roadmap, вершина) и тремя принципами, семь сделанных пунктов roadmap с датами из истории репозитория (без `promised_on` — это не обещания) и четыре запланированных пункта **скрытыми** (`is_active = false`): админ проверяет сроки и включает их — тогда они становятся обещаниями. Команды в сиде нет.
 

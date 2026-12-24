@@ -1,8 +1,8 @@
 import { localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { isListed, listPageFacts, type PageFacts, type PageKind } from "@/lib/pageLangs";
 import { INDEX_DEMO_CONTENT, siteOrigin } from "@/lib/seo";
-import { fetchShopSwitches, isSampleShop } from "@/lib/shop";
-import type { FlagKey, SiteFlagsAnswer } from "@/lib/siteFlags";
+import { isSampleShop, isShopOpen } from "@/lib/shop";
+import { openLangs, readSiteFlags, type FlagKey } from "@/lib/siteFlags";
 import { untypedSupabase } from "@/lib/tours";
 
 /*
@@ -119,7 +119,7 @@ const KINDS: Record<Exclude<SitemapName, "pages" | "shop" | "hotels">, PageKind>
  * administrator keeps it hidden («Скрыть раздел»).
  */
 async function shopPages(): Promise<Page[]> {
-  if (!(await fetchShopSwitches()).shopOpen) return [];
+  if (!isShopOpen(await readSiteFlags())) return [];
   const { data, error } = await untypedSupabase.rpc("shop_sitemap");
   if (error) throw error;
   const all = (data ?? []) as { path: string; updated_at: string | null; langs: string[] }[];
@@ -153,20 +153,8 @@ const FLAG_PAGES = [
   { key: "android_app", path: "/app" },
 ] as const satisfies readonly { key: FlagKey; path: string }[];
 
-async function fetchFlags(): Promise<SiteFlagsAnswer> {
-  const { data } = await untypedSupabase.rpc("get_site_flags");
-  return (data as SiteFlagsAnswer | null) ?? {};
-}
-
-/** The languages a flag is open to every visitor in. */
-function openLangs(flags: SiteFlagsAnswer, key: FlagKey): readonly SiteLang[] {
-  const flag = flags[key];
-  if (flag?.audience !== "all") return [];
-  return flag.langs?.length ? SITE_LANGS.filter((l) => flag.langs!.includes(l)) : SITE_LANGS;
-}
-
 async function flagPages(): Promise<Page[]> {
-  const flags = await fetchFlags();
+  const flags = await readSiteFlags();
   return FLAG_PAGES.flatMap(({ key, path }) => {
     const langs = openLangs(flags, key);
     return langs.length ? [{ path, langs, listed: langs, lastmod: null }] : [];
@@ -180,7 +168,7 @@ async function flagPages(): Promise<Page[]> {
  * noindex (hotelsSeo.ts), so they are not named here either.
  */
 async function hotelsPages(): Promise<Page[]> {
-  const open = openLangs(await fetchFlags(), "hotels");
+  const open = openLangs(await readSiteFlags(), "hotels");
   if (!open.length) return [];
   const { data, error } = await untypedSupabase.rpc("hotels_sitemap");
   if (error) throw error;
@@ -225,7 +213,8 @@ export async function buildSitemap(name: SitemapName): Promise<string> {
 /** /sitemap.xml: the index of the sitemaps. */
 export async function buildSitemapIndex(): Promise<string> {
   const origin = siteOrigin();
-  const [{ shopOpen }, flags] = await Promise.all([fetchShopSwitches(), fetchFlags()]);
+  const flags = await readSiteFlags();
+  const shopOpen = isShopOpen(flags);
   const hotelsOpen = openLangs(flags, "hotels").length > 0;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',

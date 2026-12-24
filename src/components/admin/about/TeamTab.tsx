@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   memberPayload,
   useDeleteAboutMember,
@@ -36,7 +37,7 @@ import {
 import { errorText } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.team;
+const t = staffTexts.admin.about.team;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 /** «Команда»: the list in its order, show toggles, the member dialog and deletion. */

@@ -8,7 +8,7 @@
  * missing, and the read answers null, so a page keeps working without XP.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SiteLang } from "@/i18n";
+import { localePath, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import type { AchievementRarity, LeagueCode, LeagueDef } from "@/lib/leagues";
 import { isMissingFunction, rpc } from "@/lib/rpc";
@@ -208,6 +208,16 @@ export function xpInviteUrl(nick: string | null | undefined): string {
   return absolute(nick ? `/u/${encodeURIComponent(nick)}?ref=1` : "/");
 }
 
+/**
+ * The link to an achievement's own page (docs/xp.md, «Страница достижения»):
+ * its preview is the badge's picture, and ?ref=1 invites as the profile's link
+ * does. Only while that page is open to anyone (useAchievementLink).
+ */
+export function xpAchievementUrl(nick: string, code: string, lang: SiteLang): string {
+  const path = `/u/${encodeURIComponent(nick)}/a/${encodeURIComponent(code)}`;
+  return absolute(`${localePath(lang, path)}?ref=1`);
+}
+
 /** The catalog's leagues as the components take them (LeagueDef: the catalog's order). */
 export const leagueDefs = (catalog: XpCatalog | null | undefined): LeagueDef[] =>
   (catalog?.leagues ?? []).map((l, i) => ({ code: l.code, sort: i + 1, threshold: l.threshold }));
@@ -294,13 +304,20 @@ export function useMarkXpEventsSeen() {
   return useMutation({
     mutationFn: markXpEventsSeen,
     // Off the cache at once, and a read of get_my_xp already on its way (from
-    // before the mark) is dropped: it would bring the congratulation back.
+    // before the mark) is dropped: it would bring the congratulation back. The
+    // rest of the answer keeps its age — it is not news for a visit that has
+    // just begun (XpCongrats) — and is read again after the mark.
     onMutate: async (ids) => {
-      await qc.cancelQueries({ queryKey: xpKeys.my(uid) });
-      qc.setQueryData<MyXp | null>(xpKeys.my(uid), (d) =>
-        d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
+      const key = xpKeys.my(uid);
+      await qc.cancelQueries({ queryKey: key });
+      const updatedAt = qc.getQueryState(key)?.dataUpdatedAt;
+      qc.setQueryData<MyXp | null>(
+        key,
+        (d) =>
+          d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
+        updatedAt ? { updatedAt } : undefined,
       );
     },
-    onError: () => void qc.invalidateQueries({ queryKey: xpKeys.my(uid) }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: xpKeys.my(uid) }),
   });
 }

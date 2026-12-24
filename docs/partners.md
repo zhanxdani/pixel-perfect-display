@@ -37,7 +37,7 @@
   - `admin_save_partner(p_id, p_data) → uuid` — создать (`p_id` null) или изменить. Пустой `slug` строится из названия (`slugify`), при совпадении добавляется `-2`, `-3`… Новый партнёр встаёт в конец ленты. Новый логотип должен быть загружен в `site-media/partners/` (`site_media_check`: JPG, PNG или WebP, до 10 МБ). Пустые тексты и ссылки сохраняются как null.
   - `admin_delete_partner(p_id) → text` — удаляет партнёра и возвращает `logo_url` файла, который нужно удалить (null, если тот же файл у другого партнёра).
   - `admin_reorder_partners(p_ids uuid[])` — новый порядок: каждый партнёр ровно один раз.
-- **Ошибки** — `код: русский текст`: `partner_invalid_name`, `partner_logo_required`, `partner_invalid_website`, `partner_invalid_instagram`, `partner_invalid_telegram`, `partner_invalid_slug`, `partner_slug_taken`, `partner_text_too_long`, `partner_invalid_order`, `partner_not_found`, `partner_invalid_data`. Английские тексты — в `src/i18n/errors.ts`.
+- **Ошибки** — `код: русский текст`: `partner_invalid_name`, `partner_logo_required`, `partner_invalid_website`, `partner_invalid_instagram`, `partner_invalid_telegram`, `partner_invalid_slug`, `partner_slug_taken`, `partner_text_too_long`, `partner_invalid_order`, `partner_not_found`, `partner_invalid_data`. Английские тексты — в `src/i18n/dbErrors.en.ts`.
 - **Журнал:** `partner.create`, `partner.update` (строка до и после), `partner.delete`, `partner.reorder` (порядок названий до и после).
 
 ## Лента под Hero
@@ -141,7 +141,7 @@
   - `submit_partner_request(p_data)` — активный аккаунт; проверяет поля (email, телефон из цифр и `+ ( ) -`, сайт с доменом — `nomad.kg` станет `https://nomad.kg`, `javascript:` не пройдёт), согласие, **не больше 3 заявок в сутки** на аккаунт, файлы: свои, загруженные, нужного типа по расширению и по типу, который записал Storage, до 10 МБ, не из другой заявки. Имя файла сохраняется без `/` и управляющих символов.
   - `my_partner_requests()` — свои заявки и статусы.
   - `staff_partner_requests(p_status, p_limit, p_offset)`, `staff_partner_requests_new()` (бейдж в меню), `staff_set_partner_request(p_id, p_status, p_note)` — администраторы и модераторы (`assert_moderator()`). Изменение пишется в журнал: `partner_request.update`, статус и заметка до и после.
-- Ошибки — `код: русский текст`: `partner_request_invalid_data`, `…_invalid_kind`, `…_invalid_company`, `…_invalid_name`, `…_invalid_email`, `…_invalid_phone`, `…_invalid_website`, `…_invalid_message`, `…_consent_required`, `…_too_many_files`, `…_invalid_file`, `…_rate_limited`, `…_not_found`, `…_invalid_status`, `…_note_too_long`; английские и кыргызские тексты — в `src/i18n/errors.ts`.
+- Ошибки — `код: русский текст`: `partner_request_invalid_data`, `…_invalid_kind`, `…_invalid_company`, `…_invalid_name`, `…_invalid_email`, `…_invalid_phone`, `…_invalid_website`, `…_invalid_message`, `…_consent_required`, `…_too_many_files`, `…_invalid_file`, `…_rate_limited`, `…_not_found`, `…_invalid_status`, `…_note_too_long`; английские и кыргызские тексты — в `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`.
 - **Хранилище** `partner-requests` (приватное): загружает владелец в свою папку и только разрешённые типы; читают владелец и сотрудники; удалить свой файл можно, пока его не несёт заявка.
 - Аккаунт отправителя удалён — заявка остаётся (`user_id` = null).
 

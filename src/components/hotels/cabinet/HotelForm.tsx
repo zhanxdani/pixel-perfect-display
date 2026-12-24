@@ -26,6 +26,7 @@ import {
 import { SelectBox } from "@/components/hotels/SelectBox";
 import { Checkbox } from "@/components/ui/checkbox";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   ALL_MONTHS,
   HOTEL_AMENITIES,
@@ -45,7 +46,7 @@ import { useRegions } from "@/lib/organizer";
 import { useLocations } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.form;
+const t = staffTexts.hotelCabinet.form;
 
 /** The step a field is on: an error there opens it. */
 const STEP_OF: Record<string, HotelStep> = {
@@ -287,7 +288,7 @@ export function HotelForm({
     const go = (id: string) =>
       submit.mutate(id, {
         onSuccess: () => {
-          toast.success(ru.hotelCabinet.list.submitted);
+          toast.success(staffTexts.hotelCabinet.list.submitted);
           onClose();
         },
         onError: (e) => setFormError(hotelErrorMessage(e)),

@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { SiteLang } from "@/i18n";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   REPLY_BODY_MAX,
@@ -25,11 +25,11 @@ import {
   type ReplyTemplate,
   type ReplyTemplateEdit,
 } from "@/lib/replyTemplates";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 import { useRememberedLang } from "@/i18n/cabinet";
 
-const tt = ru.replyTemplates;
+const tt = staffTexts.replyTemplates;
 const t = tt.page;
 
 /*
@@ -40,7 +40,7 @@ const t = tt.page;
  * reply_templates. Russian, like the rest of the cabinet.
  */
 export const Route = createFileRoute("/organizer/_cabinet/templates")({
-  head: () => ({ meta: [{ title: `${t.seoTitle} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.replyTemplates.page.seoTitle} — Tourricon`),
   component: TemplatesPage,
 });
 

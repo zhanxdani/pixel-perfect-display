@@ -1,16 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Sparkles } from "lucide-react";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import staffTexts from "@/i18n/staffTexts";
+import { staffHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/plan")({
-  head: () => ({
-    meta: [{ title: `${ru.cabinet.organizer.plan.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.organizer.plan.title} — Tourricon`),
   component: PlanPage,
 });
 
-const t = ru.cabinet.organizer.plan;
+const t = staffTexts.organizer.plan;
 
 function PlanPage() {
   return (

@@ -11,10 +11,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import ru from "@/i18n/ru";
-import { formatDate, formatDateTime, type UserStatus } from "@/lib/admin";
+import staffTexts from "@/i18n/staffTexts";
+import { formatDate, formatDateTime } from "@/lib/admin";
 import { CHAT_FILTER_CATEGORIES } from "@/lib/chatReports";
 import { useUserCard, type CountMap, type UserCard } from "@/lib/userCard";
+import type { UserStatus } from "@/lib/adminLists";
 
 /*
  * «Карточка пользователя» (docs/moderators.md): the side panel of
@@ -81,7 +82,7 @@ const FILTER_HITS: Record<string, string> = {
 };
 
 const ACTIONS: Record<string, string> = {
-  ...ru.admin.log.actions,
+  ...staffTexts.admin.log.actions,
   "profile_report.resolve": "Жалоба на профиль разобрана",
 };
 
@@ -232,7 +233,7 @@ function CardBody({ card }: { card: UserCard }) {
 
         {/* Experience (docs/xp.md, «Персонал»): its own query, staff_xp_user —
             staff_user_card stays as it is. */}
-        <Section title={ru.admin.xp.block.title} testId="user-card-xp">
+        <Section title={staffTexts.admin.xp.block.title} testId="user-card-xp">
           <XpUserBlock userId={a.id} withLedger />
         </Section>
 

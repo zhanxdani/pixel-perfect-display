@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, FileText, Languages, Loader2, Pencil } from "lucide-react";
 import { useState } from "react";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { fillTemplate, useReplyTemplates, type ReplyContext } from "@/lib/replyTemplates";
 import { cn } from "@/lib/utils";
 
-const t = ru.replyTemplates;
+const t = staffTexts.replyTemplates;
 
 /*
  * «Шаблоны» above the input of a booking's chat, for the organizer

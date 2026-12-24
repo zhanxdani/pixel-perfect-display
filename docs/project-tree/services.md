@@ -84,7 +84,7 @@
 - Выключенный или удалённый командой магазин открывает кабинет только для чтения (`shop_seller_inactive`). Название и адрес страницы меняет только команда.
 
 - **Адреса:** `/shop-cabinet`, `/shop-cabinet?tab=requests`
-- **Код:** `src/routes/shop-cabinet.tsx`, `src/components/shop/ShopCabinetPage.tsx`, `src/lib/shopCabinet.ts`, `src/components/admin/shop/ShopDialogs.tsx`, `src/components/account/ProfileHub.tsx`, `supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `supabase/migrations/20261127160000_cc_trash.sql`
+- **Код:** `src/routes/shop-cabinet.tsx`, `src/components/shop/ShopCabinetPage.tsx`, `src/components/shop/cabinetSearch.ts`, `src/lib/shopCabinet.ts`, `src/components/admin/shop/ShopDialogs.tsx`, `src/components/account/ProfileHub.tsx`, `supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `supabase/migrations/20261127160000_cc_trash.sql`
 - **Таблицы:** `shop_items`, `shop_sellers`, `shop_requests`, `trash`
 - **Функции базы:** `seller_shop_overview`, `seller_save_shop_item`, `seller_submit_shop_item`, `seller_set_shop_item_active`, `seller_delete_shop_item`, `seller_save_shop_profile`, `seller_shop_requests`
 - **Edge-функции:** `telegram-notify`

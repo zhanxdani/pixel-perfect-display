@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { RegisterPage, type SignupRole } from "@/components/auth/pages/RegisterPage";
-import ky from "@/i18n/ky";
 import { safeRedirect } from "@/lib/auth";
 import { seo } from "@/lib/seo";
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/ky/register")({
   head: () => ({
     meta: seo({
       title: "Катталуу — Tourricon",
-      description: ky.pages.register.description,
+      description: dictionary("ky").pages.register.description,
       path: "/ky/register",
       robots: "noindex,follow",
       lang: "ky",

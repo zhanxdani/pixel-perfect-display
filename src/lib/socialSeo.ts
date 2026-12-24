@@ -60,6 +60,8 @@ export function tripHead(lang: SiteLang, data: GroupTrip | null | undefined) {
  */
 export function achievementHead(lang: SiteLang, data: AchievementPage | null | undefined) {
   const d = dictionary(lang);
+  // Not read yet: no «not found» in the tab of a page the browser asks for again.
+  if (data === undefined) return { meta: [{ title: "Tourricon" }, noindex()] };
   if (!data) return { meta: [{ title: `${d.notFound.title} — Tourricon` }, noindex()] };
   const title = d.xpSocial.page.title.replace("{name}", data.name).replace("{nick}", data.username);
   return {

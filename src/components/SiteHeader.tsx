@@ -34,7 +34,6 @@ import {
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { NotificationsBell } from "@/components/social/Notifications";
 import { isHomePath, routeTo, stripLang, useLang, useT, type Dict, type SiteLang } from "@/i18n";
-import ru from "@/i18n/ru";
 import { cabinetPath, shownMode, useAuth, type ActiveMode } from "@/lib/auth";
 import { isAdminProfile, isStaff } from "@/lib/staff";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
@@ -121,7 +120,6 @@ const screenTitles = (t: Dict): Record<string, string> => ({
   "/account/reviews": t.cabinet.account.nav.reviews,
   "/account/contests": t.cabinet.account.nav.contests,
   "/account/profile": t.appShell.personal,
-  "/organizer/plan": t.cabinet.organizer.nav.plan,
 });
 
 /** The page's <title> as it changes (route heads set it after loading). */

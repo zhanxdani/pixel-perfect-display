@@ -9,7 +9,7 @@ import { HotelReviewReport } from "@/components/hotels/HotelReviewReport";
 import { noteClass, panelClass, secondaryButtonClass, warnClass } from "@/components/hotels/styles";
 import { Lightbox } from "@/components/Lightbox";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { count, formatDateIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import {

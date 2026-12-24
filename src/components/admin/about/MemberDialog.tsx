@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   ABOUT_PHOTO_LIMITS,
   EMPTY_MEMBER,
@@ -36,7 +37,7 @@ import { MediaFileError } from "@/lib/livingHome";
 import { normalizeInstagram, normalizeTelegram, normalizeWebsite } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.team;
+const t = staffTexts.admin.about.team;
 const f = t.form;
 
 /** Adding or editing a team member; fresh uploads left unsaved are removed. */
@@ -111,7 +112,7 @@ function MemberForm({
     } catch (e) {
       setErrors((s) => ({
         ...s,
-        photo: e instanceof MediaFileError ? e.message : ru.admin.home.uploadFailed,
+        photo: e instanceof MediaFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     } finally {
       setUploading(false);
@@ -157,7 +158,7 @@ function MemberForm({
         <DialogTitle className="text-[20px]">
           {member ? fillText(f.editTitle, { name: member.name_ru }) : f.createTitle}
         </DialogTitle>
-        <DialogDescription className="text-[14px]">{ru.admin.about.hint}</DialogDescription>
+        <DialogDescription className="text-[14px]">{staffTexts.admin.about.hint}</DialogDescription>
       </DialogHeader>
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 

@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BattleSeasonsAdmin } from "@/components/admin/BattleSeasonsAdmin";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 // «Батл областей»: the seasons and their results (docs/battle.md).
 export const Route = createFileRoute("/admin/xp/seasons")({
-  head: () => ({ meta: [{ title: `${ru.admin.xpSeasons.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.xpSeasons.title} — Tourricon`),
   component: BattleSeasonsAdmin,
 });

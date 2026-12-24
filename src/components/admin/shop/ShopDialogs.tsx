@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { useRegions } from "@/lib/organizer";
 import { useAdminPartners } from "@/lib/partners";
@@ -41,7 +42,7 @@ import {
 import { useSellerSaveItem, type SellerItem } from "@/lib/shopCabinet";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.shop;
+const t = staffTexts.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 /** «41, 42 , 43» → ["41", "42", "43"]. */
@@ -251,7 +252,7 @@ function SellerForm({
     } catch (e) {
       setErrors((s) => ({
         ...s,
-        logo: e instanceof ShopFileError ? e.message : ru.admin.home.uploadFailed,
+        logo: e instanceof ShopFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     } finally {
       setUploading(false);
@@ -907,7 +908,7 @@ function ItemForm({
   registerClose: (fn: () => void) => void;
 }) {
   const f = t.items.form;
-  const c = ru.shopCabinet.form;
+  const c = staffTexts.shopCabinet.form;
   const staffSave = useSaveShopItem();
   const shopSave = useSellerSaveItem();
   const save = cabinet ? shopSave : staffSave;
@@ -972,7 +973,7 @@ function ItemForm({
     } catch (e) {
       setErrors((s) => ({
         ...s,
-        photos: e instanceof ShopFileError ? e.message : ru.admin.home.uploadFailed,
+        photos: e instanceof ShopFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     } finally {
       setUploading(false);

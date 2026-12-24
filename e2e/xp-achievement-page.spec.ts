@@ -66,9 +66,90 @@ test("the owner: «Поделиться» with the picture; a visitor: none", as
   await open(page, `/u/${P.username}/a/first_tour`);
   await page.getByTestId("achievement-share").click();
   const sheet = page.getByRole("dialog", { name: "Поделиться достижением" });
-  await expect(sheet.locator("input")).toHaveValue(new RegExp(`/u/${P.username}/a/first_tour$`));
+  await expect(sheet.locator("input")).toHaveValue(
+    new RegExp(`/u/${P.username}/a/first_tour\\?ref=1$`),
+  );
   await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
   await signOut(page);
+});
+
+test("a shared link (?ref=1) invites: the nick is remembered, the profile asks to add a friend", async ({
+  page,
+}) => {
+  privacy("everyone");
+  const remembered = () => page.evaluate(() => localStorage.getItem("tourricon:invite"));
+  await open(page, `/u/${P.username}/a/first_tour`);
+  await expect(page.getByTestId("achievement-name")).toBeVisible();
+  expect(await remembered()).toBeNull();
+
+  await open(page, `/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-profile")).toHaveAttribute(
+    "href",
+    `/u/${P.username}?ref=1`,
+  );
+  await expect.poll(remembered).toContain(P.username);
+
+  // One's own link is nobody's invitation.
+  await page.evaluate(() => localStorage.clear());
+  markXpSeen(P.email);
+  await signIn(page, P.email);
+  await open(page, `/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-share")).toBeVisible();
+  expect(await remembered()).toBeNull();
+  await signOut(page);
+});
+
+test("a shared link opens in the reader's own language and does not change it", async ({
+  page,
+  context,
+}) => {
+  privacy("everyone");
+  const link = `/ky/u/${P.username}/a/first_tour?ref=1`;
+  const language = async () =>
+    (await context.cookies()).find((c) => c.name === "tourricon_lang")?.value;
+
+  await context.addCookies([{ name: "tourricon_lang", value: "ru", url: APP_URL }]);
+  await open(page, link);
+  await expect(page).toHaveURL(`${APP_URL}/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-name")).toHaveText("Первый шаг");
+  expect(await language()).toBe("ru");
+
+  await context.addCookies([{ name: "tourricon_lang", value: "en", url: APP_URL }]);
+  await open(page, link);
+  await expect(page).toHaveURL(`${APP_URL}/en/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-name")).toHaveText("First step");
+
+  // Nothing remembered (a messenger drawing the preview, a first visit): the link's language.
+  await context.clearCookies();
+  await open(page, link);
+  await expect(page).toHaveURL(`${APP_URL}${link}`);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /\/og\/achievements\/ky\/first_tour\.jpg$/,
+  );
+});
+
+test("the server could not read the page: the browser asks again, for a guest too", async ({
+  page,
+}) => {
+  privacy("everyone");
+  // The server's read fails once: the function is away while the page is drawn.
+  const signature = "public.get_achievement_page(text, text, text)";
+  sql(`revoke execute on function ${signature} from anon`);
+  try {
+    let asked = 0;
+    await page.route("**/rest/v1/rpc/get_achievement_page", async (route) => {
+      if (!asked++) sql(`grant execute on function ${signature} to anon`);
+      await route.continue();
+    });
+    await open(page, `/u/${P.username}/a/first_tour?ref=1`);
+    await expect(page.getByTestId("achievement-name")).toHaveText("Первый шаг");
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem("tourricon:invite")))
+      .toContain(P.username);
+  } finally {
+    sql(`grant execute on function ${signature} to anon`);
+  }
 });
 
 test("«только я», not unlocked, unknown: 404 with nothing of the person", async ({ page }) => {

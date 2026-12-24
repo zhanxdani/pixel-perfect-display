@@ -237,7 +237,7 @@
 - Перед включением входа надо решить, пускать ли платным кодом администратора и модератора: сейчас эта проверка есть только у входа сообщением.
 
 - **Адреса:** `/login`, `/admin/whatsapp`
-- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/admin/WhatsAppSetup.tsx`
+- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/code.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/admin/WhatsAppSetup.tsx`
 - **Таблицы:** `whatsapp_accounts`, `whatsapp_login_requests`, `whatsapp_auth_codes`
 - **Функции базы:** `whatsapp_request_issue`, `whatsapp_request_confirm`, `whatsapp_request_poll`, `whatsapp_sign_in_identity`, `my_whatsapp_status`, `unlink_whatsapp`
 - **Edge-функции:** `whatsapp-auth`
@@ -335,7 +335,7 @@
 - Система: Здоровье системы `/admin/health` (А), Выключатели и функции `/admin/switches` (А), Журнал действий `/admin/log` (А), WhatsApp и Telegram `/admin/whatsapp` (А).
 
 - **Адреса:** `/admin`
-- **Код:** `src/lib/staff.ts`, `src/components/admin/AdminNav.tsx`, `src/i18n/ru.ts`
+- **Код:** `src/lib/staff.ts`, `src/components/admin/AdminNav.tsx`, `src/i18n/staffTexts.ts`
 - **Приложения:** Только на сайте.
 - **Подробно:** `docs/admin-redesign/README.md`, `docs/moderators.md`
 - **Тесты:** `supabase/tests/cc_moderators_test.sql`, `e2e/admin-mobile.spec.ts`
@@ -383,12 +383,12 @@
 Записи о действиях администраторов и модераторов: что было, что стало, причина. Весь журнал читает только администратор; модератор видит последние 20 записей о человеке в его карточке (`staff_user_card`).
 
 - Пишет функция `log_admin_action()` внутри самих функций действий; клиент писать в журнал не может.
-- Названия действий и групп для страницы — ru.admin.log в `src/i18n/ru.ts`. Новому действию нужна подпись там.
+- Названия действий и групп для страницы — admin.log в `src/i18n/staffTexts.ts`. Новому действию нужна подпись там.
 - Смена флага тоже попадает в журнал (site.flag). Изменение без человека, например миграцией, не пишется.
 - Захват тура на проверку в журнал не пишется.
 
 - **Адреса:** `/admin/log`
-- **Код:** `src/routes/admin.log.tsx`, `src/lib/admin.ts`, `src/i18n/ru.ts`
+- **Код:** `src/routes/admin.log.tsx`, `src/lib/admin.ts`, `src/i18n/staffTexts.ts`
 - **Таблицы:** `admin_audit_log`
 - **Функции базы:** `log_admin_action`, `admin_list_audit_log`, `admin_audit_admins`
 - **Приложения:** Только на сайте.
@@ -539,7 +539,7 @@
 ### Добавить раздел админки
 
 1. Добавить ключ и строку в `ADMIN_SECTIONS` (`src/lib/staff.ts`): адрес, access, group.
-2. Добавить значок в `sectionIcons` (`src/components/admin/AdminNav.tsx`) — без него не соберутся типы — и подпись в ru.admin.nav (`src/i18n/ru.ts`).
+2. Добавить значок в `sectionIcons` (`src/components/admin/AdminNav.tsx`) — без него не соберутся типы — и подпись в admin.nav (`src/i18n/staffTexts.ts`).
 3. Создать `src/routes/admin.<имя>.tsx`; если раздел за флагом, добавить условие видимости в `useAdminNav`.
 4. Счётчик раздела добавить в counts и строку в список «Ждут решения» там же.
 5. Функции базы: первая строка `assert_moderator()` или `assert_admin()`, revoke для public и anon, запись `log_admin_action()`.
@@ -548,7 +548,7 @@
 ### Выпустить функцию под флагом
 
 1. Новая миграция задаёт `site_flags_key_check` заново со всеми прежними ключами и новым, вставляет строку с audience 'off' и ставит отметку в `cc_migration_marks`.
-2. Ключ добавляют в `ROLLOUT_FLAGS` (`src/lib/siteFlags.ts`) и название в ru.admin.overview.switches.rollout.names.
+2. Ключ добавляют в `ROLLOUT_FLAGS` (`src/lib/siteFlags.ts`) и название в admin.overview.switches.rollout.names (`src/i18n/staffTexts.ts`).
 3. В интерфейсе — `useFlag`(ключ); если правило нужно в базе, функция читает audience сама и для staff проверяет `is_moderator()`.
 4. После слияния администратор включает флаг в `/admin/switches`: сотрудникам, доле, всем.
 5. При сбое — «Никому», выкладка не нужна.

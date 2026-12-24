@@ -26,18 +26,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   adminErrorMessage,
   formatDate,
   formatDateTime,
   formatDay,
   PAGE_SIZE,
-  UNANSWERED_HOURS,
   useAdminBookings,
   useAdminTourOptions,
   useChangeBookingStatus,
   type AdminBooking,
-  type UnansweredHours,
 } from "@/lib/admin";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/booking";
 import { useStaffBookingLeagueDiscounts } from "@/lib/leagueRewards";
@@ -45,6 +44,7 @@ import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
+import { UNANSWERED_HOURS, type UnansweredHours } from "@/lib/adminLists";
 
 type Search = {
   status?: BookingStatus;
@@ -77,7 +77,7 @@ export const Route = createFileRoute("/admin/bookings")({
   component: BookingsPage,
 });
 
-const t = ru.admin.bookings;
+const t = staffTexts.admin.bookings;
 const cols = t.columns;
 const statusLabel = ru.booking.status;
 const HOUR = 60 * 60 * 1000;
@@ -170,7 +170,7 @@ function BookingsPage() {
             onClick={() => void navigate({ search: {}, replace: true })}
             className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
-            {ru.admin.table.reset}
+            {staffTexts.admin.table.reset}
           </button>
         ) : null}
       </FilterBar>
@@ -198,7 +198,7 @@ function BookingsPage() {
               </thead>
               <tbody>
                 {bookings.data.rows.length === 0 ? (
-                  <TableMessage colSpan={7}>{ru.admin.table.empty}</TableMessage>
+                  <TableMessage colSpan={7}>{staffTexts.admin.table.empty}</TableMessage>
                 ) : (
                   bookings.data.rows.map((b) => (
                     <tr key={b.id} className={table.row}>

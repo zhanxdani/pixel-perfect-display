@@ -265,7 +265,7 @@ flowchart LR
   - [Ошибки страниц и старые вкладки](project-tree/site.md#ошибки-страниц-и-старые-вкладки) — после выкладки
   - [Переменные и секреты](project-tree/site.md#переменные-и-секреты) — сборка, воркер, функции
 - **Сборка, проверки, выкладка**
-  - [Сборка сайта](project-tree/site.md#сборка-сайта) — Bun 1.4.4, Vite 8.1.5
+  - [Сборка сайта](project-tree/site.md#сборка-сайта) — Bun 1.4.4, Vite 8.1.7
   - [Хостинг сайта](project-tree/site.md#хостинг-сайта) — Cloudflare, воркер tourricon
   - [Проверки перед слиянием](project-tree/site.md#проверки-перед-слиянием) — Checks на каждый PR
   - [Выкладка](project-tree/site.md#выкладка) — main — это живой сайт · `/api/health`
@@ -450,11 +450,11 @@ flowchart LR
 1. **База.** Миграция: таблицы, `revoke`, функции, флаг, бакет для фото с правилами, виды сообщений Telegram, отметка в конце. Как это делается по шагам — [база данных](project-tree/database.md#по-шагам).
 2. **SQL-тесты.** Свой тест, а также точные списки: `supabase/tests/cc_grants_test.sql` (таблицы), `supabase/tests/cc_guest_functions_test.sql` (функции для гостя), `supabase/tests/cc_account_deletion_test.sql` (удаление аккаунта).
 3. **Типы.** `scripts/gen-types.sh`, закоммитить `src/integrations/supabase/types.ts`.
-4. **Данные и правила.** Модуль в `src/lib`; ключ флага — `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и его название в `src/i18n/ru.ts`; коды ошибок — `src/types/i18n.ts`, `src/i18n/errors.ts`.
+4. **Данные и правила.** Модуль в `src/lib`; ключ флага — `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и его название в `src/i18n/staffTexts.ts`; коды ошибок — `src/types/i18n.ts`, тексты — `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`.
 5. **Экраны.** Папка в `src/components`, маршруты в `src/routes` на трёх языках; переведённые адреса записаны в `src/i18n/index.ts`.
 6. **Входы.** Шапка и мобильное меню `src/components/SiteHeader.tsx`, подвал `src/components/SiteFooter.tsx`, главная `src/components/home/HomePage.tsx`, плитка `src/components/home/hero/HeroCategoryStrip.tsx`, каталог `src/components/tours/catalog/CatalogFilters.tsx`, профиль `src/components/account/ProfileHub.tsx`.
 7. **Поиск.** `src/lib/pageSeo.ts`, разметка страницы, карта сайта в `src/lib/sitemap.ts` и её маршрут.
-8. **Админка.** Раздел в `src/lib/staff.ts`, счётчик в `src/components/admin/AdminNav.tsx`, подписи журнала в `src/routes/admin.log.tsx` и `src/i18n/ru.ts`.
+8. **Админка.** Раздел в `src/lib/staff.ts`, счётчик в `src/components/admin/AdminNav.tsx`, подписи журнала в `src/routes/admin.log.tsx` и `src/i18n/staffTexts.ts`.
 9. **Сообщения.** Тексты в `supabase/functions/telegram-notify`. Функцию выкладывает `.github/workflows/deploy-functions.yml` при слиянии.
 10. **Приложения.** Новый адрес и так откроется страницей сайта внутри приложения. Страницу только на русском добавляют в `russianOnly` (`ios/Tourricon/Core/Backend/AppConfig.swift`) и `RUSSIAN_ONLY` (`android/app/src/main/java/com/tourricon/app/core/AppConfig.kt`), иначе на английском телефоне она не найдётся. Вкладку и свой маршрут задают `ios/Tourricon/App/Routes.swift` и `android/app/src/main/java/com/tourricon/app/app/Routes.kt`.
 11. **Тесты в браузере.** Спек в `e2e/`, строка в `e2e/webkit-specs.txt`, адрес админки в `e2e/admin-mobile.spec.ts`.

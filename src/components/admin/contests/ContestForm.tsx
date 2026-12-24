@@ -13,6 +13,7 @@ import {
 } from "@/components/admin/contests/ContestAdminUi";
 import { FormAlert } from "@/components/auth/AuthForm";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage } from "@/lib/contests";
 import {
   contestSlug,
@@ -28,7 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdminContestInput, ContestWinnerMode } from "@/types/contests";
 
-const t = ru.admin.contests.form;
+const t = staffTexts.admin.contests.form;
 
 const TABS = ["main", "dates", "entries", "voting", "comments", "scoring"] as const;
 type Tab = (typeof TABS)[number];
@@ -346,7 +347,7 @@ export function ContestForm({ contest }: { contest?: AdminContest }) {
           className="inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          {contest ? contest.title : ru.admin.contests.back}
+          {contest ? contest.title : staffTexts.admin.contests.back}
         </Link>
         <AdminPageHeader title={contest ? t.editTitle : t.newTitle} />
       </div>

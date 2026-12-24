@@ -3,8 +3,8 @@ import { useAuth } from "@/lib/auth";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 
 /**
- * The invitation link /u/<ник>?ref=1 (docs/xp.md, «Приглашения»): the profile
- * page remembers the inviter's nick in this browser, and the first signed-in
+ * The invitation link /u/<ник>?ref=1 (docs/xp.md, «Приглашения»), and the
+ * same on an achievement's page, /u/<ник>/a/<код>?ref=1: the page remembers the inviter's nick in this browser, and the first signed-in
  * page after the sign-up sends it once — set_invited_by(nick). The database
  * decides: once, only in the first 24 hours of the account, not oneself. The
  * nick survives the sign-in and the sign-up, Google's and Telegram's round
@@ -13,6 +13,10 @@ import { isMissingFunction, rpc } from "@/lib/rpc";
 const KEY = "tourricon:invite";
 /** An invitation older than this is forgotten: the account would be too old anyway. */
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** ?ref=1 in the address: the link invites. */
+export const parseInviteSearch = (s: Record<string, unknown>): { ref?: 1 } =>
+  s["ref"] === 1 || s["ref"] === "1" ? { ref: 1 } : {};
 
 type Stored = { nick: string; at: number };
 

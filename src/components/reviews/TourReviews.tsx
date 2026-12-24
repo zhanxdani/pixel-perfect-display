@@ -2,7 +2,7 @@ import { Flag, Star } from "lucide-react";
 import { useState } from "react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { ReportDialog } from "@/components/reviews/ReportDialog";
 import { count, formatDateIn, LOCALES, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";

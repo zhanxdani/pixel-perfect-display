@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { HotelCabinetPage } from "@/components/hotels/cabinet/HotelCabinetPage";
 import { validateHotelCabinetSearch } from "@/components/hotels/cabinet/search";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 /*
  * «Отельный бизнес» (docs/hotels-plan.md, О3): the owner's cabinet.
@@ -13,7 +12,7 @@ import { noindex } from "@/lib/seo";
  */
 export const Route = createFileRoute("/hotel-cabinet")({
   validateSearch: validateHotelCabinetSearch,
-  head: () => ({ meta: [{ title: ru.hotelCabinet.seoTitle }, noindex()] }),
+  head: staffHead((s) => s.hotelCabinet.seoTitle),
   component: HotelCabinet,
 });
 

@@ -8,6 +8,7 @@ import { DecisionDialog, Fact, Filters, Photos, WhatsApp } from "@/components/ad
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { hotelErrorMessage } from "@/lib/hotelCabinet";
 import { formatDateTime } from "@/lib/admin";
 import {
@@ -18,7 +19,7 @@ import {
   type StaffHotelApplication,
 } from "@/lib/hotelsStaff";
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 const a = t.applications;
 const tone = { new: "warning", approved: "success", rejected: "destructive" } as const;
 
@@ -150,11 +151,11 @@ function ApplicationCard({
         <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
           <button type="button" onClick={() => onDecide(true)} className={primary}>
             <Check className="h-4 w-4" />
-            {ru.admin.shop.decision.approve}
+            {staffTexts.admin.shop.decision.approve}
           </button>
           <button type="button" onClick={() => onDecide(false)} className={danger}>
             <X className="h-4 w-4" />
-            {ru.admin.shop.decision.reject}
+            {staffTexts.admin.shop.decision.reject}
           </button>
         </div>
       ) : (

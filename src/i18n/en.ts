@@ -1,20 +1,17 @@
-import privacyEn from "./legal/privacy.en";
-import termsEn from "./legal/terms.en";
 /**
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
  * Translated: the public pages (home, catalog, tour and organizer pages,
  * booking, reviews, sign-in, about, for tour operators, legal pages), the
  * traveller's cabinet, header, footer and errors, the tour editor and the
- * profile of the tour operator's cabinet (src/i18n/cabinet.ts). Sections taken
- * from ru (the rest of the tour operator's cabinet, a moderator's editing, the
- * admin panel) stay Russian: those areas have no English version.
+ * profile of the tour operator's cabinet (src/i18n/cabinet.ts). The rest of the
+ * cabinets and the admin panel are Russian only: src/i18n/staffTexts.ts.
  */
 import type { Dict } from "@/i18n";
-import ru from "@/i18n/ru";
+import dbErrorsEn from "@/i18n/dbErrors.en";
 
 export const en: Dict = {
-  ...ru,
+  dbErrors: dbErrorsEn,
   brand: {
     name: "Tourricon",
     tagline: "Tourricon — tours in Kyrgyzstan with local guides",
@@ -203,7 +200,6 @@ export const en: Dict = {
     },
   },
   pages: {
-    ...ru.pages,
     tours: {
       title: "Tours",
       description: "Tours in Kyrgyzstan with filters by region, season and length.",
@@ -1593,7 +1589,6 @@ export const en: Dict = {
   },
   langNames: { ru: "Russian", en: "English", ky: "Kyrgyz" },
   replyTemplates: {
-    ...ru.replyTemplates,
     starter: [
       {
         title: "What to bring",
@@ -1891,7 +1886,6 @@ export const en: Dict = {
       program: "day-by-day program",
       lists: "«What's included»",
     },
-    moderator: ru.tourEditor.moderator,
     moderatorEdits: {
       title: "A moderator edited the tour",
       line: "{date}: {fields}.",
@@ -2128,7 +2122,6 @@ export const en: Dict = {
     },
   },
   booking: {
-    ...ru.booking,
     /** The chat of a booking (docs/booking-chat.md). */
     chat: {
       openTourist: "Message the operator",
@@ -2246,7 +2239,6 @@ export const en: Dict = {
     total: "{total} som",
     reasonLabel: "Reason: {reason}",
     actions: {
-      ...ru.booking.actions,
       accept: "Accept",
       reject: "Decline",
       cancel: "Cancel",
@@ -2256,7 +2248,6 @@ export const en: Dict = {
       whatsapp: "Message on WhatsApp",
     },
     reasonDialog: {
-      ...ru.booking.reasonDialog,
       rejectTitle: "Decline the request",
       cancelTitle: "Cancel the request",
       text: "The {who} will see the reason.",
@@ -2288,13 +2279,12 @@ export const en: Dict = {
       ],
     },
     contacts: {
-      ...ru.booking.contacts,
       title: "Tour operator contacts",
       phone: "Phone",
       whatsapp: "WhatsApp",
+      telegram: "Telegram",
     },
     history: {
-      ...ru.booking.history,
       title: "History",
       created: "Request sent",
       byTourist: "traveller",
@@ -2302,7 +2292,6 @@ export const en: Dict = {
       byAdmin: "administrator",
     },
     statusErrors: {
-      ...ru.booking.statusErrors,
       transition_not_allowed: "This action is not available right now. Refresh the page.",
       too_early: "You can mark the tour no earlier than the chosen date.",
       reason_required: "Give a reason.",
@@ -2310,13 +2299,11 @@ export const en: Dict = {
     },
   },
   cabinet: {
-    ...ru.cabinet,
     /**
      * The tour operator's profile and «Расскажите о себе» (src/i18n/cabinet.ts);
      * the rest of the tour operator's cabinet is Russian.
      */
     organizer: {
-      ...ru.cabinet.organizer,
       onboarding: {
         title: "Tell us about yourself",
         subtitle:
@@ -2454,6 +2441,7 @@ export const en: Dict = {
       settings: {
         title: "Settings",
         plan: "Plans",
+        planName: "Free — early access",
         planNow: "Current: {name}",
         planGo: "Details",
         account: "Account",
@@ -3254,8 +3242,6 @@ export const en: Dict = {
         ok: "Got it",
       },
     },
-    terms: termsEn,
-    privacy: privacyEn,
   },
   partners: {
     badge: { brand: "Tourricon partner", gold: "Ad" },
@@ -3537,10 +3523,10 @@ export const en: Dict = {
   },
   deleteAccount: {
     title: "Delete your Tourricon account",
-    lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon app for Android.",
+    lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon apps for iPhone and Android.",
     stepsTitle: "How to delete your account",
     steps: [
-      "Sign in to Tourricon the way you signed up: email and password, Google, Telegram or WhatsApp.",
+      "Sign in to Tourricon the way you signed up: email and password, Google, Apple, Telegram or WhatsApp. Sign in with Apple is only in the iPhone app.",
       "Open «Personal details and photo» — the button below leads straight there (on a phone: Profile → Settings → Personal details and photo).",
       "At the bottom of the page, under «Delete account», tap «Delete account» and type the word «delete» to confirm.",
     ],
@@ -3555,7 +3541,7 @@ export const en: Dict = {
       "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
     deletedTitle: "What is deleted",
     deleted: [
-      "your account and sign-in methods: email, password, linked Google, Apple, Telegram and WhatsApp, browser notification subscriptions; the “Sign in with Apple” permission is revoked at Apple as well;",
+      "your account and sign-in methods: email, password, linked Google, Apple, Telegram and WhatsApp, notification subscriptions in the browser and on the phone; the “Sign in with Apple” permission is revoked at Apple as well;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",
@@ -4813,7 +4799,7 @@ export const en: Dict = {
     short: {
       bishkek: "Bishkek",
       osh_city: "Osh (city)",
-      chui: "Chuy",
+      chui: "Chüy",
       issyk_kul: "Issyk-Kul",
       naryn: "Naryn",
       talas: "Talas",

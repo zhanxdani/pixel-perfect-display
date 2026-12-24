@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatDateIn } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   monthLabel,
   periodLabel,
@@ -27,7 +28,7 @@ import {
 import { errorText } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.roadmap;
+const t = staffTexts.admin.about.roadmap;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 /** «Roadmap»: the items grouped by status, the live meter, the item dialog and deletion. */

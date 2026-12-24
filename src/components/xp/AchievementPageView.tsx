@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Share2, Swords } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { localePath, LOCALES, useLang, useT, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { rememberInvite } from "@/lib/invite";
+import { absolute } from "@/lib/seo";
+import { xpAchievementUrl } from "@/lib/xp";
 import { drawAchievementImage, xpImageFile } from "@/lib/xpImage";
 import { fetchAchievementPage, type AchievementPage } from "@/lib/xpSocial";
 import { AchievementBadge } from "./AchievementBadge";
@@ -15,19 +18,20 @@ import { put } from "./text";
  * The signed-in visitor's own reading of the page: get_achievement_page()
  * again with their session — a block or a closed account answers null and the
  * page turns into the same 404 (Review Focus 3). Before that, and for a guest,
- * what the server read as a guest.
+ * what the server read as a guest — or, when it could not (undefined), the
+ * browser's own reading.
  */
 function useViewerPage(
   username: string,
   code: string,
   lang: SiteLang,
-  initial: AchievementPage | null,
+  initial: AchievementPage | null | undefined,
 ) {
   const { user } = useAuth();
   const uid = user?.id ?? null;
   return useQuery({
     queryKey: ["xp", "achievement-page", username.toLowerCase(), code, lang, uid],
-    enabled: !!uid,
+    enabled: !!uid || initial === undefined,
     queryFn: () => fetchAchievementPage(username, code, lang),
     initialData: uid ? undefined : initial,
   });
@@ -38,24 +42,45 @@ export function AchievementPageView({
   username,
   code,
   initial,
+  invite = false,
 }: {
   username: string;
   code: string;
-  initial: AchievementPage | null;
+  /** The server's reading: null — the database does not show it, undefined — not read. */
+  initial: AchievementPage | null | undefined;
+  /** The link says ?ref=1: the owner invites (docs/xp.md, «Приглашения»). */
+  invite?: boolean;
 }) {
   const lang = useLang();
-  const { user, loading } = useAuth();
+  const { user, profile, loading } = useAuth();
   const q = useViewerPage(username, code, lang, initial);
-  const page = user && q.data !== undefined ? q.data : initial;
+  const page = q.data !== undefined ? q.data : initial;
+  // Remembered for the sign-up, unless it is one's own page (as the profile does).
+  const inviter = invite ? (page?.username ?? null) : null;
+  const known = !loading && (!user || !!profile);
+  const own = !!inviter && profile?.username?.toLowerCase() === inviter.toLowerCase();
+  useEffect(() => {
+    if (inviter && known && !own) rememberInvite(inviter);
+  }, [inviter, known, own]);
   if (!page) {
-    // Still asking with the viewer's session: an empty space, not a 404 that blinks away.
-    if (loading || (user && q.data === undefined)) return <div className="min-h-[60vh]" />;
+    // The browser could not read it either: the error page with «Обновить», not a 404.
+    if (q.isError) throw q.error;
+    // Still asking: an empty space, not a 404 that blinks away.
+    if (loading || q.data === undefined) return <div className="min-h-[60vh]" />;
     return <NotFoundPage />;
   }
-  return <AchievementCard page={page} lang={lang} />;
+  return <AchievementCard page={page} lang={lang} invite={invite && !own} />;
 }
 
-function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang }) {
+function AchievementCard({
+  page,
+  lang,
+  invite,
+}: {
+  page: AchievementPage;
+  lang: SiteLang;
+  invite: boolean;
+}) {
   const d = useT();
   const t = d.xpSocial.page;
   const nick = page.username;
@@ -65,7 +90,8 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
     year: "numeric",
     timeZone: "Asia/Bishkek",
   }).format(new Date(page.unlocked_at));
-  const profile = localePath(lang, `/u/${encodeURIComponent(nick)}`);
+  // With an invitation the profile asks «Добавить в друзья?».
+  const profile = `${localePath(lang, `/u/${encodeURIComponent(nick)}`)}${invite ? "?ref=1" : ""}`;
   return (
     <div className="container-page py-10 md:py-16" data-testid="achievement-page">
       <article className="mx-auto flex max-w-xl flex-col items-center gap-5 rounded-[24px] border border-border bg-card p-6 text-center shadow-[var(--shadow-card)] md:p-10">
@@ -124,8 +150,8 @@ function AchievementCard({ page, lang }: { page: AchievementPage; lang: SiteLang
 
 /**
  * The owner's own page: «Поделиться» with the picture of task 3 (stories
- * format, docs/xp-share.md). The link is this page — its preview is the
- * picture drawn in advance; the QR on the picture is the owner's invitation
+ * format, docs/xp-share.md). The link is this page with ?ref=1 — its preview is
+ * the picture drawn in advance; the QR on the picture is the owner's invitation
  * link /u/<ник>?ref=1 (docs/xp.md, «Приглашения»).
  */
 function OwnerShare({ page, lang }: { page: AchievementPage; lang: SiteLang }) {
@@ -135,10 +161,10 @@ function OwnerShare({ page, lang }: { page: AchievementPage; lang: SiteLang }) {
   if (!profile?.username || profile.username.toLowerCase() !== page.username.toLowerCase()) {
     return null;
   }
-  const origin = typeof window === "undefined" ? "https://tourricon.com" : window.location.origin;
-  const nick = encodeURIComponent(page.username);
-  const url = `${origin}${localePath(lang, `/u/${nick}/a/${encodeURIComponent(page.code)}`)}`;
-  const inviteUrl = `${origin}${localePath(lang, `/u/${nick}`)}?ref=1`;
+  const url = xpAchievementUrl(page.username, page.code, lang);
+  const inviteUrl = absolute(
+    `${localePath(lang, `/u/${encodeURIComponent(page.username)}`)}?ref=1`,
+  );
   const text = page.share_text || page.name;
   return (
     <>

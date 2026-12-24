@@ -2,7 +2,8 @@ import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Field, LangFields } from "@/components/admin/about/AboutAdminUi";
-import { dialogButton, dialogField, rowButton, Tabs } from "@/components/admin/AdminUi";
+import { dialogButton, dialogField, rowButton } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { GuideBody } from "@/components/guides/GuideBody";
 import {
@@ -14,8 +15,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import { dictionary, SITE_LANGS, type SiteLang } from "@/i18n";
+import { SITE_LANGS, type SiteLang, useDictionary } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   blockHasText,
@@ -39,9 +41,9 @@ import {
 import { MediaFileError } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.hikeGuides;
+const t = staffTexts.admin.hikeGuides;
 const f = t.form;
-const LANG_LABELS = ru.admin.about.langs;
+const LANG_LABELS = staffTexts.admin.about.langs;
 
 const empty = (category: GuideCategory): GuidePayload => ({
   slug: "",
@@ -220,7 +222,7 @@ function GuideForm({
       {formError ? <FormAlert>{formError}</FormAlert> : null}
 
       <div className="-mb-4">
-        <Tabs
+        <SegmentedTabs
           value={tab}
           onChange={setTab}
           items={[
@@ -323,8 +325,8 @@ function GuideForm({
                 {coverBusy
                   ? f.uploading
                   : form.cover_url
-                    ? ru.admin.about.replace
-                    : ru.admin.about.upload}
+                    ? staffTexts.admin.about.replace
+                    : staffTexts.admin.about.upload}
               </button>
               {form.cover_url ? (
                 <button
@@ -334,7 +336,7 @@ function GuideForm({
                   className={ghostButton}
                 >
                   <X className="h-4 w-4" />
-                  {ru.admin.about.remove}
+                  {staffTexts.admin.about.remove}
                 </button>
               ) : null}
               <input
@@ -366,7 +368,7 @@ function GuideForm({
             <legend className="text-[13px] font-semibold text-foreground">{f.body}</legend>
             <p className="text-[13px] text-muted-foreground">{f.bodyHint}</p>
             <div className="-mb-4" aria-label={f.bodyLang}>
-              <Tabs
+              <SegmentedTabs
                 value={bodyLang}
                 onChange={setBodyLang}
                 items={SITE_LANGS.map((l) => ({
@@ -580,11 +582,11 @@ function GuidePreview({
   onLang: (lang: SiteLang) => void;
 }) {
   const g = previewGuide(form, lang);
-  const d = dictionary(lang).guides;
+  const d = useDictionary(lang).guides;
   return (
     <div className="flex flex-col gap-3">
       <div className="-mb-4" aria-label={f.previewLang}>
-        <Tabs
+        <SegmentedTabs
           value={lang}
           onChange={onLang}
           items={SITE_LANGS.map((l) => ({ value: l, label: LANG_LABELS[l] }))}

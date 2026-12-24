@@ -12,16 +12,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAuth } from "@/lib/auth";
 import { canOpen, currentSection, MODERATOR_HOME } from "@/lib/staff";
 import { cn } from "@/lib/utils";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({
-    meta: [{ title: `${ru.cabinet.admin.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.panel.title} — Tourricon`),
   component: () => (
     <RequireRole need="moderator">
       <AdminLayout />
@@ -29,8 +27,8 @@ export const Route = createFileRoute("/admin")({
   ),
 });
 
-const t = ru.admin.nav;
-const s = ru.admin.shell;
+const t = staffTexts.admin.nav;
+const s = staffTexts.admin.shell;
 
 /**
  * The panel (docs/moderators.md, docs/admin-redesign/README.md): its own bar
@@ -58,13 +56,13 @@ function AdminLayout() {
   useEffect(() => {
     if (allowed || warned.current === pathname) return;
     warned.current = pathname;
-    toast(ru.admin.moderatorOnly);
+    toast(staffTexts.admin.moderatorOnly);
     void navigate({ to: MODERATOR_HOME, replace: true });
   }, [allowed, pathname, navigate]);
 
   // The mobile shell shows document.title as the screen's name: «Модерация» for moderators.
   useEffect(() => {
-    if (!admin) document.title = `${ru.admin.panel.moderator} — Tourricon`;
+    if (!admin) document.title = `${staffTexts.admin.panel.moderator} — Tourricon`;
   }, [admin, pathname]);
 
   // One tab is lit: «Опыт: сводка» (/admin/xp) is not, on «Журнал опыта» (/admin/xp/ledger).
@@ -72,7 +70,7 @@ function AdminLayout() {
   // address while hidden from the tabs (docs/xp-claims.md) still shows its group.
   const current = currentSection(nav.allSections, pathname);
   const group = nav.groups.find((g) => g.id === current?.group && g.id !== "today");
-  const title = admin ? ru.admin.panel.admin : ru.admin.panel.moderator;
+  const title = admin ? staffTexts.admin.panel.admin : staffTexts.admin.panel.moderator;
   // The current tab in view: «Настройки опыта» is past the edge of a phone.
   const tabsRef = useRef<HTMLUListElement>(null);
   useEffect(() => {

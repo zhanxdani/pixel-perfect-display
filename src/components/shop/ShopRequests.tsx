@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { ShopReviewDialog } from "@/components/shop/ShopReviews";
 import { ListSkeleton } from "@/components/Skeletons";
 import {

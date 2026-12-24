@@ -9,7 +9,7 @@ import {
   table,
 } from "@/components/admin/AdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   formatDateTime,
   PAGE_SIZE,
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/admin/moderation/")({
   component: ModerationPage,
 });
 
-const t = ru.admin.moderation;
+const t = staffTexts.admin.moderation;
 const cols = t.columns;
 const HOUR = 60 * 60 * 1000;
 
@@ -142,7 +142,7 @@ function ModerationPage() {
               </thead>
               <tbody>
                 {tours.data.rows.length === 0 ? (
-                  <TableMessage colSpan={7}>{ru.admin.table.empty}</TableMessage>
+                  <TableMessage colSpan={7}>{staffTexts.admin.table.empty}</TableMessage>
                 ) : (
                   tours.data.rows.map((tour) => {
                     const now = Date.now();
@@ -172,7 +172,10 @@ function ModerationPage() {
                           {tour.regions.join(", ") || "—"}
                         </td>
                         <td className={cn(table.td, "whitespace-nowrap text-right tabular-nums")}>
-                          {ru.admin.tours.som.replace("{price}", formatPrice(tour.price_kgs))}
+                          {staffTexts.admin.tours.som.replace(
+                            "{price}",
+                            formatPrice(tour.price_kgs),
+                          )}
                         </td>
                         <td
                           className={cn(table.td, "whitespace-nowrap text-muted-foreground")}

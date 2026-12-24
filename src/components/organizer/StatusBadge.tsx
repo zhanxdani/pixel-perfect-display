@@ -1,4 +1,4 @@
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import type { TourStatus } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export function StatusBadge({ status }: { status: TourStatus }) {
         styles[status],
       )}
     >
-      {ru.cabinet.organizer.tours.status[status]}
+      {staffTexts.organizer.tours.status[status]}
     </span>
   );
 }

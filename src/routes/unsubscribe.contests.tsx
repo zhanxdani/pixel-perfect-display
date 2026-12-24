@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { UnsubscribePage } from "@/components/contests/UnsubscribePage";
-import ru from "@/i18n/ru";
 import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/unsubscribe/contests")({
   validateSearch: (s: Record<string, unknown>): { token?: string } =>
     typeof s["token"] === "string" && s["token"] ? { token: s["token"] } : {},
   head: () => ({
-    meta: [{ title: `${ru.contests.unsubscribe.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ru").contests.unsubscribe.title} — Tourricon` }, noindex()],
   }),
   component: Unsubscribe,
 });

@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { ExternalLink } from "lucide-react";
 import { OrganizerProfileForm } from "@/components/organizer/OrganizerProfileForm";
 import { OrganizerTranslationForm } from "@/components/organizer/OrganizerTranslationForm";
 import { TelegramSection } from "@/components/account/TelegramSection";
 import { WhatsAppSection } from "@/components/account/WhatsAppSection";
-import ru from "@/i18n/ru";
 import { useCabinetT } from "@/i18n/cabinet";
 import { useMyOrganizer } from "@/lib/organizer";
 import { translationTargets } from "@/lib/translations";
@@ -12,7 +12,7 @@ import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/profile")({
   head: () => ({
-    meta: [{ title: `${ru.cabinet.organizer.profile.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ru").cabinet.organizer.profile.title} — Tourricon` }, noindex()],
   }),
   component: OrganizerProfilePage,
 });

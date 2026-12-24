@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDate } from "@/lib/admin";
 import { contestErrorMessage } from "@/lib/contests";
 import {
@@ -39,8 +39,8 @@ import {
 } from "@/lib/contestsAdmin";
 import type { AdminContestVoter } from "@/types/contests";
 
-const t = ru.admin.contests.votes;
-const ct = ru.admin.contests;
+const t = staffTexts.admin.contests.votes;
+const ct = staffTexts.admin.contests;
 
 /** The anti-fraud report as readable cards, voters, annulling and bans. */
 export function VotesTab({ contest }: { contest: AdminContest }) {

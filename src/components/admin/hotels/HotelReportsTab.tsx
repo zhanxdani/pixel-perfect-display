@@ -5,9 +5,9 @@ import { Tag } from "@/components/admin/AdminUi";
 import { card, danger, empty, neutral, primary, useLast } from "@/components/admin/moderation";
 import { Filters, HideReviewDialog } from "@/components/admin/ModerationUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { TableSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { hotelErrorMessage } from "@/lib/hotelCabinet";
 import { formatDateTime } from "@/lib/admin";
 import {
@@ -19,7 +19,7 @@ import {
   type StaffHotelReport,
 } from "@/lib/hotelsStaff";
 
-const r = ru.admin.hotels.reports;
+const r = staffTexts.admin.hotels.reports;
 const tone = { new: "warning", resolved: "destructive", dismissed: "muted" } as const;
 
 /** «Жалобы»: on the guests' reviews. A hidden review can be shown again. */

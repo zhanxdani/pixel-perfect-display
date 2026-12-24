@@ -20,7 +20,7 @@
 | Профиль   | `src/components/account/WhatsAppSection.tsx` — в профиле туриста и организатора, под блоком Telegram                                                                    |
 | Тексты    | `auth.whatsapp` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; политика конфиденциальности (`src/i18n/legal/privacy.*.ts`); тексты сообщения — в `message.ts`                    |
 | Telegram  | «Новый вход через WhatsApp» — вид `whatsapp_login` в `supabase/functions/telegram-notify/templates.ts`                                                                  |
-| Админка   | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/ru.ts`                                                   |
+| Админка   | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/staffTexts.ts`                                           |
 | E2E       | `e2e/whatsapp-message.spec.ts`, `e2e/whatsapp.spec.ts`; заглушка Cloud API в `e2e/support/transitpay-mock.mjs` (`/whatsapp-api/<версия>/<id>/messages`)                 |
 
 ![Шаг с сообщением на телефоне](images/whatsapp-message-mobile.png)

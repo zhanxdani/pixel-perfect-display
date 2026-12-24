@@ -13,11 +13,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { dayOf, endOfDay, useSetTourTopPick, useStaffFeatured } from "@/lib/featuredAdmin";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.featured;
+const t = staffTexts.admin.featured;
 
 /**
  * «Топ-выбор» on a tour's admin page (docs/top-picks.md): on or off, with an

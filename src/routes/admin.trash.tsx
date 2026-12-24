@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminPageHeader, Tabs } from "@/components/admin/AdminUi";
+import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { TrashList } from "@/components/trash/TrashList";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAuth } from "@/lib/auth";
 import { noindex } from "@/lib/seo";
 import { isAdminProfile } from "@/lib/staff";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/admin/trash")({
   component: TrashPage,
 });
 
-const t = ru.trash;
+const t = staffTexts.trash;
 
 /** The function is missing: the migration is not applied yet. */
 const notReady = (error: unknown) => {
@@ -48,7 +49,7 @@ function TrashPage() {
     <div>
       <AdminPageHeader title={t.title} count={list.data ? all.length : undefined} />
       <p className="-mt-2 mb-5 max-w-3xl text-[14px] text-muted-foreground">{t.hint}</p>
-      <Tabs<TrashKind | "all">
+      <SegmentedTabs<TrashKind | "all">
         value={search.kind ?? "all"}
         onChange={(v) => void navigate({ search: v === "all" ? {} : { kind: v }, replace: true })}
         items={[

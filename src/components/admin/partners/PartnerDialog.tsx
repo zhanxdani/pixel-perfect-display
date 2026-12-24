@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   LogoFileError,
@@ -29,7 +30,7 @@ import {
 } from "@/lib/partners";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.partners;
+const t = staffTexts.admin.partners;
 const f = t.form;
 const DESCRIPTION_MAX = 3000;
 
@@ -128,7 +129,7 @@ function PartnerForm({
     } catch (e) {
       setErrors((s) => ({
         ...s,
-        logo: e instanceof LogoFileError ? e.message : ru.admin.home.uploadFailed,
+        logo: e instanceof LogoFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     } finally {
       setUploading(false);

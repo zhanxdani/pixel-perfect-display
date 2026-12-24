@@ -18,8 +18,9 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { dbErrorMessage } from "@/i18n/errors";
-import { organizerWhatsappLink } from "@/lib/booking";
+import { useOrganizerWhatsappLink } from "@/lib/booking";
 import { downloadCsv } from "@/lib/csv";
 import { departureDate } from "@/lib/departures";
 import { hasNativeTabs } from "@/lib/iosApp";
@@ -36,15 +37,15 @@ import {
   type Participant,
   type ParticipantsList,
 } from "@/lib/participants";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag, useSiteFlagsQuery } from "@/lib/siteFlags";
 import { plural } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
-const t = ru.cabinet.organizer.participants;
+const t = staffTexts.organizer.participants;
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/departures/$departureId")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.organizer.participants.title} — Tourricon`),
   component: ParticipantsPage,
 });
 
@@ -276,7 +277,7 @@ function ParticipantCard({
   canMark: boolean;
 }) {
   const tel = telLink(p.contact_phone);
-  const wa = organizerWhatsappLink({
+  const wa = useOrganizerWhatsappLink({
     phone: p.contact_phone,
     name: p.contact_name,
     language: p.language,

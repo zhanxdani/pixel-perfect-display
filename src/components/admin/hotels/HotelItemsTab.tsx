@@ -10,6 +10,7 @@ import { rangeRu, som, somPer, upToGuestsRu } from "@/components/hotels/cabinet/
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useHotelsOn } from "@/lib/hotelsCategory";
 import { formatDateTime } from "@/lib/admin";
 import {
@@ -26,7 +27,7 @@ import {
   type StaffHotel,
 } from "@/lib/hotelsStaff";
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 const m = t.items;
 const months = ru.tourPage.weather.monthsLong;
 const tone = {
@@ -162,7 +163,7 @@ function HotelCard({
           ) : null}
         </div>
         <span className="flex flex-wrap gap-1.5">
-          <Tag tone={tone[x.status]}>{ru.hotelCabinet.status[x.status]}</Tag>
+          <Tag tone={tone[x.status]}>{staffTexts.hotelCabinet.status[x.status]}</Tag>
           {x.edited_after_review ? <Tag tone="warning">{m.edited}</Tag> : null}
           {x.status === "published" && !x.is_active ? <Tag>{m.hidden}</Tag> : null}
           {!x.host.is_active ? <Tag tone="destructive">{m.hostOff}</Tag> : null}
