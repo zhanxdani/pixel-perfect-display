@@ -58,6 +58,10 @@ begin
   delete from public.esim_emails e
   where e.kind in ('order_ready', 'order_failed')
     and e.order_id in (select o.id from public.esim_orders o where o.user_id = old.id);
+  -- Письма команде о том же заказе остаются без адреса.
+  update public.esim_emails e
+  set data = e.data - 'email'
+  where e.data ? 'email' and e.order_id in (select o.id from public.esim_orders o where o.user_id = old.id);
   return old;
 end
 $function$;
@@ -89,6 +93,14 @@ where n.dedupe_key like 'social:%'
 delete from public.esim_emails e
 using public.esim_orders o
 where o.id = e.order_id and o.user_id is null and e.kind in ('order_ready', 'order_failed');
+update public.esim_emails e
+set data = e.data - 'email'
+from public.esim_orders o
+where o.id = e.order_id and o.user_id is null and e.data ? 'email';
+-- Кто из группы друга удалился раньше, уже не узнать. Отправленное и
+-- неудавшееся второй раз не уходит, поэтому имена группы из него убираются у всех.
+update public.telegram_notifications n set data = n.data - 'group' where n.status in ('sent', 'failed') and n.data ? 'group';
+update public.booking_emails e set data = e.data - 'group' where e.status in ('sent', 'failed') and e.data ? 'group';
 
 -- ====================================================================
 -- 2. Заблокированному аккаунту не пишут
@@ -219,9 +231,9 @@ language sql
 stable
 set search_path = public
 as $$
-  select r.status = 'accepted'
+  select coalesce(r.status = 'accepted'
     or (r.status = 'cancelled' and r.cancelled_by = 'host'
-      and (r.status_at at time zone 'Asia/Bishkek')::date >= r.check_in)
+      and (r.status_at at time zone 'Asia/Bishkek')::date >= r.check_in), false)
 $$;
 revoke all on function public._hotel_guest_stayed(public.hotel_requests) from public, anon, authenticated;
 

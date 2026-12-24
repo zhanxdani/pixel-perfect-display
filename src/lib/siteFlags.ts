@@ -88,24 +88,32 @@ export function useSiteFlagsQuery() {
   return useQuery({ queryKey: KEY, staleTime: STALE, queryFn: readSiteFlags });
 }
 
+/** How long a loader waits for the flags (docs/seo.md, «Ответ сервера»). */
+const LOADER_FLAGS_TIMEOUT_MS = 1500;
+
 /**
  * For a loader (health audit HA-0022). On the server: through the server's
  * short memory (src/lib/serverCache.ts, up to a minute), not into the
  * request's query cache — the header drawn on the server must not see
  * switches the browser does not have yet. In the browser: the query the
  * header has already made, so a click on a filter asks nothing again.
+ *
+ * That query asks four times before it gives up, about 7 seconds: the loader
+ * does not wait for it. Not read, or not in time — «none» for this page's
+ * loader only; the page has the query itself.
  */
 export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
-  // A failed read is kept nowhere: it is «none» for this page's loader only.
-  const read =
-    typeof window !== "undefined" && queryClient
-      ? queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags })
-      : serverCached("site-flags", readSiteFlags);
-  return read.catch(() => ({}));
+  if (typeof window === "undefined" || !queryClient) {
+    return serverCached("site-flags", readSiteFlags).catch(() => ({}));
+  }
+  const flags = await loaderRead({
+    queryKey: KEY,
+    read: () => queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags }),
+    timeoutMs: LOADER_FLAGS_TIMEOUT_MS,
+    label: "site flags",
+  });
+  return flags ?? {};
 }
-
-/** How long the root loader waits for the flags (docs/seo.md, «Ответ сервера»). */
-const ROOT_FLAGS_TIMEOUT_MS = 1500;
 
 /**
  * For the root loader (src/routes/__root.tsx): the flags for the page drawn
@@ -119,7 +127,7 @@ export async function loadRootSiteFlags(queryClient?: QueryClient): Promise<Site
     (await loaderRead({
       queryKey: KEY,
       read: () => loadSiteFlags(queryClient),
-      timeoutMs: ROOT_FLAGS_TIMEOUT_MS,
+      timeoutMs: LOADER_FLAGS_TIMEOUT_MS,
       label: "site flags",
     })) ?? {}
   );

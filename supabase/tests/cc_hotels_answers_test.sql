@@ -351,6 +351,8 @@ select pg_temp.stay('first_day', 0, 2);
 select pg_temp.answer('first_day', 7, 'cancelled', 'Номер занят');
 select pg_temp.pass('first_day', 2);
 select pg_temp.eq(pg_temp.review(4, 'first_day'), 'ok', '5a) cancelled on the day of arrival: a review, too');
+select pg_temp.eq(public._hotel_guest_stayed(jsonb_populate_record(null::public.hotel_requests, '{"status": "cancelled"}'))::text,
+  'false', '5a) cancelled, by whom and when is not written: not a stay');
 
 select pg_temp.ask('before', 4, 7, 50);
 select pg_temp.answer('before', 7, 'accepted');

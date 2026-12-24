@@ -418,12 +418,13 @@ select public.send_team_message('Аллергия на орехи: что дел
 select pg_temp.act_as_system();
 update public.bookings set status = 'cancelled' where id = (select id from ids where name = 'q_tour');
 update public.shop_requests set status = 'cancelled' where id = (select id from ids where name = 'q_shop');
--- An application for a shop, and the letter about a paid eSIM.
+-- An application for a shop, and the letters about a paid eSIM: to the person and to the team.
 insert into public.shop_seller_applications (id, user_id, name, kind, city, address, hours, about, whatsapp, document_path)
 values (pg_temp.q(32), pg_temp.q(1), 'Лавка', 'both', 'Ош', 'Базар', '10–18', 'Палатки и спальники', '996700909808', pg_temp.q(1) || '/a.pdf');
 insert into public.esim_orders (id, client_request_id, user_id, package_id, package, price_usd, cost_usd, status)
 values (pg_temp.q(51), 'queue-order', pg_temp.q(1), pg_temp.q(50), '{"name": "1 GB"}', 2, 1, 'issued');
-select public.esim_notify_buyer('order_ready', o) from public.esim_orders o where o.id = pg_temp.q(51);
+select public.esim_notify_buyer('order_ready', o), public.esim_alert('admin_new_order', o.id::text, o.id, public.esim_order_brief(o))
+from public.esim_orders o where o.id = pg_temp.q(51);
 -- The friend books for the two of them: the organizer reads both names.
 insert into public.group_trips (id, code, tour_id, host_id, desired_date, seats)
 values (pg_temp.q(60), 'cccccccccccccccccc60', pg_temp.q(21), pg_temp.q(6), pg_temp.day(30), 2);
@@ -435,7 +436,7 @@ values (pg_temp.q(61), pg_temp.q(21), pg_temp.q(6), 'Подруга', '+996 555 
 create function pg_temp.person() returns text[] language sql stable as $$
   select pg_temp.traces('Жылдызкан', '909 808', '909808', 'jyldyz', 'Аллергия') $$;
 select pg_temp.check(pg_temp.person() @> array['booking_emails booking_new', 'booking_emails hotel_request_new',
-    'esim_emails order_ready', 'push_notifications booking_new', 'push_notifications chat_message',
+    'esim_emails admin_new_order', 'esim_emails order_ready', 'push_notifications booking_new', 'push_notifications chat_message',
     'telegram_chat_notifications chat_message', 'telegram_chat_notifications team_inbox',
     'telegram_notifications booking_new', 'telegram_shop_notifications hotel_request_cancelled',
     'telegram_shop_notifications hotel_request_new', 'telegram_shop_notifications shop_application_new',
@@ -466,5 +467,8 @@ select pg_temp.check(
   (select n.data ->> 'name' = 'Аккаунт удалён' and n.data ->> 'item_title' = 'Спальник'
    from public.telegram_shop_notifications n where n.kind = 'shop_request_new' and n.user_id = pg_temp.q(3)),
   '6) the shop''s message stays without the person');
+select pg_temp.check(
+  (select count(*) > 0 and bool_and(e.data ? 'number' and not e.data ? 'email') from public.esim_emails e where e.kind = 'admin_new_order' and e.order_id = pg_temp.q(51)),
+  '6) the team''s letter about the eSIM order stays, without the buyer''s address');
 
 rollback;

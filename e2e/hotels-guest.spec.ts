@@ -533,7 +533,12 @@ test("the switches cannot be read: the open section stays open", async ({ page }
   await fail();
   await page.goto("/hotels");
   await expect.poll(() => failed).toBeGreaterThan(0);
-  await page.waitForTimeout(1000);
+  // …and another page does not wait for the read to be given up (about 7 seconds).
+  await result(page, LAKE.title).click();
+  await expect(page.getByRole("heading", { level: 1, name: LAKE.title })).toBeVisible({
+    timeout: 4000,
+  });
+  await page.goBack();
   await expect(result(page, LAKE.title)).toBeVisible();
   await expect(closed).toHaveCount(0);
   await page.unroute("**/rest/v1/rpc/get_site_flags*");
