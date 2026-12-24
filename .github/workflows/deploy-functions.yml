@@ -29,7 +29,18 @@ permissions:
   contents: read
 
 jobs:
+  # «Run workflow» offers every branch: the functions of another one than main
+  # never go out, and the run says so (health audit HA-0049).
+  not-main:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Выкладываются только функции из main: запустите Deploy functions ещё раз и выберите main в списке «Use workflow from»."
+          exit 1
+
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

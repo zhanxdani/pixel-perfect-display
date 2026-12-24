@@ -309,7 +309,7 @@
 - Цвета и отступы заданы переменными в `src/styles.css`. Главный цвет — бирюзовый.
 - Шрифт Manrope лежит в репозитории; буквы Ң и ң берутся из Onest, потому что в Manrope их нет.
 - В `src/components/ui` 46 элементов shadcn на Radix. 23 из них никто за пределами этой папки не подключает.
-- Библиотеки форм react-hook-form и zod установлены, но страницы ими не пользуются: формы написаны на обычном состоянии React.
+- Библиотека форм react-hook-form установлена, но страницы ею не пользуются: формы написаны на обычном состоянии React.
 - Графики Recharts есть в трёх местах: воронка администратора, здоровье системы (`/admin/health`) и статистика тура. Все рисует общий TrendChart.
 - Иконки — lucide-react.
 
@@ -426,7 +426,7 @@
 Пакеты ставит Bun, собирает Vite с Rolldown и Nitro. Результат — воркер и статика в .output.
 
 - Команды: bun install, bun run dev (порт 8080), bun run build, bun run lint, bun run format:check.
-- Версии из bun.lock: React 19.2.8, TypeScript 5.9.3, Vite 8.1.5, Rolldown 1.2.1, Nitro 3.0.260603-beta, Tailwind 4.3.3, supabase-js 2.117.1.
+- Версии из bun.lock: React 19.2.8, TypeScript 5.9.3, Vite 8.1.7, Rolldown 1.2.1, Nitro 3.0.260603-beta, Tailwind 4.3.3, supabase-js 2.117.1.
 - Пакеты сборки (@tanstack/react-router, react-start, router-plugin, vite, nitro, rolldown) закреплены и поднимаются только руками, все вместе.
 - Bun не ставит пакеты моложе суток (bunfig.toml).
 - В bun.lock не должно быть адресов хранилищ: это проверяет «Checks».
@@ -679,5 +679,5 @@ Dependabot по понедельникам предлагает обновлен
 - Страница `/esim` всегда закрыта от поиска, даже при открытых продажах: `extraHead` ставит noindex (`src/lib/pageSeo.ts`).
 - Демо-данные из поиска убирает константа `INDEX_DEMO_CONTENT`. Пробных партнёров и магазины сайт узнаёт по адресу demo-, поэтому настоящий адрес так начинать нельзя (`src/lib/pageLangs.ts`, `src/lib/shop.ts`).
 - Для Telegram и iPhone мало зелёных «Checks»: они идут только в Chromium. Перед слиянием запускают «Nightly WebKit» на своей ветке (`AGENTS.md`, `.github/workflows/nightly-webkit.yml`).
-- Команда wrangler требует Node 22.12 или новее, стенд e2e — 22.18. В README указано Node 20+, этого хватит только для разработки (`.github/workflows/deploy.yml`, `e2e/README.md`).
+- Команда wrangler требует Node 22.12 или новее, стенд e2e — 22.18. Версия для всех заданий GitHub и для своего компьютера — в `.nvmrc` (`docs/deploy.md`, `e2e/README.md`).
 - Включён ли раздел на сайте, по коду не видно: флаги меняют в админке, состояние хранит боевая база (`src/lib/siteFlags.ts`).
