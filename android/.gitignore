@@ -10,11 +10,13 @@ captures/
 .externalNativeBuild/
 .cxx/
 
-# Builds and keys: never in the repository (docs/android-app.md, «Подпись»)
+# Builds and keys: never in the repository (docs/android-app.md, «Ключ владельца»)
 *.apk
 *.aab
 *.idsig
 *.jks
 *.keystore
+*.p12
+keystore-base64.txt
 app/release/
 app/google-services.json

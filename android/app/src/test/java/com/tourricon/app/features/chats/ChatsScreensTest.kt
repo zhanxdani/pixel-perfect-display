@@ -141,8 +141,10 @@ class ChatsScreensTest : ScreenTest() {
         compose.onNodeWithText("Кочевник Тур").performClick()
         await("Нужны ли свои кошки")
         compose.onNodeWithText("Айжан Осмонова").assertExists()
-        assertTrue(navigator.routes(AppTab.CHATS).isEmpty())
+        assertEquals(1, navigator.routes(AppTab.CHATS).size)
         shot("chats-tablet")
+        back()
+        compose.onNodeWithText("Выберите переписку слева").assertExists()
     }
 
     @Test fun theConversation() {

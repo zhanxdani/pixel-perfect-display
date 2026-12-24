@@ -70,6 +70,7 @@ import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.OrganizerPart
 import com.tourricon.app.app.Route
+import com.tourricon.app.app.routeBeside
 import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.backend.Session
 import com.tourricon.app.core.design.AlaToo
@@ -82,6 +83,8 @@ import com.tourricon.app.core.design.ReadableWidth
 import com.tourricon.app.core.design.RowGroup
 import com.tourricon.app.core.design.SectionHeader
 import com.tourricon.app.core.design.Space
+import com.tourricon.app.features.updates.UpdateRow
+import com.tourricon.app.features.updates.VersionLine
 import kotlinx.coroutines.launch
 
 /**
@@ -123,10 +126,12 @@ fun ProfileRoot() {
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                 )
+                if (LocalGraph.current.updates.release != null) RowGroup(listOf({ UpdateRow() }))
                 when (val own = session) {
                     null -> Guest()
                     else -> Person(own, model)
                 }
+                VersionLine()
             }
         }
     }
@@ -208,7 +213,7 @@ private fun Section(title: Int, content: @Composable () -> Unit) {
 @Composable
 private fun Row(title: Int, icon: ImageVector, route: Route) {
     val navigator = LocalNavigator.current
-    ListRow(stringResource(title), icon) { navigator.push(route) }
+    ListRow(stringResource(title), icon, isOpen = routeBeside() == route) { navigator.push(route) }
 }
 
 /** The ridge, the person's photo on its edge, and who they are. */

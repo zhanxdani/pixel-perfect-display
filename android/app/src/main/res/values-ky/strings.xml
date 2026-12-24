@@ -44,4 +44,16 @@
     <string name="widget_sample_days">5 күндөн кийин</string>
     <string name="widget_sample_of">9 ичинен</string>
     <string name="widget_sample_left">дагы 12 күн</string>
+    <!-- New versions from the site (features/updates). -->
+    <string name="update_title">Жаңы версия бар</string>
+    <string name="update_news">Эмне жаңырды</string>
+    <string name="update_permission">Телефон Tourricon колдонмо орното алабы деп сурайт. Бир жолу уруксат бериңиз: кийин жаңыртуулар эки басуу менен орнотулат.</string>
+    <string name="update_loading">Жүктөлүүдө: {all} ичинен {done}</string>
+    <string name="update_get">Жаңыртуу</string>
+    <string name="update_install">Орнотуу</string>
+    <string name="update_later">Кийинчерээк</string>
+    <string name="update_failed">Жүктөлгөн жок. Тармакты текшерип, кайра аракет кылыңыз.</string>
+    <string name="update_broken">Файл бузулуп келди. Кайра жүктөңүз.</string>
+    <string name="update_check">Жаңыртууну текшерүү</string>
+    <string name="update_none">Сизде акыркы версия.</string>
 </resources>

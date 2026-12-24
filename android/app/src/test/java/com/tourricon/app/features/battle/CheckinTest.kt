@@ -82,7 +82,7 @@ class CheckinTest : ScreenTest() {
         navigator.show(AppTab.BATTLE)
         navigator.push(Route.Checkin)
         compose.runOnUiThread { graph.start() }
-        show(graph) { RootView() }
+        show(graph) { RootView(navigator) }
         return graph
     }
 

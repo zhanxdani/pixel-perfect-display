@@ -19,6 +19,8 @@
     <uses-feature
         android:name="android.hardware.location.gps"
         android:required="false" />
+    <!-- New versions from the site (features/updates); the build for Google Play goes without it (src/play). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <queries>
         <!-- The browser that shows Google's sign-in page. -->
@@ -149,7 +151,8 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- The phone's camera writes a photo for a contest here, and nothing else is shared. -->
+        <!-- The phone's camera writes a photo for a contest here, and the phone's
+             installer reads the new version; nothing else is shared. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

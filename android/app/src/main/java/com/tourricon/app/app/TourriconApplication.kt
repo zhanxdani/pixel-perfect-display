@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.work.Configuration
+import com.tourricon.app.BuildConfig
 import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.backend.AuthApi
 import com.tourricon.app.core.backend.Backend
@@ -25,10 +26,11 @@ import com.tourricon.app.features.chats.PhonePush
 import com.tourricon.app.features.hike.HikeSection
 import com.tourricon.app.features.passport.PassportSection
 import com.tourricon.app.features.tours.ToursSection
-import java.io.File
-import java.time.Instant
+import com.tourricon.app.features.updates.Updates
 import com.tourricon.app.features.widgets.HomeWidgets
 import com.tourricon.app.features.widgets.setShortcuts
+import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,6 +63,7 @@ class AppGraph(
     vault: SessionVault = KeystoreVault(context),
     supabaseUrl: String = AppConfig.SUPABASE_URL,
     site: String = AppConfig.SITE,
+    updatesAddress: String = BuildConfig.UPDATES,
     now: () -> Instant = Instant::now,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -85,6 +88,7 @@ class AppGraph(
     val battle = BattleSection(context, backend, sessions, outbox, scope, now)
     val passport = PassportSection(context, backend, sessions, scope, now)
     val widgets = HomeWidgets(context, sessions, hike, battle, scope, now)
+    val updates = Updates(context, http, updatesAddress, scope, now)
     val push = PhonePush(context, chats, sessions, hike, GoogleMessages.start(context))
 
     /** Sections register their work here, before the queue starts. */

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Hiking
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +63,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import com.tourricon.app.R
 import com.tourricon.app.core.PollPlan
@@ -74,7 +74,9 @@ import com.tourricon.app.core.design.AppTheme
 import com.tourricon.app.core.design.SharedPhotos
 import com.tourricon.app.core.design.badgeText
 import com.tourricon.app.core.design.isDark
+import com.tourricon.app.features.chats.NoConversation
 import com.tourricon.app.features.passport.StampArrival
+import com.tourricon.app.features.updates.UpdateOffer
 
 private class TabLook(@param:StringRes val title: Int, val icon: ImageVector, val chosen: ImageVector)
 
@@ -90,13 +92,13 @@ private val AppTab.look: TabLook
 /**
  * The root of the app: the tabs (a bar at the bottom of a phone, a rail at the
  * side of a tablet or an open foldable) and, in every tab, a stack of screens
- * opened by routes. Over them, the sign-in screen when an action needs it.
+ * opened by routes, one at a time or two side by side (Panes.kt). Over them,
+ * the sign-in screen when an action needs it.
  */
 @Composable
-fun RootView() {
+fun RootView(navigator: Navigator) {
     val graph = LocalGraph.current
     val gate = graph.gate
-    val navigator = LocalNavigator.current
     val session by graph.sessions.session.collectAsStateWithLifecycle()
     LaunchedEffect(session != null) { if (session != null) gate.signedIn() }
 
@@ -109,29 +111,30 @@ fun RootView() {
     // A trip may have got into the passport since the last look.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(session?.user?.id, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { graph.passport.check() } }
+    LaunchedEffect(online, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { graph.updates.check() } }
 
     Box(Modifier.fillMaxSize()) {
         // What lies under the sign-in screen is not read out.
-        Box(if (gate.request == null) Modifier else Modifier.clearAndSetSemantics {}) { Tabs() }
+        Box(if (gate.request == null) Modifier else Modifier.clearAndSetSemantics {}) { Tabs(navigator) }
         SignInOverlay(gate)
         StampArrival()
+        UpdateOffer()
     }
 }
 
 /** The tabs are dark next to a screen that is dark in both themes: «Батл». */
 @Composable
-private fun Tabs() {
+private fun Tabs(navigator: Navigator) {
     val appearance = LocalGraph.current.appearance
     val isDark = appearance.current.isDark()
     AppTheme(isDark || appearance.darkScreens > 0) {
-        TabBar { AppTheme(isDark) { Stacks(LocalNavigator.current) } }
+        TabBar(navigator) { AppTheme(isDark) { Stacks(navigator) } }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TabBar(content: @Composable () -> Unit) {
-    val navigator = LocalNavigator.current
+private fun TabBar(navigator: Navigator, content: @Composable () -> Unit) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val adaptive = NavigationSuiteScaffoldDefaults.navigationSuiteType(currentWindowAdaptiveInfoV2())
@@ -140,7 +143,7 @@ private fun TabBar(content: @Composable () -> Unit) {
         adaptive == NavigationSuiteType.ShortNavigationBarMedium
     // The keyboard takes the bar's place instead of pushing it up.
     // The camera takes the whole screen.
-    val isAlone = navigator.stack(navigator.selectedTab).last().route == Route.Checkin
+    val isAlone = navigator.top == Route.Checkin
     val type = if (isAlone || (isBar && WindowInsets.isImeVisible)) NavigationSuiteType.None else adaptive
 
     NavigationSuiteScaffold(
@@ -199,31 +202,41 @@ private fun Stacks(navigator: Navigator) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = { screen -> NavEntry(screen, contentKey = "${screen.tab}-${screen.id}") { Screen(it) } },
+            entryProvider = { screen ->
+                NavEntry(screen, contentKey = "${screen.tab}-${screen.id}", metadata = SideBySide.metadata(screen)) {
+                    val own = remember(navigator, it) { navigator.from(it) }
+                    CompositionLocalProvider(LocalNavigator provides own) { Screen(it) }
+                }
+            },
         )
     }
     val motion = MaterialTheme.motionScheme
     val fade = motion.fastEffectsSpec<Float>()
     val slide = motion.defaultSpatialSpec<IntOffset>()
-    AnimatedContent(
-        navigator.selectedTab,
-        transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
-        label = "tab",
-    ) { tab ->
-        SharedPhotos { shared ->
-            NavDisplay(
-                entries = entries.getValue(tab),
-                onBack = { navigator.back() },
-                sharedTransitionScope = shared,
-                transitionSpec = {
-                    (slideInHorizontally(slide) { it / 4 } + fadeIn(fade)) togetherWith
-                        (slideOutHorizontally(slide) { -it / 8 } + fadeOut(fade))
-                },
-                popTransitionSpec = {
-                    (slideInHorizontally(slide) { -it / 8 } + fadeIn(fade)) togetherWith
-                        (slideOutHorizontally(slide) { it / 4 } + fadeOut(fade))
-                },
-            )
+    val session by LocalGraph.current.sessions.session.collectAsStateWithLifecycle()
+    WithPanes { panes ->
+        AnimatedContent(
+            navigator.selectedTab,
+            transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+            label = "tab",
+        ) { tab ->
+            val empty: (@Composable () -> Unit)? = if (tab == AppTab.CHATS && session != null) ({ NoConversation() }) else null
+            SharedPhotos { shared ->
+                NavDisplay(
+                    entries = entries.getValue(tab),
+                    onBack = { navigator.back() },
+                    sceneStrategies = listOf(SideBySide(panes, empty), SinglePaneSceneStrategy()),
+                    sharedTransitionScope = shared,
+                    transitionSpec = {
+                        (slideInHorizontally(slide) { it / 4 } + fadeIn(fade)) togetherWith
+                            (slideOutHorizontally(slide) { -it / 8 } + fadeOut(fade))
+                    },
+                    popTransitionSpec = {
+                        (slideInHorizontally(slide) { -it / 8 } + fadeIn(fade)) togetherWith
+                            (slideOutHorizontally(slide) { it / 4 } + fadeOut(fade))
+                    },
+                )
+            }
         }
     }
 }

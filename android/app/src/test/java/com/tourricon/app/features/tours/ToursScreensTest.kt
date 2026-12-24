@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -239,8 +240,24 @@ class ToursScreensTest : ScreenTest() {
     @Test
     @Config(qualifiers = "ru-w1000dp-h700dp-land-xhdpi")
     fun tourPageTablet() {
-        openPage()
+        openCatalogue(person)
+        compose.onNodeWithText("Конный поход на Сон-Куль").performClick()
+        await("Ближайшие выезды")
+        photosCome()
+        // The list stays, and marks what is open beside it.
+        compose.onNode(isSelected() and hasText("Конный поход на Сон-Куль")).assertIsDisplayed()
+        compose.onNodeWithText("Каракол зимой").assertExists()
         shot("tour-tablet")
+        back()
+        compose.onNodeWithText("Ближайшие выезды").assertDoesNotExist()
+    }
+
+    /** An open foldable: half for the list, half for the page. */
+    @Test
+    @Config(qualifiers = "ru-w840dp-h760dp-xhdpi", fontScale = 1.3f)
+    fun tourPageOnAFoldable() {
+        openPage(look = Appearance.DARK)
+        shot("tour-foldable-dark")
     }
 
     @Test

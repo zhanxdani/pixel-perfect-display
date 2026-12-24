@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 window.setBackgroundDrawable(Palette.of(dark).background.toArgb().toDrawable())
             }
             CompositionLocalProvider(LocalGraph provides graph, LocalNavigator provides navigator) {
-                AppTheme(dark) { RootView() }
+                AppTheme(dark) { RootView(navigator) }
             }
         }
     }
