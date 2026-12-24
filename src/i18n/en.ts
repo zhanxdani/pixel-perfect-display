@@ -4182,8 +4182,11 @@ export const en: Dict = {
       claimApproved: "Your hike claim is approved: +{xp} XP",
       claimRejected: "Your hike claim is declined",
       claimInfo: "A moderator asks you to add details to your hike claim",
+      claimReopened: "Your hike claim is under review again",
       battlePlace: "{region} rose to place {place} in the battle",
-      battleEnding: "Days left in the season: {days}. {region} needs {points} more points",
+      battleEnding:
+        "Days left in the season: {days}. Points {region} needs to go one place up: {points}",
+      battleLeading: "Days left in the season: {days}. {region} is in first place — keep it!",
       battleOther: "News of the Battle of Regions",
       seasonResult: "Season results: {region} — place {place}",
     },

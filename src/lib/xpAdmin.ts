@@ -277,8 +277,14 @@ export const useSaveXpRules = () =>
     rpc<XpSettings>("admin_xp_save_rules", { p_rules: rules }),
   );
 
+/** What the settings change in a league: its name, colour and frame are the site's and the apps' own. */
+type XpLeaguePatch = Patch<{
+  threshold: number;
+  perks: Pick<XpLeagueSetting["perks"], "esim_percent" | "organizer_discounts">;
+}>;
+
 export const useSaveXpLeagues = () =>
-  useXpMutation((leagues: Patch<Pick<XpLeagueSetting, "threshold" | "names" | "perks">>) =>
+  useXpMutation((leagues: XpLeaguePatch) =>
     rpc<XpSettings>("admin_xp_save_leagues", { p_leagues: leagues }),
   );
 
@@ -286,7 +292,7 @@ export const useSaveXpLeagues = () =>
 export type XpLeaguePreview = { changed: number; up: number; down: number; new_legends: number };
 export const useXpLeaguePreview = () =>
   useMutation({
-    mutationFn: (leagues: Patch<Pick<XpLeagueSetting, "threshold" | "names" | "perks">>) =>
+    mutationFn: (leagues: XpLeaguePatch) =>
       rpc<{ preview: XpLeaguePreview }>("admin_xp_save_leagues", {
         p_leagues: leagues,
         p_dry_run: true,

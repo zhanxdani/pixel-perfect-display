@@ -41,6 +41,18 @@ import Testing
         #expect(try Self.battle("upcoming").standing == nil)
     }
 
+    /// Until the battle is open to the person the app says nothing of experience,
+    /// as the site (docs/xp.md, «Что видит путешественник»); between the seasons it does.
+    @Test func experienceWaitsForTheBattle() throws {
+        func home(_ battle: Battle) -> BattleHomeModel {
+            BattleHomeModel(battle: battle, feed: .closed, xp: nil, catalog: nil, contest: nil, claimsOpen: true)
+        }
+        #expect(!home(.closed).showsExperience)
+        #expect(home(try Self.battle("active")).showsExperience)
+        #expect(home(try Self.battle("finished")).showsExperience)
+        #expect(!BattleHomeModel().showsExperience)
+    }
+
     @Test func theWidgetShowsOnlyARunningSeason() throws {
         #expect(HomeWidgets.season(from: try Self.battle("active"))?.region == "naryn")
         #expect(HomeWidgets.season(from: try Self.battle("finished")) == nil)

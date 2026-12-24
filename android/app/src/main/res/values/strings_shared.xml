@@ -478,8 +478,10 @@
     <string name="chats_feed_xp_claimApproved">Your hike claim is approved: +{xp} XP</string>
     <string name="chats_feed_xp_claimRejected">Your hike claim is declined</string>
     <string name="chats_feed_xp_claimInfo">A moderator asks you to add details to your hike claim</string>
+    <string name="chats_feed_xp_claimReopened">Your hike claim is under review again</string>
     <string name="chats_feed_xp_battlePlace">{region} rose to place {place} in the battle</string>
-    <string name="chats_feed_xp_battleEnding">Days left in the season: {days}. {region} needs {points} more points</string>
+    <string name="chats_feed_xp_battleEnding">Days left in the season: {days}. Points {region} needs to go one place up: {points}</string>
+    <string name="chats_feed_xp_battleLeading">Days left in the season: {days}. {region} is in first place — keep it!</string>
     <string name="chats_feed_xp_battleOther">News of the Battle of Regions</string>
     <string name="chats_feed_xp_seasonResult">Season results: {region} — place {place}</string>
     <string name="chats_push_offer_title">Tell you when the operator answers?</string>
@@ -793,6 +795,7 @@
     <string name="battle_home_claims_refused">not accepted: %1$s</string>
     <string name="battle_home_claims_waiting">waiting: %1$s</string>
     <string name="battle_home_closed_next">The next season, “%1$s”, starts on %2$s.</string>
+    <string name="battle_home_closed_soon">The next season will be announced here.</string>
     <string name="battle_home_closed_text">Experience for tours and hikes is counted as usual. The next season will be announced here.</string>
     <string name="battle_home_closed_title">No season is running now</string>
     <string name="battle_home_contest_kicker">Photo contest · %1$s</string>

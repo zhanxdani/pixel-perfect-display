@@ -112,12 +112,38 @@ class BattleScreensTest : ScreenTest() {
     }
 
     @Test fun withoutASeasonNobodyIsInvited() {
-        answer("/rest/v1/rpc/get_battle", """{"open":false,"season":null,"next":null,"regions":[],"top":[],"me":null}""")
+        answer("/rest/v1/rpc/get_battle", CLOSED)
         open()
         await("Сейчас сезон не идёт")
         await("Фотоконкурсы")
         compose.onNodeWithText("Батл областей").assertDoesNotExist()
         compose.onNodeWithText("Карта батла и настройки на сайте").assertDoesNotExist()
+    }
+
+    /**
+     * Until the battle is open to the person the app says nothing of experience and leagues, as the site
+     * (docs/xp.md, «Что видит путешественник»): they are counted and shown when it opens.
+     */
+    @Test fun experienceWaitsForTheBattle() = runBlocking {
+        answer("/rest/v1/rpc/get_battle", CLOSED)
+        val graph = open(person)
+        await("Сейчас сезон не идёт")
+        await("Фотоконкурсы")
+        for (words in listOf("Мои очки", "Опыт", "XP")) {
+            assertEquals(words, 0, compose.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().size)
+        }
+        // The first league is not remembered either: the one reached meanwhile is celebrated when the battle opens.
+        assertEquals(null, graph.battle.seenLeague("u"))
+    }
+
+    /** A link to /account/xp: the site leads home, the app says that no season goes on. */
+    @Test fun theScreenOfExperienceWaitsForTheBattleToo() {
+        answer("/rest/v1/rpc/get_battle", CLOSED)
+        navigator.show(AppTab.BATTLE)
+        navigator.push(Route.Xp)
+        app(person)
+        await("Сейчас сезон не идёт")
+        compose.onNodeWithText("Всего опыта").assertDoesNotExist()
     }
 
     @Test fun betweenTheSeasonsTheLastOneDoesNotGoOn() {
@@ -319,6 +345,8 @@ class BattleScreensTest : ScreenTest() {
     }
 
     private companion object {
+        /** The battle is not open to this person yet. */
+        const val CLOSED = """{"open":false,"season":null,"next":null,"regions":[],"top":[],"me":null}"""
         const val CATALOG = """{"leagues":[
             {"code":"bronze","threshold":0,"names":{"ru":"Бронза","ky":"Коло"}},
             {"code":"silver","threshold":300,"names":{"ru":"Серебро","ky":"Күмүш"}},

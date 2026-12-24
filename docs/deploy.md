@@ -91,6 +91,7 @@ bun run lint
 | `xp-award-due`            | каждый час в :23 | `xp_award_due()`                                                             | —                                | —                                    |
 | `battle-track-places`     | каждую минуту    | `battle_track_places()`                                                      | —                                | —                                    |
 | `battle-close-seasons`    | каждый час в :07 | `battle_close_seasons()`                                                     | —                                | —                                    |
+| `battle-season-ending`    | каждый час в :17 | `battle_season_ending()`                                                     | —                                | —                                    |
 | `booking-nudges`          | каждый час в :05 | `booking_nudges()`                                                           | —                                | —                                    |
 | `hotels-expire`           | 02–17, в :02     | `hotels_expire()`                                                            | —                                | —                                    |
 | `hotels-remind`           | 02–17, в :32     | `hotels_remind()`                                                            | —                                | —                                    |
@@ -101,7 +102,7 @@ bun run lint
 - `apple-revoke-kick` — раз в 5 минут `apple_revoke_kick()` зовёт `apple-auth/revoke`, пока в очереди `apple_token_revocations` есть токены удалённых аккаунтов; настройки — `apple_settings` (`docs/apple-sign-in.md`, «Удаление аккаунта»).
 - `hotels-expire` — раз в час с 8 до 24 по Бишкеку, на второй минуте, `hotels_expire()` закрывает заявки на жильё, на которые не ответили до дня заезда (по Бишкеку), миграция `20261223040000_cc_hotels.sql` (`docs/hotels.md`).
 - `hotels-remind` — раз в час с 8 до 24 по Бишкеку, на 32-й минуте, `hotels_remind()` напоминает владельцу или команде о заявке на жильё, на которую не ответили сутки, миграция `20261224100000_cc_hotels_answers.sql` (`docs/hotels.md`).
-- `xp-award-due` засчитывает отметки, у которых вышел срок (`docs/xp.md`); `battle-track-places` записывает обгоны областей, `battle-close-seasons` закрывает закончившийся сезон (`docs/battle.md`).
+- `xp-award-due` засчитывает отметки, у которых вышел срок (`docs/xp.md`); `battle-track-places` записывает обгоны областей, `battle-close-seasons` закрывает закончившийся сезон, `battle-season-ending` с 10 до 20 часов по Бишкеку говорит участникам, что до конца сезона осталось 3 дня (`docs/battle.md`).
 - `booking-nudges` ставит в очередь напоминания организатору о заявке без ответа (`docs/booking-emails.md`), `ops-check` — оповещения админам о сбоях, `app-errors-purge` чистит журнал ошибок (`docs/errors.md`).
 - `xp-events-deliver` — события опыта в колокольчик, Telegram и браузер, миграция `20261207190000_cc_xp_invites_notify.sql` (`docs/xp.md`, «Уведомления»).
 - `push-notify-kick` и `push-trip-reminders` — уведомления в браузере, миграция `20261202110000_cc_web_push.sql` (`docs/push.md`); устроены так же, как задания `*-kick` ниже.

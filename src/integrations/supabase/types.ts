@@ -8307,6 +8307,7 @@ export type Database = {
       }
       xp_claims: {
         Row: {
+          achievement_codes: string[] | null
           altitude: number | null
           claimed_at: string | null
           claimed_by: string | null
@@ -8334,6 +8335,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          achievement_codes?: string[] | null
           altitude?: number | null
           claimed_at?: string | null
           claimed_by?: string | null
@@ -8360,6 +8362,7 @@ export type Database = {
           xp_awarded?: number | null
         }
         Update: {
+          achievement_codes?: string[] | null
           altitude?: number | null
           claimed_at?: string | null
           claimed_by?: string | null
@@ -8778,10 +8781,25 @@ export type Database = {
         Returns: undefined
       }
       _battle_award_season: { Args: { p_season: string }; Returns: undefined }
+      _battle_badge_hidden: {
+        Args: { p_code: string; p_user: string }
+        Returns: boolean
+      }
       _battle_check_banned: { Args: { p_user: string }; Returns: undefined }
       _battle_check_region_change: {
         Args: { p_changed_at: string }
         Returns: undefined
+      }
+      _battle_days_left: {
+        Args: { p_at: string; p_season: string }
+        Returns: number
+      }
+      _battle_listeners: {
+        Args: { p_at: string }
+        Returns: {
+          battle_region: string
+          user_id: string
+        }[]
       }
       _battle_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       _battle_people: {
@@ -9779,6 +9797,10 @@ export type Database = {
       _trip_taken: { Args: { _trip_id: string }; Returns: number }
       _vis_rank: { Args: { _v: string }; Returns: number }
       _worker_urls_fix: { Args: Record<PropertyKey, never>; Returns: number }
+      _xp_achievement_take_back: {
+        Args: { p_code: string; p_quiet: boolean; p_user: string }
+        Returns: undefined
+      }
       _xp_apply: {
         Args: {
           p_actor: string
@@ -10707,6 +10729,7 @@ export type Database = {
         Returns: undefined
       }
       battle_leave: { Args: Record<PropertyKey, never>; Returns: undefined }
+      battle_season_ending: { Args: { p_now?: string }; Returns: number }
       battle_track_places: { Args: Record<PropertyKey, never>; Returns: number }
       battle_update_visibility: {
         Args: { p_show_city: boolean; p_show_in_ranking: boolean }
@@ -12469,6 +12492,10 @@ export type Database = {
         }[]
       }
       staff_trash: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_undo_xp_claim: {
+        Args: { p_claim: string; p_comment?: string }
+        Returns: undefined
+      }
       staff_user_card: { Args: { p_user_id: string }; Returns: Json }
       staff_world: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_xp_adjust: {

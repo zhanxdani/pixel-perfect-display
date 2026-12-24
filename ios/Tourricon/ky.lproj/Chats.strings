@@ -107,8 +107,10 @@
 "feed.xp.claimApproved" = "Жөө жүрүш арызыңыз жактырылды: +{xp} XP";
 "feed.xp.claimRejected" = "Жөө жүрүш арызыңыз четке кагылды";
 "feed.xp.claimInfo" = "Модератор жөө жүрүш арызыңызды тактап берүүнү суранат";
+"feed.xp.claimReopened" = "Жөө жүрүш арызыңыз кайрадан текшерилүүдө";
 "feed.xp.battlePlace" = "«{region}» баттлда {place}-орунга көтөрүлдү";
-"feed.xp.battleEnding" = "Сезондун аягына чейин калган күндөр: {days}. «{region}» облусуна {points} упай жетишпейт";
+"feed.xp.battleEnding" = "Сезондун аягына чейин калган күндөр: {days}. «{region}» — бир орун жогору көтөрүлүү үчүн жетишпеген упай: {points}";
+"feed.xp.battleLeading" = "Сезондун аягына чейин калган күндөр: {days}. «{region}» биринчи орунда — аны сактап калыңыз!";
 "feed.xp.battleOther" = "Облустар баттлынын жаңылыктары";
 "feed.xp.seasonResult" = "Сезондун жыйынтыгы: «{region}» — {place}-орун";
 

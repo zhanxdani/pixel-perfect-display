@@ -82,7 +82,7 @@ class BattleHomeModel(
             home = fresh
             readAt = section.now()
             section.keepHome(fresh, owner)
-            if (celebrates && owner != null && fresh.xp != null) {
+            if (celebrates && fresh.showsExperience && owner != null && fresh.xp != null) {
                 section.newLeague(fresh.xp, fresh.catalog, owner)?.let { league ->
                     newLeague = league
                     celebrations++

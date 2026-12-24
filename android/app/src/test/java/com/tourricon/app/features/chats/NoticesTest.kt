@@ -119,6 +119,15 @@ class NoticesTest {
             "Новая лига: Барс!" to to(Route.Xp),
             text("xp", """"data":{"event":"league_up","league":{"ru":"Барс"},"path":"/account/xp"}"""),
         )
+        assertEquals(
+            "Заявка на поход снова на проверке" to to(Route.Xp),
+            text("xp", """"data":{"event":"claim_decided","status":"pending","path":"/account/xp"}"""),
+        )
+        fun ending(points: Int) = text(
+            "xp", """"data":{"event":"battle_season_ending","days_left":3,"points_needed":$points,"region_names":{"ru":"Нарын"},"path":"/battle"}""",
+        ).first
+        assertEquals("До конца сезона дней: 3. «Нарын» — до места выше не хватает очков: 24", ending(24))
+        assertEquals("До конца сезона дней: 3. «Нарын» на первом месте — удержите его!", ending(0))
         assertEquals("Новое уведомление" to null, text("from_the_future", """"data":7"""))
     }
 

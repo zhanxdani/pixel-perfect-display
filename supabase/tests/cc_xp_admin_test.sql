@@ -181,12 +181,18 @@ select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{
     = 'xp_league_thresholds', '3) bronze not at 0 → xp_league_thresholds');
 select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "mythic", "threshold": 20000}]')$q$)
     = 'xp_league_unknown', '3) a new league → xp_league_unknown');
-select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "names": {"ru": "", "en": "Gold", "ky": "Алтын"}}]')$q$)
-    = 'xp_text_invalid', '3) an empty name → xp_text_invalid');
+-- The names and the colours are in the code of the site and the apps, and so are
+-- the frame and «Опытный турист»: a setting that changed nothing is not taken.
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "names": {"ru": "Золото Ала-Тоо", "en": "Ala-Too Gold", "ky": "Ала-Тоо алтыны"}}]')$q$)
+    = 'xp_value_invalid', '3) a name is not a setting → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "perks": {"experienced_badge": false}}]')$q$)
+    = 'xp_value_invalid'
+  and pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "perks": {"special_frame": true}}]')$q$)
+    = 'xp_value_invalid', '3) nor are the frame and «Опытный турист» → xp_value_invalid');
 select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "perks": {"esim_percent": 150}}]')$q$)
     = 'xp_value_invalid', '3) eSIM 150 % → xp_value_invalid');
-select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "color_token": "red; background: url(x)"}]')$q$)
-    = 'xp_value_invalid', '3) a colour that is not a league token → xp_value_invalid');
+select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('[{"code": "gold", "color_token": "--league-gold"}]')$q$)
+    = 'xp_value_invalid', '3) nor is the colour → xp_value_invalid');
 select pg_temp.check(pg_temp.error_of($q$select public.admin_xp_save_leagues('{"code": "gold"}')$q$)
     = 'invalid_data', '3) not a list → invalid_data');
 select pg_temp.check(pg_temp.threshold('gold') = 1000 and pg_temp.league(1) = 'silver', '3) a refused save changes nothing');
@@ -240,16 +246,13 @@ select pg_temp.check(not exists (select 1 from public.xp_events e where not e.qu
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check(jsonb_array_length(public.get_my_xp() -> 'unseen_events') = 0, '3) get_my_xp: nothing to show');
 
--- Names, colour token and perks.
+-- Perks: the eSIM discount and the organizers' discounts.
 select pg_temp.act_as(pg_temp.u(3));
-select public.admin_xp_save_leagues($j$[{"code": "gold",
-  "names": {"ru": "Золото Ала-Тоо", "en": "Ala-Too Gold", "ky": "Ала-Тоо алтыны"},
-  "color_token": "--league-gold",
-  "perks": {"esim_percent": 6, "organizer_discounts": true, "experienced_badge": false, "special_frame": false}}]$j$);
-select pg_temp.check(c -> 'leagues' -> 2 -> 'names' ->> 'ru' = 'Золото Ала-Тоо'
-    and c -> 'leagues' -> 2 -> 'perks' ->> 'esim_percent' = '6'
-    and c -> 'leagues' -> 2 -> 'perks' ->> 'experienced_badge' = 'false',
-  '3) names and perks are saved (get_xp_catalog shows them)')
+select public.admin_xp_save_leagues('[{"code": "gold", "perks": {"esim_percent": 6, "organizer_discounts": true}}]');
+select pg_temp.check(c -> 'leagues' -> 2 -> 'perks' ->> 'esim_percent' = '6'
+    and c -> 'leagues' -> 2 -> 'names' ->> 'ru' = 'Золото'
+    and c -> 'leagues' -> 2 -> 'perks' ->> 'experienced_badge' = 'true',
+  '3) perks are saved (get_xp_catalog shows them), the rest is as it was')
 from (select public.get_xp_catalog() c) x;
 -- A perk left out stays as it was.
 select public.admin_xp_save_leagues('[{"code": "gold", "perks": {"esim_percent": 5}}]');

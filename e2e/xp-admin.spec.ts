@@ -163,6 +163,11 @@ test("2) the admin sees it in the general log and reverses it: the total is back
   await page.getByRole("tab", { name: "Лиги" }).click();
   const leagues = page.getByTestId("xp-settings-leagues");
   await expect(leagues.locator("[data-league]")).toHaveCount(6);
+  // Only what the site and the apps take from here: the names, the colours, the
+  // frame and «Опытный турист» are in their code.
+  await expect(leagues.getByRole("textbox")).toHaveCount(0);
+  await expect(leagues.getByRole("checkbox", { name: "Скидки организаторов" })).toHaveCount(6);
+  await expect(leagues.getByRole("checkbox")).toHaveCount(6);
   // A threshold emptied cannot be saved; a new one is shown before it is saved
   // (Aida with 50 would be silver), and «Отмена» writes nothing.
   const silver = leagues.getByLabel("Серебро: Опыт от");
@@ -182,6 +187,20 @@ test("2) the admin sees it in the general log and reverses it: the total is back
   page.once("dialog", (d) => void d.dismiss());
   await page.getByRole("tab", { name: "Достижения" }).click();
   await expect(silver).toHaveValue("40");
+  await silver.fill("300");
+  // A perk is saved, and only it.
+  const discount = leagues.locator('[data-league="silver"]').getByLabel("eSIM, %");
+  const percent = await discount.inputValue();
+  await discount.fill("7");
+  await save.click();
+  await expect
+    .poll(() => sql(`select perks ->> 'esim_percent' from public.xp_leagues where code = 'silver'`))
+    .toBe("7");
+  await discount.fill(percent);
+  await save.click();
+  await expect
+    .poll(() => sql(`select perks ->> 'esim_percent' from public.xp_leagues where code = 'silver'`))
+    .toBe(percent);
   await signOut(page);
 });
 

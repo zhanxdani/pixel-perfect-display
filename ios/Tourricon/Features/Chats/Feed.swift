@@ -61,6 +61,8 @@ enum Feed {
             switch data["status"].string {
             case "approved": return ChatsText.fill(strings("feed.xp.claimApproved"), ["xp": number(data["xp"])])
             case "info_requested": return strings("feed.xp.claimInfo")
+            // The moderator's decision was undone (docs/xp-claims.md).
+            case "pending": return strings("feed.xp.claimReopened")
             default: return strings("feed.xp.claimRejected")
             }
         case "battle_region_place":
@@ -68,7 +70,9 @@ enum Feed {
                 "region": pick(data["region_names"]), "place": number(data["place"]),
             ])
         case "battle_season_ending":
-            return ChatsText.fill(strings("feed.xp.battleEnding"), [
+            // Nothing to catch up: the region leads.
+            let leads = data["points_needed"].int == 0
+            return ChatsText.fill(strings(leads ? "feed.xp.battleLeading" : "feed.xp.battleEnding"), [
                 "days": number(data["days_left"]), "points": number(data["points_needed"]),
                 "region": pick(data["region_names"]),
             ])

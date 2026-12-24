@@ -19,6 +19,10 @@ final class BattleHomeModel {
     private(set) var catalog: XpCatalog?
     private(set) var contest: ContestCard?
     private(set) var claimsOpen = false
+    /// Experience and leagues are here where the battle is open to this person,
+    /// as on the site (docs/xp.md, «Что видит путешественник»): until then it is
+    /// counted and not shown.
+    var showsExperience: Bool { battle.value?.open == true }
     @ObservationIgnored private var battleAt: Date?
     @ObservationIgnored private var polling: Task<Void, Never>?
 

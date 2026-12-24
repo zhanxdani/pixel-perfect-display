@@ -32,6 +32,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -120,6 +121,12 @@ fun XpScreen(onBack: () -> Unit) = Arena {
         val xp = home?.xp
         val problem = model.problem
         when {
+            // The site has no such page until the battle is open to the person.
+            home != null && !home.showsExperience -> ErrorState(
+                Icons.Rounded.MilitaryTech, stringResource(R.string.battle_home_closed_title),
+                stringResource(R.string.battle_home_closed_soon), Modifier.padding(insets),
+            )
+
             xp != null -> PullToRefreshBox(
                 refreshing,
                 {

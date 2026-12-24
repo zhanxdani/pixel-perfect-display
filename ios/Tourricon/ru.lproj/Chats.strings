@@ -107,8 +107,10 @@
 "feed.xp.claimApproved" = "Заявка на поход одобрена: +{xp} XP";
 "feed.xp.claimRejected" = "Заявка на поход отклонена";
 "feed.xp.claimInfo" = "Модератор просит уточнить заявку на поход";
-"feed.xp.battlePlace" = "Область «{region}» поднялась на {place}-е место в батле";
-"feed.xp.battleEnding" = "До конца сезона дней: {days}. Области «{region}» не хватает {points} очков";
+"feed.xp.claimReopened" = "Заявка на поход снова на проверке";
+"feed.xp.battlePlace" = "«{region}» теперь на {place}-м месте в батле";
+"feed.xp.battleEnding" = "До конца сезона дней: {days}. «{region}» — до места выше не хватает очков: {points}";
+"feed.xp.battleLeading" = "До конца сезона дней: {days}. «{region}» на первом месте — удержите его!";
 "feed.xp.battleOther" = "Новости Батла областей";
 "feed.xp.seasonResult" = "Итоги сезона: «{region}» — {place}-е место";
 
