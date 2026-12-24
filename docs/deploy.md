@@ -13,7 +13,7 @@
 
 ## Локально
 
-Нужны [bun](https://bun.sh) и Node.js 20+.
+Нужны [bun](https://bun.sh) и Node.js 22 — версия из `.nvmrc`, её же берут все задания GitHub Actions (не ниже 22.12: её требуют wrangler и генератор типов; тестам в браузере нужна 22.18).
 
 ```sh
 bun install
@@ -21,6 +21,8 @@ bun run dev      # http://localhost:8080, работает с базой из .e
 bun run build    # .output/ — воркер и статика
 bun run lint
 ```
+
+Сервер разработки отвечает только этому компьютеру (`server.host` в `vite.config.ts`): открытый в сеть, он выполнял бы чужие запросы. Чтобы открыть сайт с телефона в своей сети — `bun run dev --host`.
 
 Тесты в браузере на локальной копии базы — `e2e/README.md`.
 
@@ -48,8 +50,8 @@ bun run lint
 - **Режим обслуживания.** При `MAINTENANCE=on` главная отдаёт 503 со страницей «Обновляем сайт»: проверять нечего, тест пишет «пропущен» и запуск остаётся зелёным. Перед снятием флага сайт проверяют на `*.workers.dev` (можно тем же скриптом).
 - **Откат.** Если smoke-тест не прошёл, следующий шаг выполняет `npx wrangler rollback --name tourricon --message "smoke failed <sha>" --yes`: без id версии wrangler возвращает воркер к версии, выложенной до текущей, то есть до этого запуска. Запуск красный, итог проверок и отката — в его Summary. Тот же токен `CLOUDFLARE_API_TOKEN`, что и для деплоя.
 - **Откатить руками:** в папке проекта с `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID` в окружении — `npx wrangler rollback --name tourricon` (к прошлой версии) или `npx wrangler rollback <id версии> --name tourricon`; список версий — `npx wrangler deployments list --name tourricon`. Или Cloudflare → Workers → `tourricon` → Deployments → Rollback.
-- **Выложить заново** после исправления — push в `main` или GitHub → Actions → Deploy → Run workflow (выкладывает текущий `main`).
-- **Проверить вручную** любой адрес: `node scripts/smoke.mjs <адрес>` (Node 20+, без зависимостей), например `node scripts/smoke.mjs http://127.0.0.1:5188` на поднятом e2e-окружении. `EXPECTED_RELEASE` — ожидаемая версия (без него любая), `SMOKE_RELEASE_WAIT_MS` — сколько ждать эту версию, `SMOKE_RELEASE_STABLE` — сколько ответов подряд с ней нужно, `SMOKE_ATTEMPTS`, `SMOKE_PAUSE_MS` и `SMOKE_TIMEOUT_MS` — число попыток, пауза между ними и время на один запрос. Код выхода: 0 — прошёл или сайт на обслуживании, 1 — не прошёл, 2 — неверные аргументы. Выключенный сервер: «The site does not answer at …».
+- **Выложить заново** после исправления — push в `main` или GitHub → Actions → Deploy → Run workflow (выкладывает текущий `main`; если в списке выбрана другая ветка, запуск красный и ничего не выложено).
+- **Проверить вручную** любой адрес: `node scripts/smoke.mjs <адрес>` (Node 22, без зависимостей), например `node scripts/smoke.mjs http://127.0.0.1:5188` на поднятом e2e-окружении. `EXPECTED_RELEASE` — ожидаемая версия (без него любая), `SMOKE_RELEASE_WAIT_MS` — сколько ждать эту версию, `SMOKE_RELEASE_STABLE` — сколько ответов подряд с ней нужно, `SMOKE_ATTEMPTS`, `SMOKE_PAUSE_MS` и `SMOKE_TIMEOUT_MS` — число попыток, пауза между ними и время на один запрос. Код выхода: 0 — прошёл или сайт на обслуживании, 1 — не прошёл, 2 — неверные аргументы. Выключенный сервер: «The site does not answer at …».
 
 ### Старая вкладка после выкладки
 
@@ -65,31 +67,42 @@ bun run lint
   1. Supabase → аватар справа вверху → Account preferences → **Access Tokens** → Generate new token, имя `github-deploy`. Скопировать (показывается один раз).
   2. GitHub → репозиторий → Settings → Secrets and variables → **Actions** → New repository secret: имя `SUPABASE_ACCESS_TOKEN`, значение — токен.
   - Без токена запуск красный с сообщением «Нет секрета SUPABASE_ACCESS_TOKEN», функции не выкладываются.
-- **Вручную из GitHub:** Actions → Deploy functions → Run workflow → в поле «Функции» имена через пробел (`telegram-notify telegram-auth`) или `all`. Так выкладывается то, что поменялось до появления автодеплоя, и повторяется запуск после ошибки.
+- **Вручную из GitHub:** Actions → Deploy functions → Run workflow → в поле «Функции» имена через пробел (`telegram-notify telegram-auth`) или `all`; ветка в списке — только `main`, с другой запуск красный. Так выкладывается то, что поменялось до появления автодеплоя, и повторяется запуск после ошибки.
 - **С компьютера:** в папке проекта `npx supabase login`, затем `npx supabase functions deploy <имя> --project-ref uetrlqujkjnmpfklrlwm`.
 - Секреты функций (`TELEGRAM_*`, `RESEND_API_KEY` и т. д.) деплой не трогает: они живут в Supabase → Edge Functions → Secrets («Переменные» ниже). `all` выкладывает и функции, которые ещё не включены (например, `whatsapp-auth`): без своих секретов они отвечают `not_configured` и ничего не делают.
 - **Миграции** этот запуск не применяет: их по-прежнему применяют вручную («База» ниже).
 
 ### Расписание
 
-Фоновые функции запускает pg_cron. Задание зовёт функцию базы, та при необходимости делает `POST` на функцию через pg_net с заголовком `x-cron-secret`. Адрес и секрет берутся из таблицы настроек.
+Фоновые функции запускает pg_cron. Задание зовёт функцию базы, та при необходимости делает `POST` на функцию через pg_net с заголовком `x-cron-secret`. Адрес и секрет берутся из таблицы настроек. Здесь все задания: новое `cron.schedule` в миграции без строки в этой таблице не пройдёт «Checks» (`scripts/workflows.test.mjs`).
 
-| Задание pg_cron           | Когда (UTC)     | Функция базы                                                                 | Edge-функция                     | Таблица настроек                     |
-| ------------------------- | --------------- | ---------------------------------------------------------------------------- | -------------------------------- | ------------------------------------ |
-| `booking-emails-kick`     | каждую минуту   | `booking_emails_kick()`                                                      | `booking-emails`                 | `booking_email_settings`             |
-| `telegram-notify-kick`    | каждую минуту   | `telegram_notify_kick()`                                                     | `telegram-notify`                | `telegram_settings`                  |
-| `esim-worker-kick`        | каждую минуту   | `esim_worker_kick()`                                                         | `esim-orders`                    | `esim_settings`                      |
-| `contest-emails`          | каждую минуту   | `contest_emails_kick()`                                                      | `contest-emails`                 | `contest_email_settings`             |
-| `contests-advance-stages` | каждые 5 минут  | `contest_advance_stages()`                                                   | —                                | —                                    |
-| `telegram-trip-reminders` | 13:00 ежедневно | `telegram_trip_reminders_kick()`                                             | `telegram-notify`                | `telegram_settings`                  |
-| `trash-daily`             | 04:20 ежедневно | `trash_daily()`                                                              | `telegram-notify`                | `telegram_settings`                  |
-| `push-notify-kick`        | каждую минуту   | `push_notify_kick()`                                                         | `push-notify`                    | `push_settings`                      |
-| `push-trip-reminders`     | 13:00 ежедневно | `push_trip_reminders_enqueue()`                                              | `push-notify`                    | `push_settings`                      |
-| `xp-events-deliver`       | каждые 5 минут  | `xp_events_deliver()`, затем `push_notify_kick()` и `telegram_notify_kick()` | `push-notify`, `telegram-notify` | `push_settings`, `telegram_settings` |
+| Задание pg_cron           | Когда (UTC)      | Функция базы                                                                 | Edge-функция                     | Таблица настроек                     |
+| ------------------------- | ---------------- | ---------------------------------------------------------------------------- | -------------------------------- | ------------------------------------ |
+| `booking-emails-kick`     | каждую минуту    | `booking_emails_kick()`                                                      | `booking-emails`                 | `booking_email_settings`             |
+| `telegram-notify-kick`    | каждую минуту    | `telegram_notify_kick()`                                                     | `telegram-notify`                | `telegram_settings`                  |
+| `esim-worker-kick`        | каждую минуту    | `esim_worker_kick()`                                                         | `esim-orders`                    | `esim_settings`                      |
+| `contest-emails`          | каждую минуту    | `contest_emails_kick()`                                                      | `contest-emails`                 | `contest_email_settings`             |
+| `contests-advance-stages` | каждые 5 минут   | `contest_advance_stages()`                                                   | —                                | —                                    |
+| `telegram-trip-reminders` | 13:00 ежедневно  | `telegram_trip_reminders_kick()`                                             | `telegram-notify`                | `telegram_settings`                  |
+| `trash-daily`             | 04:20 ежедневно  | `trash_daily()`                                                              | `telegram-notify`                | `telegram_settings`                  |
+| `push-notify-kick`        | каждую минуту    | `push_notify_kick()`                                                         | `push-notify`                    | `push_settings`                      |
+| `push-trip-reminders`     | 13:00 ежедневно  | `push_trip_reminders_enqueue()`                                              | `push-notify`                    | `push_settings`                      |
+| `xp-events-deliver`       | каждые 5 минут   | `xp_events_deliver()`, затем `push_notify_kick()` и `telegram_notify_kick()` | `push-notify`, `telegram-notify` | `push_settings`, `telegram_settings` |
+| `xp-award-due`            | каждый час в :23 | `xp_award_due()`                                                             | —                                | —                                    |
+| `battle-track-places`     | каждую минуту    | `battle_track_places()`                                                      | —                                | —                                    |
+| `battle-close-seasons`    | каждый час в :07 | `battle_close_seasons()`                                                     | —                                | —                                    |
+| `booking-nudges`          | каждый час в :05 | `booking_nudges()`                                                           | —                                | —                                    |
+| `hotels-expire`           | 02–17, в :02     | `hotels_expire()`                                                            | —                                | —                                    |
+| `hotels-remind`           | 02–17, в :32     | `hotels_remind()`                                                            | —                                | —                                    |
+| `apple-revoke-kick`       | каждые 5 минут   | `apple_revoke_kick()`                                                        | `apple-auth`                     | `apple_settings`                     |
+| `ops-check`               | каждые 5 минут   | `ops_check()`, затем `telegram_notify_kick()`                                | `telegram-notify`                | `telegram_settings`                  |
+| `app-errors-purge`        | 04:40 ежедневно  | `app_errors_purge()`                                                         | —                                | —                                    |
 
 - `apple-revoke-kick` — раз в 5 минут `apple_revoke_kick()` зовёт `apple-auth/revoke`, пока в очереди `apple_token_revocations` есть токены удалённых аккаунтов; настройки — `apple_settings` (`docs/apple-sign-in.md`, «Удаление аккаунта»).
 - `hotels-expire` — раз в час с 8 до 24 по Бишкеку, на второй минуте, `hotels_expire()` закрывает заявки на жильё, на которые не ответили до дня заезда (по Бишкеку), миграция `20261223040000_cc_hotels.sql` (`docs/hotels.md`).
 - `hotels-remind` — раз в час с 8 до 24 по Бишкеку, на 32-й минуте, `hotels_remind()` напоминает владельцу или команде о заявке на жильё, на которую не ответили сутки, миграция `20261224100000_cc_hotels_answers.sql` (`docs/hotels.md`).
+- `xp-award-due` засчитывает отметки, у которых вышел срок (`docs/xp.md`); `battle-track-places` записывает обгоны областей, `battle-close-seasons` закрывает закончившийся сезон (`docs/battle.md`).
+- `booking-nudges` ставит в очередь напоминания организатору о заявке без ответа (`docs/booking-emails.md`), `ops-check` — оповещения админам о сбоях, `app-errors-purge` чистит журнал ошибок (`docs/errors.md`).
 - `xp-events-deliver` — события опыта в колокольчик, Telegram и браузер, миграция `20261207190000_cc_xp_invites_notify.sql` (`docs/xp.md`, «Уведомления»).
 - `push-notify-kick` и `push-trip-reminders` — уведомления в браузере, миграция `20261202110000_cc_web_push.sql` (`docs/push.md`); устроены так же, как задания `*-kick` ниже.
 - Три задания `*-kick` (миграция `20261129180000_cc_worker_schedule.sql`) — страховка: письма о заявках, сообщения в Telegram и заказы eSIM сайт по-прежнему запускает сразу после действия (`kick*` в `src/lib/`), а задание подбирает то, что осталось, когда на сайте никого нет. Запрос уходит, только если в очереди есть работа (функция отвечает `'sent'`); пустая очередь — `'idle'`, нет адреса или pg_net — `'not_configured'`. Поэтому `last_run_at` в настройках меняется, только когда было что делать (и при запусках с сайта).
@@ -111,13 +124,13 @@ bun run lint
 
 На каждый pull request GitHub сам запускает «Checks» (`.github/workflows/checks.yml`):
 
-| Задача             | Что делает                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check`, `tsc --noEmit`, `bun run build`                                                                                                                                                                                                                                                   |
-| SQL tests          | `scripts/migration-marks-guard.mjs` и его тесты: каждая новая миграция заканчивается своей отметкой («Сверка миграций»); `scripts/sql-tests.sh`: чистая база из `e2e/db/bootstrap.sql` и всех миграций в порядке применения, затем каждый `supabase/tests/*_test.sql`; затем `scripts/gen-types.sh --check`: `types.ts` совпадает с тем, что дают миграции |
-| What changed       | изменил ли pull request что-то, кроме документации (`docs/` и файлов `*.md`); если только её — части «E2E» не запускаются                                                                                                                                                                                                                                  |
-| E2E (1/8 … 8/8)    | все спеки `e2e/` в Chromium восемью частями примерно равной длительности (`e2e/support/shards.mjs`), у каждой своя база из миграций, заглушка Supabase и сайт под `vite dev` (`e2e/README.md`, «В Checks»)                                                                                                                                                 |
-| E2E                | итог частей: зелёная, если прошли все восемь или если pull request меняет только документацию и части пропущены                                                                                                                                                                                                                                            |
+| Задача             | Что делает                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, types, build | `bun install --frozen-lockfile`, `bun run lint`, `bun run format:check`, `tsc --noEmit`, `bun run build`                                                                                                                                                                                                                                                                                                                                                                         |
+| SQL tests          | `scripts/workflows.test.mjs`: одна версия Node, выкладывается только `main`, все задания pg_cron есть в «Расписании»; `scripts/migration-marks-guard.mjs` и его тесты: каждая новая миграция заканчивается своей отметкой («Сверка миграций»); `scripts/sql-tests.sh`: чистая база из `e2e/db/bootstrap.sql` и всех миграций в порядке применения, затем каждый `supabase/tests/*_test.sql`; затем `scripts/gen-types.sh --check`: `types.ts` совпадает с тем, что дают миграции |
+| What changed       | изменил ли pull request что-то, кроме документации (`docs/` и файлов `*.md`); если только её — части «E2E» не запускаются                                                                                                                                                                                                                                                                                                                                                        |
+| E2E (1/8 … 8/8)    | все спеки `e2e/` в Chromium восемью частями примерно равной длительности (`e2e/support/shards.mjs`), у каждой своя база из миграций, заглушка Supabase и сайт под `vite dev` (`e2e/README.md`, «В Checks»)                                                                                                                                                                                                                                                                       |
+| E2E                | итог частей: зелёная, если прошли все восемь или если pull request меняет только документацию и части пропущены                                                                                                                                                                                                                                                                                                                                                                  |
 
 Красная проверка видна в pull request до слияния. Сама она слияние не запрещает: чтобы запрещала, включите в GitHub → Settings → Branches правило для `main` с обязательными проверками «Lint, types, build», «SQL tests» и «E2E» — итоговой, а не отдельными частями: части пропускаются у pull request с одной документацией, а их число может меняться.
 

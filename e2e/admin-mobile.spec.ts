@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ADMIN_SECTIONS, type StaffLevel } from "../src/lib/staff";
 import { expectNoSideScroll, open, signIn, signOut, sql } from "./support/helpers";
 
 // The admin panel on a 390 px phone (docs/admin-redesign/README.md): every
@@ -20,61 +21,13 @@ const setModerator = (on: boolean) =>
 // Not a tour waiting for review — opening one from the queue claims it.
 const TOUR_PAGE = "/admin/tours/e5000000-0000-0000-0000-000000000001";
 
-// Every section of the panel and the pages inside them a person opens most.
-const ADMIN_PAGES = [
-  "/admin",
-  "/admin/moderation",
-  "/admin/reviews",
-  "/admin/contests",
-  "/admin/contests/new",
-  "/admin/xp/claims",
-  "/admin/trash",
-  "/admin/tours",
-  TOUR_PAGE,
-  "/admin/featured",
-  "/admin/world",
-  "/admin/references",
-  "/admin/bookings",
-  "/admin/chat",
-  "/admin/funnel",
-  "/admin/users",
-  "/admin/xp",
-  "/admin/xp/ledger",
-  "/admin/xp/seasons",
-  "/admin/xp/settings",
-  "/admin/shop",
-  "/admin/hotels",
-  "/admin/esim",
-  "/admin/partner-requests",
-  "/admin/partners",
-  "/admin/home",
-  "/admin/hero",
-  "/admin/share",
-  "/admin/about",
-  "/admin/tutorials",
-  "/admin/health",
-  "/admin/switches",
-  "/admin/log",
-  "/admin/whatsapp",
-];
-
-const MODERATOR_PAGES = [
-  "/admin",
-  "/admin/moderation",
-  "/admin/reviews",
-  "/admin/contests",
-  "/admin/trash",
-  "/admin/tours",
-  TOUR_PAGE,
-  "/admin/featured",
-  "/admin/world",
-  "/admin/chat",
-  "/admin/users",
-  "/admin/xp/ledger",
-  "/admin/shop",
-  "/admin/hotels",
-  "/admin/partner-requests",
-];
+// Every section of the panel, as its own menu lists them (src/lib/staff.ts):
+// a new section is checked without a line here (health audit HA-0102). Then
+// the pages inside the sections a person opens most.
+const sections = (level: StaffLevel) =>
+  ADMIN_SECTIONS.filter((s) => level === "admin" || s.access === "moderator").map((s) => s.to);
+const ADMIN_PAGES = [...sections("admin"), TOUR_PAGE, "/admin/contests/new"];
+const MODERATOR_PAGES = [...sections("moderator"), TOUR_PAGE];
 
 test.beforeAll(() => setModerator(true));
 test.afterAll(() => setModerator(false));
@@ -87,7 +40,7 @@ test.afterAll(() => setModerator(false));
 const WORKER = "**/functions/v1/esim-orders";
 
 test("1) every administrator's page fits a 390 px screen", async ({ page }) => {
-  // 34 pages, each to its network idle: past the default 90 s on CI.
+  // Some 35 pages, each to its network idle: past the default 90 s on CI.
   test.setTimeout(300_000);
   await signIn(page, "admin@e2e.kg");
   for (const path of ADMIN_PAGES) {
