@@ -66,6 +66,18 @@ import Testing
         #expect(TripReviewRules.next(trips, reviewed: ["new"], later: ["old"], now: now) == nil)
     }
 
+    /// «Дополнение к группе»: a trip of friends has one review, on its main booking (create_review refuses the rest).
+    @Test func anAdditionToAGroupIsNotAskedAbout() throws {
+        let json = """
+        [{"id": "g1", "is_host": true, "booking_id": "main", "bookings": [{"id": "main"}, {"id": "more"}]},
+         {"id": "g2", "is_host": false, "booking_id": "theirs", "bookings": null}]
+        """
+        let groups = try JSONDecoder().decode([GroupTripBookings].self, from: Data(json.utf8))
+        let trips = [trip("main"), trip("more"), trip("alone")]
+        #expect(TripReviewRules.withoutAdditions(trips, groups: groups).map(\.id) == ["main", "alone"])
+        #expect(TripReviewRules.withoutAdditions(trips, groups: []).count == 3)
+    }
+
     @Test func aReviewIsEditedForSevenDays() throws {
         #expect(TripReviewRules.canEdit(review(), now: try moment("2026-12-10T09:59:00+00:00")))
         #expect(!TripReviewRules.canEdit(review(), now: try moment("2026-12-10T10:01:00+00:00")))

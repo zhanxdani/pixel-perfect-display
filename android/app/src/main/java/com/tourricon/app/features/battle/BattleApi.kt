@@ -4,7 +4,9 @@ import com.tourricon.app.core.backend.Backend
 import com.tourricon.app.core.backend.quietly
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** The database's side of the battle and of experience: the functions the site calls (src/lib/battle.ts, src/lib/xp.ts). */
 class BattleApi(private val backend: Backend) {
@@ -16,6 +18,11 @@ class BattleApi(private val backend: Backend) {
     suspend fun feed(): BattleFeed = backend.rpc<BattleFeed?>("get_battle_feed") ?: BattleFeed()
 
     suspend fun myXp(): MyXp? = backend.rpc("get_my_xp")
+
+    /** The congratulation was shown: the site does not show it again. */
+    suspend fun markSeen(events: List<Long>) = backend.rpc<Unit>("mark_xp_events_seen") {
+        putJsonArray("p_ids") { events.forEach { add(it) } }
+    }
 
     /** The person's nick, for the link that invites a friend; null: not chosen yet. */
     suspend fun nick(user: String): String? =

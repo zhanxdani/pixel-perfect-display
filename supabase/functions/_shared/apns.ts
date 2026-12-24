@@ -153,7 +153,8 @@ export function apnsRoute(kind: string, data: ApnsData): ApnsRoute {
 
 /**
  * Notifications of one conversation or one booking fold together in the tray.
- * On Android a new one takes the place of the last with the same thread.
+ * On Android a new one takes the place of the last with the same thread
+ * (noticeThread in fcm.ts).
  */
 export function apnsThread(
   kind: string,

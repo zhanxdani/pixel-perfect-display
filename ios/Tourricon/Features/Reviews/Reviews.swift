@@ -72,6 +72,21 @@ struct CreateReview: RpcFunction {
     var text: String
 }
 
+/// The trips of friends the person gathers or goes to, only what a review asks: the group's bookings.
+struct GroupTripBookings: Decodable, Sendable {
+    struct Booking: Decodable, Sendable { let id: String }
+    let is_host: Bool
+    /// The main one: the review is on it.
+    let booking_id: String?
+    /// With the additions; only for the one who gathers.
+    let bookings: [Booking]?
+}
+
+struct MyGroupTrips: RpcFunction {
+    static let name = "my_group_trips"
+    typealias Answer = [GroupTripBookings]?
+}
+
 struct UpdateReview: RpcFunction {
     static let name = "update_review"
     typealias Answer = NoAnswer
@@ -95,6 +110,15 @@ enum ReviewReads {
             .limit(50)
             .execute()
             .value
+    }
+
+    /// None when the server refuses (the section of friends is closed): only a lost connection is a failure.
+    static func groups() async throws -> [GroupTripBookings] {
+        do {
+            return try await rpc(MyGroupTrips()) ?? []
+        } catch where !RpcFailure.isOffline(error) {
+            return []
+        }
     }
 
     static func mine(userID: String) async throws -> [MyReview] {
@@ -126,6 +150,15 @@ enum TripReviewRules {
         let since = trip.needsCompletion ? trip.over : date(trip.status_changed_at ?? trip.created_at)
         guard let since, trip.needsCompletion || trip.status == "completed" else { return false }
         return since <= now && now.timeIntervalSince(since) <= window
+    }
+
+    /// Without the additions to a group of friends (useGroupAdditionIds on the
+    /// site): the trip has one review, and create_review() refuses the others.
+    static func withoutAdditions(_ trips: [ReviewTrip], groups: [GroupTripBookings]) -> [ReviewTrip] {
+        let additions = Set(groups.filter(\.is_host).flatMap { group in
+            (group.bookings ?? []).map(\.id).filter { $0 != group.booking_id }
+        })
+        return trips.filter { !additions.contains($0.id) }
     }
 
     static func canEdit(_ review: MyReview, now: Date) -> Bool {
@@ -223,8 +256,8 @@ final class ReviewsModel {
 
     func trip(_ bookingID: String) -> ReviewTrip? { trips.first { $0.id == bookingID } }
 
-    /// Reads the trips and the reviews: both or neither, so nobody is asked
-    /// about a trip they have reviewed. Without `force` no more often than
+    /// Reads the trips, the reviews and the groups: all or nothing, so nobody is
+    /// asked about a trip they have reviewed or may not review. Without `force` no more often than
     /// every five minutes. False: the server did not answer.
     @discardableResult
     func load(account: String?, force: Bool = false) async -> Bool {
@@ -240,9 +273,10 @@ final class ReviewsModel {
         do {
             async let trips = ReviewReads.trips(userID: account)
             async let reviews = ReviewReads.mine(userID: account)
-            let found = try await (trips, reviews)
+            async let groups = ReviewReads.groups()
+            let found = try await (trips, reviews, groups)
             guard self.account == account else { return false }
-            self.trips = found.0
+            self.trips = TripReviewRules.withoutAdditions(found.0, groups: found.2)
             self.reviews = Self.byBooking(found.1)
             loadedAt = Date()
             return true

@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { PASSWORD, completeProfileSql, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import {
+  IPHONE_APP,
+  PASSWORD,
+  completeProfileSql,
+  open,
+  rpcAs,
+  signIn,
+  signOut,
+  sql,
+} from "./support/helpers";
 
 // The participants of a departure (docs/departures.md, «Участники выезда»):
 // behind the flag participants_list the organizer opens «Участники» of a
@@ -208,6 +217,22 @@ test("on the day the organizer marks «Пришёл»; print and CSV", async ({ 
   );
   expect(csv).toContain("2;Новая заявка;Bob;1;'+996 555 201 402");
   await signOut(page);
+});
+
+test("inside the apps: the list and the marks, no print or CSV that do nothing there", async ({
+  browser,
+}) => {
+  setFlag("all");
+  // A web view has no print, and opens no file made on the page.
+  const app = await browser.newContext(IPHONE_APP);
+  const page = await app.newPage();
+  await signIn(page, ORGANIZER);
+  await open(page, `/organizer/tours/${TOUR.id}/departures/${DEP}`);
+  await expect(page.getByTestId("participants-going")).toHaveText("Едут 3 человека");
+  await expect(page.getByTestId("mark-present").first()).toBeVisible();
+  await expect(page.getByTestId("participants-print")).toHaveCount(0);
+  await expect(page.getByTestId("participants-csv")).toHaveCount(0);
+  await app.close();
 });
 
 test("without the network the saved list is shown with its time", async ({ page }) => {

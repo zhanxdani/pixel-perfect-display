@@ -82,8 +82,29 @@ class NoticesTest {
         )
         assertEquals("На «Ала-Арча» 12 июля снова можно записаться — пока место не заняли.", seat?.text)
         assertEquals(to(Route.Tour("ala-archa", "d1")), seat?.target)
+        // Two things of the experience are two notices.
+        val xp = listOf("1", "2").map {
+            context.notice(item("""{"id":"$it","kind":"xp","created_at":"2027-07-01T00:00:00Z","data":{"event":"league_up","league":{"ru":"Барс"}}}"""))
+        }
+        assertEquals(listOf("xp:1", "xp:2"), xp.map { it?.tag })
         // Friends' things stay in the bell, as on the iPhone.
         assertNull(context.notice(item("""{"id":"1","kind":"friend_request","created_at":"2027-07-01T00:00:00Z"}""")))
+    }
+
+    /** STAY_TEXTS in supabase/functions/_shared/stay-texts.ts; the address is not for a locked screen. */
+    @Test fun theAnswerAboutAStayIsSaidAsTheServerSaysIt() {
+        fun answer(status: String) = context.notice(
+            StayNews("r1", status, "2027-07-12", "host", Instant.EPOCH, StayNews.Hotel("Юрты у Сон-Куля"), "Юрты"),
+        )
+        assertEquals("Вас ждут: заявка на жильё принята", answer("accepted").title)
+        assertEquals("«Юрты у Сон-Куля», заезд 12 июля. Адрес и WhatsApp владельца — в заявке.", answer("accepted").text)
+        assertEquals("Заявку на жильё не приняли", answer("rejected").title)
+        assertEquals("«Юрты у Сон-Куля», заезд 12 июля. Посмотрите другие даты или другое жильё.", answer("rejected").text)
+        assertEquals("Владелец отменил вашу заявку на жильё", answer("cancelled").title)
+        assertEquals("Владелец не ответил на заявку на жильё", answer("expired").title)
+        // The tag of the server's own notice: one stay, one notice.
+        assertEquals("stay:r1", answer("accepted").tag)
+        assertEquals(to(Route.Web("/account/bookings?tab=hotels")), answer("accepted").target)
     }
 
     @Test fun theBellIsReadAsOnTheSite() {

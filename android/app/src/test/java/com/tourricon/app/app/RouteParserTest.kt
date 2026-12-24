@@ -58,6 +58,18 @@ class RouteParserTest {
         to("/organizer/tours/7f3a", Route.Organizer(OrganizerPart.Tour("7f3a")))
     }
 
+    /** The addresses of the bot and the letters (urls in supabase/functions/telegram-notify/templates.ts). */
+    @Test fun aLinkKeepsWhatItIsAbout() {
+        // «Освободилось место»: the form with that departure.
+        to("/ky/tours/horse-trek?departure=d1", Route.Tour("horse-trek", "d1"))
+        // «Что взять»: the list opens on the tour's page of the site.
+        to("/en/tours/horse-trek?pack=1", Route.Web("/tours/horse-trek?pack=1"))
+        // One request of the cabinet, as its notification opens it.
+        to("/organizer/bookings?id=42", Route.Web("/organizer/bookings?id=42"))
+        // Marks of a mailing change nothing.
+        to("/tours/horse-trek?utm_source=mail", Route.Tour("horse-trek"))
+    }
+
     @Test fun everythingElseIsAPageOfTheSite() {
         to("/account/reviews", Route.Web("/account/reviews"))
         to("/contests?tab=finished", Route.Web("/contests?tab=finished"))
@@ -125,6 +137,10 @@ class RouteParserTest {
         assertEquals("/ky/hotels/yurt-son-kul", url("/hotels/yurt-son-kul", "ky"))
         assertEquals("/en/organizers/altyn", url("/organizers/altyn", "en"))
         assertEquals("/en/tours", url("/en/tours", "en"))
+        // The short links of a business card have no language: /en/g is «not found».
+        assertEquals("/g", url("/g", "en"))
+        assertEquals("/i?from=card", url("/i?from=card", "ky"))
+        assertEquals("/en/guides", url("/guides", "en"))
     }
 
     @Test fun onlyTelegramsStepsOfASignInStayInside() {

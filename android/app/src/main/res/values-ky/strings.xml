@@ -32,6 +32,14 @@
     <string name="push_rejected">Уюштуруучу «{tour}» турга өтүнмөңүздү кабыл ала алган жок.</string>
     <string name="push_cancelled_title">Сапар жокко чыгарылды</string>
     <string name="push_cancelled">«{tour}» ({date}) сапарыңыз жокко чыгарылды. Себеби — өтүнмөдө.</string>
+    <string name="push_stay_accepted_title">Сизди күтүшөт: турак жайга өтүнмөңүз кабыл алынды</string>
+    <string name="push_stay_rejected_title">Турак жайга өтүнмөңүз кабыл алынган жок</string>
+    <string name="push_stay_cancelled_title">Ээси турак жайга өтүнмөңүздү жокко чыгарды</string>
+    <string name="push_stay_expired_title">Ээси турак жайга өтүнмөңүзгө жооп берген жок</string>
+    <string name="push_stay">«{hotel}», келүү {date}. {after}</string>
+    <string name="push_stay_accepted">Дареги жана ээсинин WhatsApp\'ы — өтүнмөдө.</string>
+    <string name="push_stay_other">Башка күндөрдү же башка турак жайды караңыз.</string>
+    <string name="push_stay_expired">Келүү күнү жетти, өтүнмө жабылды. Башка турак жайды караңыз.</string>
     <string name="push_seat_title">Орун бошоду</string>
     <string name="push_seat">«{tour}» ({date}) турга кайра жазылса болот — орунду башка бирөө ээлегенге чейин.</string>
     <string name="push_test_title">Билдирүүлөр күйгүзүлдү</string>

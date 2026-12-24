@@ -15,6 +15,7 @@ import {
   fcmVerdict,
   sendFcm,
 } from "../../supabase/functions/_shared/fcm.ts";
+import { apnsThread } from "../../supabase/functions/_shared/apns.ts";
 
 const FID = "dQw4w9_gXcQ-Ab00000001";
 const BOOKING = "7e100000-0000-4000-8000-000000000001";
@@ -146,6 +147,28 @@ test("no token: a refused key is said once, a break at Google is tried again", a
   );
 });
 
+test("two things of the experience are two notices on Android, one stack on the iPhone", () => {
+  const xp = (id, event) => {
+    const r = buildFcmRequest(
+      config,
+      "ya29.x",
+      { token: FID },
+      {
+        ...message(),
+        id,
+        kind: "xp",
+        data: { event },
+      },
+    );
+    return JSON.parse(r.body).message.data.thread;
+  };
+  // The app puts a notice in place of another with the same thread.
+  assert.equal(xp("n-1", "league_up"), "xp:n-1");
+  assert.equal(xp("n-2", "achievement_unlocked"), "xp:n-2");
+  assert.equal(xp("n-3", "battle_place"), "battle:n-3");
+  assert.equal(apnsThread("xp", { name: "xp" }), "xp");
+});
+
 test("the request: the phone, the data the app reads, the priority and the life", () => {
   const r = buildFcmRequest(config, "ya29.x", { token: FID }, message());
   assert.equal(r.url, "https://fcm.googleapis.com/v1/projects/tourricon-test/messages:send");
@@ -178,7 +201,7 @@ test("the request: the phone, the data the app reads, the priority and the life"
   const { data, android } = JSON.parse(quiet.body).message;
   assert.deepEqual(android, { priority: "NORMAL", ttl: "60s" });
   assert.equal(data.route, '{"name":"battle"}');
-  assert.equal(data.thread, "battle");
+  assert.equal(data.thread, "battle:n-1");
 });
 
 test("data over 4096 bytes loses text, not the notification", () => {

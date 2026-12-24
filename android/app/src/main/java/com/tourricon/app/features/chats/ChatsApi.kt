@@ -146,6 +146,10 @@ class ChatsApi(private val backend: Backend) {
         "limit" to "20",
     )
 
+    /** The person's requests for a stay; the names of the places in the app's language. */
+    suspend fun stayNews(language: String): List<StayNews> =
+        backend.rpc<List<StayNews>?>("my_hotel_requests") { put("p_lang", language) }.orEmpty()
+
     suspend fun testPush(): PushStatus? = backend.rpc("send_test_push")
 
     /** Starts one of the site's senders after an action that causes a notification (kickChatNotifications, kickPushNotifications). */

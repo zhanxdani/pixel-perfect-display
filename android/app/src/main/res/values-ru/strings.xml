@@ -32,6 +32,14 @@
     <string name="push_rejected">Организатор не смог принять вашу заявку на «{tour}».</string>
     <string name="push_cancelled_title">Поездка отменена</string>
     <string name="push_cancelled">Поездка «{tour}» {date} отменена. Причина — в заявке.</string>
+    <string name="push_stay_accepted_title">Вас ждут: заявка на жильё принята</string>
+    <string name="push_stay_rejected_title">Заявку на жильё не приняли</string>
+    <string name="push_stay_cancelled_title">Владелец отменил вашу заявку на жильё</string>
+    <string name="push_stay_expired_title">Владелец не ответил на заявку на жильё</string>
+    <string name="push_stay">«{hotel}», заезд {date}. {after}</string>
+    <string name="push_stay_accepted">Адрес и WhatsApp владельца — в заявке.</string>
+    <string name="push_stay_other">Посмотрите другие даты или другое жильё.</string>
+    <string name="push_stay_expired">День заезда наступил, заявка закрыта. Попробуйте другое жильё.</string>
     <string name="push_seat_title">Освободилось место</string>
     <string name="push_seat">На «{tour}» {date} снова можно записаться — пока место не заняли.</string>
     <string name="push_test_title">Уведомления включены</string>

@@ -124,6 +124,8 @@ data class MyXp(
     @SerialName("next_league") val nextLeague: String? = null,
     @SerialName("next_threshold") val nextThreshold: Int? = null,
     val achievements: List<UnlockedAchievement> = emptyList(),
+    /** What nobody has congratulated the person on yet, on the site or here; null: an answer without them. */
+    @SerialName("unseen_events") val unseen: List<XpEvent>? = null,
 ) {
     /** The way to the next league, 0…1; whole in the highest one. */
     val progress: Float
@@ -136,6 +138,13 @@ data class MyXp(
     /** What is left to the next league. */
     val left: Int? get() = nextThreshold?.let { maxOf(0, it - total) }
 }
+
+@Serializable
+data class XpEvent(
+    val id: Long,
+    /** league_up, league_down, achievement_unlocked and others (XpEventKind in src/lib/xp.ts). */
+    val kind: String = "",
+)
 
 @Serializable
 data class League(val code: String, val threshold: Int = 0, val names: Names = Names())

@@ -14,6 +14,23 @@ const sources = ["Tourricon", "WalletShared"].flatMap((folder) =>
     .map((entry) => relative(ios, join(entry.parentPath, entry.name))),
 );
 
+// Apple refuses an app that asks for the camera without saying what for (5.1.1):
+// the only camera of the app's own is the check-in of a hike.
+test("the camera's request names the check-in of a hike, in every language", () => {
+  const cameras = sources.filter((path) => /\bAVCaptureSession\b/.test(code(path)));
+  assert.deepEqual(cameras, ["Tourricon/Features/Battle/Claim/Camera.swift"]);
+  const asked = (path, form) => readFileSync(join(ios, path), "utf8").match(form)?.[1] ?? "";
+  const strings = /"NSCameraUsageDescription" = "([^"]+)"/;
+  assert.match(asked("Tourricon/ru.lproj/InfoPlist.strings", strings), /поход/);
+  assert.match(asked("Tourricon/en.lproj/InfoPlist.strings", strings), /hike/);
+  assert.match(asked("Tourricon/ky.lproj/InfoPlist.strings", strings), /жүрүш/);
+  assert.match(
+    asked("Config/Info.plist", /<key>NSCameraUsageDescription<\/key>\s*<string>([^<]+)</),
+    /hike/,
+  );
+  assert.match(asked("store/listing.md", /^- Camera and photos: (.+)$/m), /hike/);
+});
+
 test("the queue learns every kind of work when the app starts", () => {
   const list = code("Tourricon/App/OutboxKinds.swift");
   const senders = sources.flatMap((path) => {

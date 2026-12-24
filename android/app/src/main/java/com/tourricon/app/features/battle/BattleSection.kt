@@ -93,13 +93,21 @@ class BattleSection(
 
     /**
      * The league to celebrate, once: higher than the one this phone saw last.
-     * The first look only remembers.
+     * The first look only remembers, and so does one at a league the site has
+     * already celebrated: its events are seen then (mark_xp_events_seen).
      */
     suspend fun newLeague(xp: MyXp, catalog: XpCatalog, owner: String): League? {
         val seen = seenLeague(owner)
         if (seen == xp.league || catalog.leagues.none { it.code == xp.league }) return null
         keep(Kept.of(LEAGUE, owner, owner, xp.league))
-        return catalog.leagues.first { it.code == xp.league }.takeIf { BattleRules.isPromotion(seen, xp.league, catalog.leagues) }
+        if (!BattleRules.isPromotion(seen, xp.league, catalog.leagues)) return null
+        val events = xp.unseen
+        if (events != null) {
+            if (events.none { it.kind == LEAGUE_UP }) return null
+            // An achievement is not marked: the site says it.
+            quietly { api.markSeen(events.filter { it.kind == LEAGUE_UP || it.kind == LEAGUE_DOWN }.map { it.id }) }
+        }
+        return catalog.leagues.first { it.code == xp.league }
     }
 
     suspend fun seenLeague(owner: String): String? = dao.one(LEAGUE, owner, owner)?.read<String>()
@@ -145,6 +153,8 @@ class BattleSection(
     private companion object {
         const val HOME = "home"
         const val LEAGUE = "league"
+        const val LEAGUE_UP = "league_up"
+        const val LEAGUE_DOWN = "league_down"
         const val HELP = "help"
         val HELP_FRESH: Duration = Duration.ofMinutes(10)
     }

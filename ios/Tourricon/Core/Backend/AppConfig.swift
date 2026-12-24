@@ -73,9 +73,10 @@ enum AppConfig {
         return ["ru", "en", "ky"].contains(code) ? code : "ru"
     }
 
-    /// Pages the site has in Russian only (src/i18n/index.ts, TRANSLATED_PAGES):
-    /// they open without a language prefix.
-    private static let russianOnly = ["/organizer", "/admin", "/auth", "/shop-cabinet", "/hotel-cabinet", "/checkin"]
+    /// Pages the site has in Russian only (src/i18n/index.ts, TRANSLATED_PAGES)
+    /// and the short links of a business card (src/routes/g.ts, i.ts): they open
+    /// without a language prefix.
+    private static let russianOnly = ["/organizer", "/admin", "/auth", "/shop-cabinet", "/hotel-cabinet", "/checkin", "/g", "/i"]
 
     /// The address of a page of the site: "/tours" → https://tourricon.com/en/tours
     /// on an English phone. The path may carry a query and a fragment.

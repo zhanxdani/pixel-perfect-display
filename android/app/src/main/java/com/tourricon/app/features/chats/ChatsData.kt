@@ -303,6 +303,29 @@ data class PushStatus(
     @SerialName("android_ready") val androidReady: Boolean = false,
 )
 
+/** A request for a stay (my_hotel_requests), only what a notice needs. */
+@Serializable
+data class StayNews(
+    val id: String,
+    val status: String,
+    /** yyyy-MM-dd */
+    @SerialName("check_in") val checkIn: String = "",
+    /** host or guest. */
+    @SerialName("cancelled_by") val cancelledBy: String? = null,
+    /** When it became what it is. */
+    @SerialName("status_at") val at: Moment? = null,
+    /** Null: the property is off the site; its name stays with the request. */
+    val hotel: Hotel? = null,
+    @SerialName("hotel_title") val hotelTitle: String? = null,
+) {
+    @Serializable
+    data class Hotel(val title: String = "")
+
+    /** What the server tells the guest about: what the guest did is known to them. */
+    val isAnswer: Boolean
+        get() = status == "accepted" || status == "rejected" || status == "expired" || (status == "cancelled" && cancelledBy == "host")
+}
+
 /** An answer to a booking, or its cancellation, as its history keeps it. */
 @Serializable
 data class BookingNews(
