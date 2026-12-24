@@ -85,7 +85,11 @@ test("a late answer does not bring back the person who signed out", () => {
     const before = text.slice(0, at);
     return before.lastIndexOf("PhoneOwner().person ==") < before.lastIndexOf("await ");
   });
-  assert.deepEqual(unchecked, [], "compare PhoneOwner().person after the last await before the line");
+  assert.deepEqual(
+    unchecked,
+    [],
+    "compare PhoneOwner().person after the last await before the line",
+  );
 });
 
 test("a signed-out phone is no longer sent notifications", () => {
