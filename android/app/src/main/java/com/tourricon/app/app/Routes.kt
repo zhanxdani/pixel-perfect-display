@@ -191,7 +191,8 @@ object RouteParser {
     private fun route(segments: List<String>, bare: Boolean, value: (String) -> String?): Route? {
         val second = segments.getOrNull(1)
         return when (segments.firstOrNull()) {
-            "tours" -> if (segments.size == 2) Route.Tour(segments[1], value("departure")) else null
+            // «Что взять»: the list opens on the tour's page of the site.
+            "tours" -> if (segments.size == 2 && value("pack") == null) Route.Tour(segments[1], value("departure")) else null
             "contests" -> when {
                 segments.size == 1 && bare -> Route.Contests
                 // The form to send a photo is a sheet of the contest's own screen.
@@ -229,7 +230,8 @@ object RouteParser {
         return when (segments[1]) {
             "tours" -> Route.Organizer(OrganizerPart.Tours)
             "bookings" -> value("chat")?.let { Route.BookingChat(it, organizer = true) }
-                ?: Route.Organizer(OrganizerPart.Bookings)
+                // One request: the site's cabinet opens it, as from its notification (Notice.target).
+                ?: if (value("id") == null) Route.Organizer(OrganizerPart.Bookings) else null
             "reviews" -> Route.Organizer(OrganizerPart.Reviews)
             "messages" -> Route.Organizer(OrganizerPart.Messages)
             "profile" -> Route.Organizer(OrganizerPart.Profile)

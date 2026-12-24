@@ -27,7 +27,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Tourricon uses the camera when you take a photo or a video to upload: a profile photo, tour photos, a contest entry.</string>
+	<string>Tourricon uses the camera when you take a photo or a video to upload: a hike check-in, a profile photo, tour photos, a contest entry.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Tourricon adds the place and altitude to a hike check-in photo, so a moderator can confirm the hike.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

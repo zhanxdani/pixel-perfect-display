@@ -188,7 +188,9 @@ enum RouteParser {
         let first = segments.first, second = segments.dropFirst().first
         switch (segments.count, first, second) {
         case (2, "tours", let slug?):
-            return .route(.tour(slug: slug))
+            // «Освободилось место» and «Что взять»: the form with that departure and the
+            // packing list are on the tour's page of the site; the route has no place for them.
+            if value("departure") == nil, value("pack") == nil { return .route(.tour(slug: slug)) }
         case (2, "contests", let slug?):
             return .route(.contest(slug: slug))
         case (2, "account", "bookings"):
@@ -225,7 +227,8 @@ enum RouteParser {
             return .route(.organizer(.tours))
         case (2, "organizer", "bookings"):
             if let id = value("chat") { return .route(.bookingChat(id: id, organizer: true)) }
-            return .route(.organizer(.bookings))
+            // One request: the site's cabinet opens it, as from its notification (PushRoutes).
+            if value("id") == nil { return .route(.organizer(.bookings)) }
         case (2, "organizer", "reviews"):
             return .route(.organizer(.reviews))
         case (2, "organizer", "messages"):

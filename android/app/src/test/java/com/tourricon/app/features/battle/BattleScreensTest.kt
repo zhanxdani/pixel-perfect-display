@@ -19,7 +19,9 @@ import com.tourricon.app.app.Route
 import com.tourricon.app.core.backend.Session
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -64,10 +66,10 @@ class BattleScreensTest : ScreenTest() {
           "me":$me}""",
     )
 
-    private fun experience(total: Int, league: String) = answer(
+    private fun experience(total: Int, league: String, unseen: String? = null) = answer(
         "/rest/v1/rpc/get_my_xp",
         """{"total":$total,"league":"$league","threshold":${if (total < 2500) 1000 else 2500},"next_league":"platinum","next_threshold":2500,
-            "achievements":[{"code":"first_tour","unlocked_at":"2026-08-03T08:00:00Z"}]}""",
+            "achievements":[{"code":"first_tour","unlocked_at":"2026-08-03T08:00:00Z"}]${unseen?.let { ""","unseen_events":[$it]""" }.orEmpty()}}""",
     )
 
     private fun open(session: Session? = null) = app(session).also { compose.onNodeWithText("Батл").performClick() }
@@ -86,7 +88,7 @@ class BattleScreensTest : ScreenTest() {
     @Test fun theRace() {
         val graph = open(person)
         await("Мои очки")
-        await("Зимний сезон · до конца 71 дн.")
+        await("Зимний сезон · до конца 70 дн.")
         await("240 XP")
         compose.mainClock.advanceTimeBy(2_000)
         shot("battle")
@@ -177,7 +179,12 @@ class BattleScreensTest : ScreenTest() {
         await("Мои очки")
         assertEquals(0, compose.onAllNodesWithText("Новая лига!").fetchSemanticsNodes().size)
         until { runBlocking { graph.battle.seenLeague("u") } == "gold" }
-        experience(2600, "platinum")
+        experience(
+            2600, "platinum",
+            """{"id":7,"kind":"league_up","payload":{"to":"platinum"},"created_at":"2026-12-20T09:20:00Z"},
+               {"id":8,"kind":"achievement_unlocked","payload":{"code":"first_tour"},"created_at":"2026-12-20T09:20:00Z"}""",
+        )
+        answer("/rest/v1/rpc/mark_xp_events_seen", "", code = 204)
         now = { Instant.parse("2026-12-20T09:22:00Z") }
         compose.onNodeWithText("Туры").performClick()
         compose.onNodeWithText("Батл").performClick()
@@ -189,6 +196,36 @@ class BattleScreensTest : ScreenTest() {
         compose.mainClock.advanceTimeBy(5_000)
         until { compose.onAllNodesWithText("Новая лига!").fetchSemanticsNodes().isEmpty() }
         assertEquals("platinum", graph.battle.keptHome("u")?.xp?.league)
+        // The site does not congratulate on the same league again; the achievement is still its to say.
+        until { sent["/rest/v1/rpc/mark_xp_events_seen"] != null }
+        assertEquals("""{"p_ids":[7]}""", sent["/rest/v1/rpc/mark_xp_events_seen"])
+    }
+
+    /** The phone has already remembered the league: whoever leaves the tab now would never be congratulated. */
+    @Test fun theCelebrationDoesNotWaitForTheNetwork() = runBlocking {
+        val graph = open(person)
+        until { runBlocking { graph.battle.seenLeague("u") } == "gold" }
+        experience(
+            2600, "platinum",
+            """{"id":7,"kind":"league_up","payload":{"to":"platinum"},"created_at":"2026-12-20T09:20:00Z"}""",
+        )
+        answers["/rest/v1/rpc/mark_xp_events_seen"] =
+            MockResponse.Builder().code(204).headersDelay(20, TimeUnit.SECONDS).build()
+        now = { Instant.parse("2026-12-20T09:22:00Z") }
+        compose.onNodeWithText("Туры").performClick()
+        compose.onNodeWithText("Батл").performClick()
+        await("Новая лига!")
+    }
+
+    @Test fun aLeagueTheSiteHasCelebratedIsOnlyRemembered() = runBlocking {
+        val graph = open(person)
+        until { runBlocking { graph.battle.seenLeague("u") } == "gold" }
+        experience(2600, "platinum", unseen = "")
+        now = { Instant.parse("2026-12-20T09:22:00Z") }
+        compose.onNodeWithText("Туры").performClick()
+        compose.onNodeWithText("Батл").performClick()
+        until { runBlocking { graph.battle.seenLeague("u") } == "platinum" }
+        assertEquals(0, compose.onAllNodesWithText("Новая лига!").fetchSemanticsNodes().size)
     }
 
     @Test fun experienceAndAwards() {

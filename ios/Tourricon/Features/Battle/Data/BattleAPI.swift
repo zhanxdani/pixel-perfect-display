@@ -206,12 +206,20 @@ struct MyXp: Decodable, Equatable, Sendable {
     let next_league: String?
     let next_threshold: Int?
     let achievements: [UnlockedAchievement]
+    /// What nobody has congratulated the person on yet, on the site or here; nil: an answer without them.
+    var unseen_events: [XpEvent]?
 
     /// 0…1 on the way from this league's threshold to the next one's; 1 in the top league.
     var progress: Double {
         guard let next = next_threshold, next > threshold else { return 1 }
         return min(1, max(0, Double(total - threshold) / Double(next - threshold)))
     }
+}
+
+struct XpEvent: Decodable, Equatable, Sendable {
+    let id: Int
+    /// league_up, league_down, achievement_unlocked and others (XpEventKind in src/lib/xp.ts).
+    let kind: String
 }
 
 struct XpLeague: Decodable, Equatable, Identifiable, Sendable {
@@ -256,6 +264,13 @@ struct XpCatalog: Decodable, Equatable, Sendable {
 struct GetMyXp: RpcFunction {
     static let name = "get_my_xp"
     typealias Answer = MyXp?
+}
+
+/// The congratulation was shown: the site does not show it again.
+struct MarkXpEventsSeen: RpcFunction {
+    static let name = "mark_xp_events_seen"
+    typealias Answer = NoAnswer
+    var p_ids: [Int]
 }
 
 struct GetXpCatalog: RpcFunction {

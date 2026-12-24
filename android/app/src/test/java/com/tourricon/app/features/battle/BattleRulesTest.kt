@@ -17,10 +17,12 @@ class BattleRulesTest {
     private val now = Instant.parse("2026-12-20T05:00:00Z")
     private fun at(text: String) = Instant.parse(text)
 
-    @Test fun daysOfASeasonAreCountedInBishkek() {
-        // 20:00 UTC of the 20th is already the 21st in Bishkek.
-        assertEquals(1, BattleRules.daysLeft(at("2026-12-20T20:00:00Z"), now))
-        assertEquals(0, BattleRules.daysLeft(at("2026-12-20T17:59:00Z"), now))
+    /** As the site and the iPhone app count them (docs/battle.md, «Сколько осталось»). */
+    @Test fun daysOfASeasonAreWholeOnes() {
+        // The last night: the calendar says «tomorrow», and less than a day is left.
+        assertEquals(0, BattleRules.daysLeft(at("2026-12-21T04:59:00Z"), now))
+        assertEquals(1, BattleRules.daysLeft(at("2026-12-21T05:00:00Z"), now))
+        assertEquals(11, BattleRules.daysLeft(at("2027-01-01T04:59:00Z"), now))
         assertEquals(12, BattleRules.daysLeft(at("2027-01-01T05:00:00Z"), now))
         assertNull(BattleRules.daysLeft(now, now))
     }

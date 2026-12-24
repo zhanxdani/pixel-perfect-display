@@ -133,6 +133,24 @@ fun Context.notice(chat: BookingChatItem): Notice {
     )
 }
 
+/** STAY_TEXTS in supabase/functions/_shared/stay-texts.ts and STAY in push-notify/templates.ts. */
+fun Context.notice(stay: StayNews): Notice {
+    val (title, after) = when (stay.status) {
+        "accepted" -> R.string.push_stay_accepted_title to R.string.push_stay_accepted
+        "rejected" -> R.string.push_stay_rejected_title to R.string.push_stay_other
+        "expired" -> R.string.push_stay_expired_title to R.string.push_stay_expired
+        else -> R.string.push_stay_cancelled_title to R.string.push_stay_other
+    }
+    val hotel = stay.hotel?.title?.ifBlank { null } ?: stay.hotelTitle.orEmpty()
+    return Notice(
+        NewsKind.BOOKINGS,
+        getString(title),
+        words(R.string.push_stay, "hotel" to hotel, "date" to dayOf(stay.checkIn), "after" to getString(after)),
+        "stay:${stay.id}",
+        RouteTarget.To(Route.Web("/account/bookings?tab=hotels")),
+    )
+}
+
 fun Context.notice(news: BookingNews): Notice {
     val (title, text) = when (news.status) {
         "accepted" -> R.string.push_accepted_title to R.string.push_accepted
@@ -161,7 +179,8 @@ fun Context.notice(item: FeedItem): Notice? = when (item.kind) {
     "xp" -> {
         val event = item.data.at("event").text.orEmpty()
         val kind = if (event.startsWith("battle_") || event == "season_result") NewsKind.BATTLE else NewsKind.XP
-        Notice(kind, getString(kind.title), feedText(item), kind.key, item.target ?: RouteTarget.To(Route.Notifications))
+        // Each thing by itself, as the server names it (noticeThread in fcm.ts).
+        Notice(kind, getString(kind.title), feedText(item), "${kind.key}:${item.id}", item.target ?: RouteTarget.To(Route.Notifications))
     }
     else -> null
 }

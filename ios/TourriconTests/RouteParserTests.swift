@@ -44,6 +44,19 @@ import Testing
         #expect(parse("/organizer/tours/7f3a") == .route(.organizer(.tour(id: "7f3a"))))
     }
 
+    /// The addresses of the bot and the letters (urls in supabase/functions/telegram-notify/templates.ts):
+    /// the same screen as a notification about the same thing opens (PushRoutes).
+    @Test func aLinkKeepsWhatItIsAbout() {
+        // «Освободилось место»: the form with that departure is on the tour's page of the site.
+        #expect(parse("/ky/tours/horse-trek?departure=d1") == .route(.web(path: "/tours/horse-trek?departure=d1")))
+        // «Что взять»: the ram opens the list there.
+        #expect(parse("/en/tours/horse-trek?pack=1") == .route(.web(path: "/tours/horse-trek?pack=1")))
+        // One request of the cabinet.
+        #expect(parse("/organizer/bookings?id=42") == .route(.web(path: "/organizer/bookings?id=42")))
+        // Marks of a mailing change nothing.
+        #expect(parse("/tours/horse-trek?utm_source=mail") == .route(.tour(slug: "horse-trek")))
+    }
+
     /// The person's own account: the site keeps most of it on one page, by its sections.
     @Test func partsOfTheAccount() {
         #expect(parse("/account/profile") == .route(.account(.details)))
@@ -124,6 +137,10 @@ import Testing
         #expect(AppConfig.siteURL(path: "/tours", language: "en").path == "/en/tours")
         #expect(AppConfig.siteURL(path: "/", language: "ky").path == "/ky")
         #expect(AppConfig.siteURL(path: "/account/bookings?id=4", language: "en").absoluteString.hasSuffix("/en/account/bookings?id=4"))
+        // The short links of a business card have no language: /en/g is «not found».
+        #expect(AppConfig.siteURL(path: "/g", language: "en").path == "/g")
+        #expect(AppConfig.siteURL(path: "/i?from=card", language: "ky").path == "/i")
+        #expect(AppConfig.siteURL(path: "/guides", language: "en").path == "/en/guides")
         // The organizer's cabinet is in Russian only; «/organizers/…» is not it.
         #expect(AppConfig.siteURL(path: "/organizer/tours", language: "en").path == "/organizer/tours")
         // So is the cabinet of a stay's owner; its form and the stays are not.

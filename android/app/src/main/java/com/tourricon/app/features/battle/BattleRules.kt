@@ -18,11 +18,13 @@ object BattleRules {
     /** The longest name of a town in «Выход на батл». */
     const val CITY_MAX = 60
 
-    /** Whole days to the end of a season by the clock of the battle; null: it is over. */
-    fun daysLeft(end: Instant, now: Instant): Int? {
-        if (!end.isAfter(now)) return null
-        return ChronoUnit.DAYS.between(now.atZone(BISHKEK).toLocalDate(), end.atZone(BISHKEK).toLocalDate()).toInt()
-    }
+    /**
+     * Whole days to the end of a season, 0 on its last one; null: it is over.
+     * The same count as on the site (timeLeft in src/lib/battle.ts) and in the
+     * iPhone app (BattleDates.daysLeft).
+     */
+    fun daysLeft(end: Instant, now: Instant): Int? =
+        if (end.isAfter(now)) ChronoUnit.DAYS.between(now, end).toInt() else null
 
     /**
      * Whether hikes are taken from this person: the flag `xp_claims`

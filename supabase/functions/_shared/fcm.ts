@@ -129,6 +129,16 @@ const size = (data: Record<string, string>) =>
   Object.entries(data).reduce((n, [k, v]) => n + new TextEncoder().encode(k + v).length, 0);
 
 /**
+ * On Android a new notice takes the place of the last with the same thread, so
+ * two things of the experience, a league and an achievement, need two of them.
+ * The iPhone folds them into one stack: its thread stays «xp».
+ */
+function noticeThread(message: ApnsMessage, route: ReturnType<typeof apnsRoute>): string {
+  const thread = apnsThread(message.kind, route, message.data);
+  return message.kind === "xp" ? `${thread}:${message.id}` : thread;
+}
+
+/**
  * «data» only: the app shows the notification itself (its channel, nothing
  * over the chat that is open), and every value is a string. The names are the
  * app's (features/chats/Notices.kt).
@@ -145,7 +155,7 @@ export function buildFcmRequest(
     kind: message.kind,
     title: message.title,
     body: message.body,
-    thread: apnsThread(message.kind, route, message.data),
+    thread: noticeThread(message, route),
     route: JSON.stringify(route),
     path: message.path,
   };
