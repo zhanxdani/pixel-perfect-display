@@ -145,14 +145,14 @@ class EntryModel(private val section: BattleSection, private val route: Route.Co
         commentsTotal = found.total
     }
 
-    /** Shown at once, put back if the database says no. */
+    /** Shown at once, put back if the database says no. In the app's scope: it goes on when the page is left. */
     fun like() {
         val before = page?.found ?: return
         if (isLiking) return
         isLiking = true
         problem = null
         show(before.copy(entry = before.entry.toggled()))
-        viewModelScope.launch {
+        section.scope.launch {
             quietly { api.like(before.entry.id) }
                 .onSuccess {
                     val entry = before.entry.copy(isLiked = it.liked, likes = it.likes ?: before.entry.toggled().likes)
@@ -179,7 +179,7 @@ class EntryModel(private val section: BattleSection, private val route: Route.Co
         if (isSending) return
         isSending = true
         problem = null
-        viewModelScope.launch {
+        section.scope.launch {
             quietly { work() }
                 .onSuccess {
                     onDone()

@@ -2,7 +2,8 @@ package com.tourricon.app.features.chats
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -292,9 +293,9 @@ class ChatsScreensTest : ScreenTest() {
             """{"prefs":{"bookings":true,"chat":true,"trips":true,"xp":true},"sending":["bookings","chat","trips","xp","battle"]}""",
         )
         compose.onNodeWithText("Опыт").performClick()
-        until { sent["/rest/v1/rpc/set_app_push_prefs"] == """{"p_xp":true}""" }
-        compose.waitForIdle()
-        compose.onNodeWithText("Опыт").assertIsOn()
+        // The switch turns with the answer, not with the question.
+        until { compose.onAllNodes(hasText("Опыт") and isOn()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("""{"p_xp":true}""", sent["/rest/v1/rpc/set_app_push_prefs"])
         compose.onNodeWithText("Выключить на этом телефоне").performScrollTo().performClick()
         await("Включить уведомления")
         compose.onNodeWithText("О чём сообщать").assertDoesNotExist()

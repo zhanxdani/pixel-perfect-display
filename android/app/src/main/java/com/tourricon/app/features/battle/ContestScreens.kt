@@ -567,7 +567,7 @@ fun MyEntriesScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton({
                     withdrawing = null
-                    scope.launch { model.withdraw(entry) }
+                    graph.scope.launch { model.withdraw(entry) }
                 }) { Text(stringResource(R.string.battle_entries_withdraw), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton({ withdrawing = null }) { Text(stringResource(R.string.battle_action_cancel)) } },

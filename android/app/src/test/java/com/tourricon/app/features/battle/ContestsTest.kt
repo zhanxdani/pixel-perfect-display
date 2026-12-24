@@ -20,6 +20,7 @@ import com.tourricon.app.app.Route
 import com.tourricon.app.core.backend.Session
 import java.io.File
 import java.time.Instant
+import java.util.concurrent.TimeUnit
 import mockwebserver3.MockResponse
 import okio.Buffer
 import org.junit.Assert.assertEquals
@@ -96,10 +97,14 @@ class ContestsTest : ScreenTest() {
         compose.onNode(hasScrollToKeyAction()).performScrollToKey("gallery")
         compose.onNodeWithText("Популярные").performClick()
         until { "\"p_sort\":\"popular\"" in sent["/rest/v1/rpc/get_contest_entries"].orEmpty() }
+        until { compose.onAllNodesWithContentDescription("Кадр 1, Айжан, Голосов: 99").fetchSemanticsNodes().isNotEmpty() }
         shot("contest-gallery")
         compose.onNodeWithContentDescription("Кадр 1, Айжан, Голосов: 99").performClick()
         await("Рассвет над озером")
         shot("entry")
+        // The answer comes when the page is already left: the vote is not lost.
+        answers["/rest/v1/rpc/toggle_contest_like"] = MockResponse.Builder().code(200)
+            .body("""{"liked":true,"likes_count":100}""").headersDelay(2, TimeUnit.SECONDS).build()
         compose.onNodeWithContentDescription("Голосовать").performScrollTo().performClick()
         until { compose.onAllNodesWithText("100").fetchSemanticsNodes().isNotEmpty() }
         compose.mainClock.advanceTimeBy(2_000)
