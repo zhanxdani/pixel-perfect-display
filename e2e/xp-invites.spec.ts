@@ -7,6 +7,7 @@ import {
   signIn,
   sql,
   uniqueEmail,
+  setFlag,
 } from "./support/helpers";
 
 // Invitations (docs/xp.md, «Приглашения»): «Друзья» gives the link
@@ -25,11 +26,11 @@ test.beforeAll(() => {
     newTraveller(INVITER.email, INVITER.username, "Айбек");
   }
   battleBefore = sql(`select audience from public.site_flags where key = 'battle'`);
-  sql(`update public.site_flags set audience = 'all' where key = 'battle'`);
+  setFlag("battle", "all");
 });
 
 test.afterAll(() => {
-  sql(`update public.site_flags set audience = '${battleBefore}' where key = 'battle'`);
+  setFlag("battle", battleBefore);
 });
 
 test("«Друзья»: the invitation link has ?ref=1 and says what it gives", async ({ page }) => {

@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { PASSWORD, completeProfileSql, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import {
+  PASSWORD,
+  completeProfileSql,
+  open,
+  rpcAs,
+  signIn,
+  signOut,
+  sql,
+  setFlag,
+} from "./support/helpers";
 
 // The participants of a departure (docs/departures.md, «Участники выезда»):
 // behind the flag participants_list the organizer opens «Участники» of a
@@ -19,9 +28,6 @@ const C = { id: "e9e00000-0000-0000-0000-0000000000c1", email: "part-c@e2e.kg" }
 
 /** yyyy-MM-dd, `n` days after today in Bishkek. */
 const day = (n: number) => sql(`select ((now() at time zone 'Asia/Bishkek')::date + ${n})::text`);
-
-const setFlag = (audience: "off" | "all") =>
-  sql(`update public.site_flags set audience = '${audience}' where key = 'participants_list'`);
 
 test.describe.configure({ mode: "serial" });
 
@@ -87,7 +93,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("participants_list", "off");
   sql(`
     delete from public.booking_emails where booking_id in
       (select id from public.bookings where tour_id = '${TOUR.id}' and tourist_id in ('${A.id}', '${B.id}', '${C.id}'));
@@ -103,7 +109,7 @@ test.afterAll(() => {
 test("flag off: no «Участники» on the departures, the page says it is not available", async ({
   page,
 }) => {
-  setFlag("off");
+  setFlag("participants_list", "off");
   await signIn(page, ORGANIZER);
   await open(page, `/organizer/tours/${TOUR.id}/departures`);
   await expect(page.getByTestId("organizer-departure")).toHaveCount(1);
@@ -117,7 +123,7 @@ test("flag off: no «Участники» on the departures, the page says it is
 });
 
 test("the organizer sees the confirmed traveller; no marks before the day", async ({ page }) => {
-  setFlag("all");
+  setFlag("participants_list", "all");
   await signIn(page, ORGANIZER);
   await open(page, `/organizer/tours/${TOUR.id}/departures`);
   await page.getByTestId("organizer-departure").getByTestId("departure-participants").click();
@@ -160,7 +166,7 @@ test("the organizer sees the confirmed traveller; no marks before the day", asyn
 });
 
 test("on the day the organizer marks «Пришёл»; print and CSV", async ({ page }) => {
-  setFlag("all");
+  setFlag("participants_list", "all");
   // The departure is today, as if the days had passed.
   sql(`
     update public.tour_departures set starts_on = '${day(0)}' where id = '${DEP}';
@@ -211,7 +217,7 @@ test("on the day the organizer marks «Пришёл»; print and CSV", async ({ 
 });
 
 test("without the network the saved list is shown with its time", async ({ page }) => {
-  setFlag("all");
+  setFlag("participants_list", "all");
   await signIn(page, ORGANIZER);
   // The departure is today now: it is among «Прошедшие», with its list.
   const today = page.getByTestId("past-departure").getByTestId("departure-participants");
@@ -236,7 +242,7 @@ test("without the network the saved list is shown with its time", async ({ page 
 });
 
 test("a date without a departure has its own list", async ({ page }) => {
-  setFlag("all");
+  setFlag("participants_list", "all");
   await signIn(page, ORGANIZER);
   await open(page, `/organizer/tours/${TOUR.id}/departures`);
   const form = page.getByTestId("other-date-participants");
@@ -251,7 +257,7 @@ test("a date without a departure has its own list", async ({ page }) => {
 });
 
 test("another organizer and a traveller get nothing", async ({ page }) => {
-  setFlag("all");
+  setFlag("participants_list", "all");
   const other = await rpcAs(OTHER_ORGANIZER, "organizer_departure_participants", {
     p_departure_id: DEP,
   });

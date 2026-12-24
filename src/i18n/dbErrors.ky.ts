@@ -178,6 +178,7 @@ const dbErrorsKy: Partial<Record<DbErrorCode, string>> = {
   shop_review_request_not_found: "Өтүнмө табылган жок.",
   shop_review_own: "Өз дүкөнүңүзгө баа бере албайсыз.",
   shop_review_not_done: "Пикирди буюм берилгенден кийин калтырса болот.",
+  shop_review_shop_deleted: "Дүкөн өчүрүлгөн: ал тууралуу пикир калтырууга же өзгөртүүгө болбойт.",
   shop_review_too_late: "Пикир калтыруу мөөнөтү өтүп кетти.",
   shop_review_duplicate: "Бул өтүнмө боюнча пикир калтыргансыз.",
   shop_review_invalid_rating: "1ден 5ке чейин баа коюңуз.",

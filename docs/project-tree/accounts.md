@@ -289,12 +289,13 @@
 - Закрытые заявки получают имя «Аккаунт удалён», телефон и комментарий стираются. Отзывы остаются без автора, рейтинги не меняются.
 - Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Страница и приложение iPhone только вызывают функцию.
 - Магазин удалённого аккаунта выключается; туры организатора и закрытые заявки на них удаляются.
+- Жильё удалённого владельца выключается, гости с заездом впереди получают отказ или отмену с пояснением, контакты и адрес стираются и в журнале команды.
 - Имя, телефон, почту и комментарий в очередях сообщений организатору, магазину, команде и друзьям стирает триггер `profiles_forget_queues`. Новую очередь добавляют в него.
 - Фото профиля, файлы документов продавца и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
 - **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_queues`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
@@ -458,12 +459,13 @@
 
 - Правила: очередь стоит 15 минут, отказы за час, воркер молчит 10 минут при работе, eSIM на паузе, больше 30 ошибок за 10 минут, новая ошибка.
 - Одно правило пишет не чаще раза в час. Модераторы сообщений не получают.
+- Раз в сутки — отдельно от сбоев — сколько заявок на туры ждут ответа организатора больше 48 часов, если появилась новая.
 - Строки гостей и заблокированный бот сбоем не считаются.
 - Сообщения идут через telegram-notify: если стоит он сам, оповещение не дойдёт, смотреть надо `/admin/health`.
 - Команда `/stop` в боте выключает сразу заявки, друзей и сообщения о сбоях (`notify_ops`): администратор, который её отправил, перестаёт получать оповещения.
 
 - **Адреса:** `/admin/health`
-- **Код:** `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/functions/telegram-notify/chat.ts`, `src/components/account/TelegramSection.tsx`
+- **Код:** `supabase/migrations/20261224140000_cc_health_rest.sql`, `supabase/functions/telegram-notify/chat.ts`, `src/components/account/TelegramSection.tsx`
 - **Таблицы:** `ops_alert_state`, `telegram_chat_notifications`
 - **Функции базы:** `ops_check`, `set_telegram_ops_notifications`
 - **Edge-функции:** `telegram-notify`
@@ -549,14 +551,14 @@
 
 1. Новая миграция задаёт `site_flags_key_check` заново со всеми прежними ключами и новым, вставляет строку с audience 'off' и ставит отметку в `cc_migration_marks`.
 2. Ключ добавляют в `ROLLOUT_FLAGS` (`src/lib/siteFlags.ts`) и название в admin.overview.switches.rollout.names (`src/i18n/staffTexts.ts`).
-3. В интерфейсе — `useFlag`(ключ); если правило нужно в базе, функция читает audience сама и для staff проверяет `is_moderator()`.
+3. В интерфейсе — `useFlag`(ключ); если правило нужно в базе, функция спрашивает `_flag_on`(ключ).
 4. После слияния администратор включает флаг в `/admin/switches`: сотрудникам, доле, всем.
 5. При сбое — «Никому», выкладка не нужна.
 
 ### Сбой доходит до администратора
 
 1. `pg_cron` запускает `ops_check()` раз в 5 минут.
-2. Функция проверяет семь очередей, четыре воркера, паузу eSIM, `app_errors` и файлы, которые долго ждут удаления, состояние держит в `ops_alert_state`.
+2. Функция проверяет восемь очередей, пять воркеров, паузу eSIM, `app_errors` и файлы, которые долго ждут удаления, состояние держит в `ops_alert_state`.
 3. При изменении ставит одно сообщение `ops_alert` каждому администратору с включённым `notify_ops`.
 4. telegram-notify отправляет его, кнопка ведёт на `/admin/health`.
 5. После исправления приходит «восстановлено».

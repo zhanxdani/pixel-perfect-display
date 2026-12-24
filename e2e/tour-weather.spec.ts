@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createDraftTour, open, signIn, signOut, sql } from "./support/helpers";
+import { createDraftTour, open, signIn, signOut, sql, setFlag } from "./support/helpers";
 
 // «Погода и сезон» (docs/weather.md), behind the flag weather_widget: an admin
 // gives a place its coordinates in «Справочники» → «Локации» (the filter «Без
@@ -22,8 +22,6 @@ const day = (n: number) => sql(`select ((now() at time zone 'Asia/Bishkek')::dat
 /** The month (1–12) in Bishkek now. */
 const thisMonth = () => Number(sql(`select extract(month from now() at time zone 'Asia/Bishkek')`));
 
-const setFlag = (audience: "off" | "all") =>
-  sql(`update public.site_flags set audience = '${audience}' where key = 'weather_widget'`);
 const setPoint = () =>
   sql(
     `update public.locations set lat = 42.56, lng = 74.48, altitude = 2150 where id = '${ALA_ARCHA}'`,
@@ -36,13 +34,13 @@ const setDeparture = (inDays: number) => {
 };
 
 test.beforeAll(() => {
-  setFlag("all");
+  setFlag("weather_widget", "all");
   sql(`update public.locations set lat = null, lng = null, altitude = null
        where id in ('${ALA_ARCHA}', '${BURANA_PLACE}')`);
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("weather_widget", "off");
   if (departure) sql(`delete from public.tour_departures where id = '${departure}'`);
   sql(
     `update public.locations set lat = null, lng = null, altitude = null where id = '${ALA_ARCHA}'`,
@@ -200,13 +198,13 @@ test("/api/weather/loc: the days of a place, 404 for an unknown one", async ({ r
 });
 
 test("the flag off: no widget", async ({ page }) => {
-  setFlag("off");
+  setFlag("weather_widget", "off");
   try {
     await open(page, `/tours/${HIKE.slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("tour-weather")).toHaveCount(0);
   } finally {
-    setFlag("all");
+    setFlag("weather_widget", "all");
   }
 });
 

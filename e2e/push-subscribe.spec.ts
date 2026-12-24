@@ -10,6 +10,7 @@ import {
   signIn,
   sql,
   withMockPush,
+  setFlag,
 } from "./support/helpers";
 
 /*
@@ -39,14 +40,14 @@ const subscribed = (email: string) =>
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => {
-  sql(`update public.site_flags set audience = 'all' where key = 'web_push'`);
+  setFlag("web_push", "all");
   // The stand-in's address is not a push service of the list (docs/push.md, «База»).
   sql(`update public.push_settings set allowed_hosts = array_append(allowed_hosts, '127.0.0.1')
        where not '127.0.0.1' = any (allowed_hosts)`);
 });
 
 test.afterAll(() => {
-  sql(`update public.site_flags set audience = 'off', percent = null where key = 'web_push'`);
+  setFlag("web_push", "off");
   sql(`update public.push_settings set allowed_hosts = array_remove(allowed_hosts, '127.0.0.1')`);
   sql(`delete from auth.users where email like 'push-ui-%-${stamp}@e2e.kg'`);
 });

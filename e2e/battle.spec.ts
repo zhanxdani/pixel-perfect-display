@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { APP_URL, markXpSeen, newTraveller, open, rpcAs, signIn, sql } from "./support/helpers";
+import {
+  APP_URL,
+  markXpSeen,
+  newTraveller,
+  open,
+  rpcAs,
+  signIn,
+  sql,
+  setFlag,
+} from "./support/helpers";
 
 // «Батл областей» (docs/battle.md): the page /battle (and /en/…) on a 360 px
 // phone and at 1280, in the light theme and against a dark set of tokens —
@@ -25,10 +34,6 @@ const PEOPLE = [
 ] as const;
 const JOINER = { n: "joiner" };
 
-const flag = (audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'battle'`);
-
 const uid = (email: string) => sql(`select id from auth.users where email = '${email}'`);
 
 /** The midnight in Bishkek `days` from today, as SQL. */
@@ -36,7 +41,7 @@ const midnight = (days: number) =>
   `((date_trunc('day', now() at time zone 'Asia/Bishkek') + interval '${days} days') at time zone 'Asia/Bishkek')`;
 
 test.beforeAll(async () => {
-  flag("all");
+  setFlag("battle", "all");
   // A clean battle: no seasons, no participants (other specs do not use them).
   sql(`delete from public.battle_seasons where true`);
   sql(`delete from public.battle_participants where true`);
@@ -76,7 +81,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => {
-  flag("off");
+  setFlag("battle", "off");
 });
 
 const hasNoSideScroll = (page: Page) =>
@@ -363,7 +368,7 @@ test("1280: «Стань первым» opens joining for that region", async ({
 });
 
 test("the flag off: no page", async ({ page }) => {
-  flag("off");
+  setFlag("battle", "off");
   try {
     await open(page, "/battle");
     await expect(page.getByTestId("battle-page")).toHaveCount(0);
@@ -373,7 +378,7 @@ test("the flag off: no page", async ({ page }) => {
     const map = await (await fetch(`${APP_URL}/sitemap-pages.xml`)).text();
     expect(map).not.toContain("/battle</loc>");
   } finally {
-    flag("all");
+    setFlag("battle", "all");
   }
 });
 

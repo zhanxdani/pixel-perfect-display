@@ -9,6 +9,7 @@ import {
   sql,
   SUPABASE_URL,
   type MockPushBrowser,
+  setFlag,
 } from "./support/helpers";
 
 /*
@@ -46,7 +47,7 @@ const status = (id: string) =>
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(() => {
-  sql(`update public.site_flags set audience = 'all' where key = 'web_push'`);
+  setFlag("web_push", "all");
   sql(`insert into auth.users (id, email, encrypted_password, raw_user_meta_data, email_confirmed_at)
        values ('${uid}', '${email}', 'password123', '{"name": "Пуш"}', now())`);
   // Whatever an earlier spec left in the outbox is not this spec's.
@@ -56,7 +57,7 @@ test.beforeAll(() => {
 });
 
 test.afterAll(() => {
-  sql(`update public.site_flags set audience = 'off', percent = null where key = 'web_push'`);
+  setFlag("web_push", "off");
   sql(`delete from auth.users where id = '${uid}'`);
 });
 

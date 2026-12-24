@@ -49,6 +49,14 @@ export function sql(query: string): string {
   }).trim();
 }
 
+/**
+ * Who sees what a switch of the site opens (docs/flags.md): "all", "staff" or
+ * "off" — for everyone of the audience, in every language.
+ */
+export const setFlag = (key: string, audience: string) =>
+  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
+    where key = '${key}'`);
+
 /** yyyy-MM-dd in Bishkek, `plus` days from today. */
 export const bishkekDay = (plus: number) =>
   sql(`select ((now() at time zone 'Asia/Bishkek')::date + ${plus})::text`);

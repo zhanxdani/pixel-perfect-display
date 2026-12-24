@@ -136,6 +136,8 @@ export function useMarkTeamChatRead(chat: TeamChat | undefined) {
 export function teamChatErrorMessage(error: unknown, lang: SiteLang): string {
   const t = dictionary(lang).social.messages.errors;
   switch (errorCode(error)) {
+    case "account_blocked":
+      return t.blocked;
     case "chat_invalid_text":
       return t.invalidText;
     case "chat_rate_limited":

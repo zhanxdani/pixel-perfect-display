@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mock } from "./support/esim";
-import { markXpSeen, newTraveller, open, runNotify, signIn, sql } from "./support/helpers";
+import { markXpSeen, newTraveller, open, runNotify, signIn, sql, setFlag } from "./support/helpers";
 
 // Experience events reach people (docs/xp.md, «Уведомления»): the job
 // xp-events-deliver puts an achievement into the bell and the Telegram queue,
@@ -40,11 +40,11 @@ test.beforeAll(() => {
   sql(`insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message)
        values ('${uid}', ${CHAT}, ${CHAT}, true)`);
   battleBefore = sql(`select audience from public.site_flags where key = 'battle'`);
-  sql(`update public.site_flags set audience = 'all' where key = 'battle'`);
+  setFlag("battle", "all");
 });
 
 test.afterAll(() => {
-  sql(`update public.site_flags set audience = '${battleBefore}' where key = 'battle'`);
+  setFlag("battle", battleBefore);
 });
 
 test("an achievement: the bell and Telegram", async ({ page }) => {

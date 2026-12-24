@@ -446,6 +446,7 @@ export type DbErrorCode =
   | "shop_review_request_not_found"
   | "shop_review_own"
   | "shop_review_not_done"
+  | "shop_review_shop_deleted"
   | "shop_review_too_late"
   | "shop_review_duplicate"
   | "shop_review_invalid_rating"

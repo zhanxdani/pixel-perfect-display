@@ -214,3 +214,13 @@ test("the traveller reads the gold message and answers; in English", async ({ pa
   expect(inbox.at(-1)!.text).toContain("Зарина");
   expect(inbox.at(-1)!.text).toContain("Спасибо!");
 });
+
+test("a blocked traveller is told why the chat with the team is closed", async ({ page }) => {
+  await signIn(page, ZARINA.email);
+  await open(page, "/account/messages?with=team");
+  const box = page.getByTestId("chat-input");
+  await box.fill("Почему меня заблокировали?");
+  sql(`update public.profiles set status = 'blocked' where id = '${ZARINA.id}'`);
+  await box.press("Enter");
+  await expect(page.getByText("Аккаунт заблокирован: переписка закрыта.").first()).toBeVisible();
+});

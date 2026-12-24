@@ -15,6 +15,7 @@ import {
   sql,
   uniqueEmail,
   watchGoogleSignIn,
+  setFlag,
 } from "./support/helpers";
 
 // The iOS app (docs/ios-app.md): the site's side of it. The app shows the
@@ -250,7 +251,7 @@ test.describe("the site inside the iOS app", () => {
 
     // «Настройки»: no «Установить на телефон», no browser notifications (the web
     // view has no Push API; the app's own are a later stage).
-    sql(`update public.site_flags set audience = 'all' where key = 'web_push'`);
+    setFlag("web_push", "all");
     try {
       await open(page, "/account/settings");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -258,7 +259,7 @@ test.describe("the site inside the iOS app", () => {
       await expect(page.getByText("Установить на телефон")).toHaveCount(0);
       await expect(page.getByText("Уведомления на этом устройстве")).toHaveCount(0);
     } finally {
-      sql(`update public.site_flags set audience = 'off', percent = null where key = 'web_push'`);
+      setFlag("web_push", "off");
     }
   });
 

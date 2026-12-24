@@ -14,6 +14,8 @@ const AIGUL = { id: "e0000000-0000-0000-0000-000000000003", email: "aigul@e2e.kg
 const MOD = { id: "e9c30000-0000-0000-0000-000000000001", email: "ops-mod@e2e.kg", chat: 700_302 };
 const STUCK = "ops-alerts-stuck";
 const FILE = "ops-alerts/document.pdf";
+const PUSH = "ops-alerts-push";
+const ASKED = "e9c30000-0000-0000-0000-000000000002";
 
 type Call = {
   method: string;
@@ -63,6 +65,8 @@ test.afterAll(() => {
   sql(`
     delete from public.esim_emails where dedupe_key = '${STUCK}';
     delete from public.storage_purge where path = '${FILE}';
+    delete from public.push_notifications where dedupe_key = '${PUSH}';
+    delete from public.bookings where id = '${ASKED}';
     delete from public.telegram_chat_notifications where kind = 'ops_alert';
     delete from public.ops_alert_state;
     update public.esim_settings set last_run_at = ${esimLastRun ? `'${esimLastRun}'` : "null"};
@@ -127,6 +131,49 @@ test("files that Storage does not remove: an alert with the bucket, without the 
   const all = await about();
   expect(all).toHaveLength(2);
   expect(all[1]!.text).toContain("Файлы на удаление больше не стоят");
+});
+
+test("notices to phones that Apple refuses: an alert names the queue", async () => {
+  sql(`
+    insert into public.push_notifications (user_id, kind, dedupe_key, status, failed_at, last_error, targets)
+    values ('${AIGUL.id}', 'chat_message', '${PUSH}', 'failed', now(), 'apns 403 InvalidProviderToken', '{ios}');
+  `);
+  opsCheck();
+  await runNotify();
+  sql(`delete from public.push_notifications where dedupe_key = '${PUSH}'`);
+  const alert = (await sentTo(ADMIN.chat)).at(-1)!;
+  expect(alert.text).toContain("Tourricon: сбой");
+  expect(alert.text).toContain("«Уведомления на телефоны и в браузер»: отказов за час — 1");
+  expect(alert.text).toContain("apns 403 InvalidProviderToken");
+});
+
+test("requests nobody answers for 48 hours: the number once a day, not as a failure", async () => {
+  const about = async () =>
+    (await sentTo(ADMIN.chat)).filter((c) => c.text?.includes("больше 48 часов"));
+  sql(`
+    delete from public.ops_alert_state;
+    insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status, created_at)
+    select '${ASKED}', t.id, '${AIGUL.id}', 'Айгуль Тестова', '+996555112233', current_date + 40, 'new', now() - interval '3 days'
+    from public.tours t where t.status = 'published' order by t.created_at limit 1;
+    insert into public.booking_nudge_log (booking_id, rule) values ('${ASKED}', 'unanswered48');
+  `);
+  opsCheck();
+  await runNotify();
+  const [alert, ...more] = await about();
+  expect(more).toHaveLength(0);
+  expect(alert!.text).toContain("Tourricon: заявки без ответа");
+  expect(alert!.text).not.toContain("сбой");
+  expect(alert!.text).toContain("1 заявка ждёт ответа организатора больше 48 часов");
+  expect(alert!.text).not.toMatch(/Айгуль|996555/);
+  expect(buttonOf(alert!)).toEqual({
+    text: "Открыть заявки",
+    url: expect.stringMatching(/\/admin\/bookings\?unanswered=48$/) as string,
+  });
+
+  // The same request an hour later: the administrators know.
+  opsCheck();
+  await runNotify();
+  expect(await about()).toHaveLength(1);
 });
 
 test("the administrator turns the alerts off in the profile; a traveller has no switch", async ({

@@ -328,6 +328,8 @@ const dbErrorsEn: Record<Exclude<DbErrorCode, XpClaimErrorCode>, string> = {
   shop_review_request_not_found: "Request not found.",
   shop_review_own: "You cannot rate your own shop.",
   shop_review_not_done: "A review can be left after the item has been handed over.",
+  shop_review_shop_deleted:
+    "The shop has been deleted: a review of it can no longer be left or changed.",
   shop_review_too_late: "The time to leave a review has passed.",
   shop_review_duplicate: "You have already reviewed this request.",
   shop_review_invalid_rating: "Choose a rating from 1 to 5.",

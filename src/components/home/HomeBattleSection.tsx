@@ -8,7 +8,7 @@ import { put } from "@/components/xp/text";
 import { count, localePath, UNITS, useLang, useT } from "@/i18n";
 import { useLive } from "@/hooks/use-live";
 import { useAuth } from "@/lib/auth";
-import { seasonName, useBattle, type BattleRegion } from "@/lib/battle";
+import { seasonName, useMyBattleRegion, type BattleRegion } from "@/lib/battle";
 import { liveFeed, useBattleFeed, useBattleNews, type BattleFeedRegion } from "@/lib/battleFeed";
 import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
@@ -43,9 +43,7 @@ export function HomeBattleSection() {
   const q = useBattleFeed({ live });
   const feed = liveFeed(q.data);
   const news = useBattleNews(q.data);
-  // My region: the same read as the card «Мой опыт» makes (one cache for both).
-  const battle = useBattle(user?.id ?? null, null, null, undefined, on && !!user).data;
-  const me = battle?.open && battle.me?.joined ? battle.me : null;
+  const me = useMyBattleRegion(user?.id ?? null, on).data ?? null;
   if (!on) return null;
 
   const regions = feed?.regions ?? NO_REGIONS;

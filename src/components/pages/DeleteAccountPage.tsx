@@ -18,6 +18,7 @@ export function DeleteAccountPage() {
   const t = useT().deleteAccount;
   const hotelsOn = useHotelsOn();
   const [before, after] = t.noAccess.split("{email}");
+  const kept = hotelsOn ? [...t.kept.slice(0, 1), t.keptHotels, ...t.kept.slice(1)] : t.kept;
   return (
     <div className="container-page py-10 md:py-16">
       <div className="mx-auto flex max-w-[760px] flex-col gap-8">
@@ -75,7 +76,7 @@ export function DeleteAccountPage() {
 
         <div className="grid gap-6 md:grid-cols-2">
           <ListSection id="delete-gone" title={t.deletedTitle} items={t.deleted} />
-          <ListSection id="delete-kept" title={t.keptTitle} items={t.kept} />
+          <ListSection id="delete-kept" title={t.keptTitle} items={kept} />
         </div>
 
         <Link
