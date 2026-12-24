@@ -154,6 +154,8 @@ class ContestsTest : ScreenTest() {
         await("Подать фото")
         compose.onNodeWithText("Подать фото").performClick()
         await("Не меньше 800 px по ширине, до 15 МБ.")
+        // The field comes with the catalogue, and moves the button below it.
+        await("Место съёмки")
         compose.onNodeWithText("Отправить работу").performScrollTo().performClick()
         await("Добавьте фото.")
         compose.onNodeWithText("Галерея").performScrollTo().performClick()
