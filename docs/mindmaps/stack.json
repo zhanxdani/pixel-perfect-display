@@ -86,7 +86,7 @@
               "Цвета и отступы заданы переменными в src/styles.css. Главный цвет — бирюзовый.",
               "Шрифт Manrope лежит в репозитории; буквы Ң и ң берутся из Onest, потому что в Manrope их нет.",
               "В src/components/ui 46 элементов shadcn на Radix. 23 из них никто за пределами этой папки не подключает.",
-              "Библиотеки форм react-hook-form и zod установлены, но страницы ими не пользуются: формы написаны на обычном состоянии React.",
+              "Библиотека форм react-hook-form установлена, но страницы ею не пользуются: формы написаны на обычном состоянии React.",
               "Графики Recharts есть в трёх местах: воронка администратора, здоровье системы (/admin/health) и статистика тура. Все рисует общий TrendChart.",
               "Иконки — lucide-react."
             ],
@@ -108,7 +108,7 @@
             "summary": "Готовые библиотеки для отдельных элементов страницы.",
             "details": [
               "Recharts рисует один общий график TrendChart: воронка, здоровье сайта, статистика тура.",
-              "Формы написаны на обычном состоянии React: zod в коде сайта не используется, react-hook-form подключён только в неиспользуемом form.tsx."
+              "Формы написаны на обычном состоянии React: react-hook-form подключён только в неиспользуемом form.tsx."
             ],
             "files": [
               "src/components/CarouselSection.tsx",
@@ -124,7 +124,7 @@
                 "color": 1,
                 "summary": "Формы сайта держат поля в состоянии React, правила проверяет база.",
                 "details": [
-                  "zod и react-hook-form стоят в package.json, но страницы их не используют.",
+                  "react-hook-form стоит в package.json, но страницы его не используют.",
                   "Ошибки базы приходят кодом, текст на трёх языках берёт src/i18n/errors.ts."
                 ],
                 "files": ["package.json", "src/i18n/errors.ts", "src/components/ui/form.tsx"]
@@ -200,7 +200,7 @@
             "summary": "Пакеты ставит Bun, собирает Vite с Rolldown и Nitro. Результат — воркер и статика в .output.",
             "details": [
               "Команды: bun install, bun run dev (порт 8080), bun run build, bun run lint, bun run format:check.",
-              "Версии из bun.lock: React 19.2.8, TypeScript 5.9.3, Vite 8.1.5, Rolldown 1.2.1, Nitro 3.0.260603-beta, Tailwind 4.3.3, supabase-js 2.117.1.",
+              "Версии из bun.lock: React 19.2.8, TypeScript 5.9.3, Vite 8.1.7, Rolldown 1.2.1, Nitro 3.0.260603-beta, Tailwind 4.3.3, supabase-js 2.117.1.",
               "Пакеты сборки (@tanstack/react-router, react-start, router-plugin, vite, nitro, rolldown) закреплены и поднимаются только руками, все вместе.",
               "Bun не ставит пакеты моложе суток (bunfig.toml).",
               "В bun.lock не должно быть адресов хранилищ: это проверяет «Checks».",

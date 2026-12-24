@@ -29,7 +29,7 @@ The pages and the pictures are written by `node scripts/mindmap.mjs` from the da
 
 ## Development
 
-You need [bun](https://bun.sh) and Node.js 20+.
+You need [bun](https://bun.sh) and Node.js 22 (`.nvmrc`).
 
 ```sh
 bun install
