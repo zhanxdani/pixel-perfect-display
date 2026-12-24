@@ -830,7 +830,7 @@ Supabase открывает каждую новую таблицу и функц
 - Рабочая база отвергает UPDATE и DELETE без WHERE, а локальная и CI нет. Запрос по всем строкам пишут с where true (`supabase/tests/cc_update_where_test.sql`).
 - create or replace function с другим набором аргументов создаёт вторую функцию, а не заменяет первую. Сейчас перегрузок в базе нет ни одной, это надо сохранить (`supabase/tests/cc_guest_functions_test.sql`).
 - Неудавшееся письмо или сообщение Telegram возвращается в pending без паузы, и тот же запуск берёт его снова. Короткий сбой Resend или Telegram может исчерпать пять попыток за секунды; пауза есть только у push (`supabase/functions/booking-emails/index.ts`, `supabase/migrations/20261202110000_cc_web_push.sql`).
-- `ops_check()` не следит за очередью `push_notifications` и функцией push-notify. Если push встанет, оповещение не придёт (`supabase/migrations/20261201161000_cc_ops_noise.sql`).
+- `ops_check()` следит за очередью `push_notifications` и функцией push-notify, но молчит, пока ни один ключ (VAPID, APNs, Firebase) ни разу не был задан: уведомления тогда просто ждут (`supabase/migrations/20261224140000_cc_health_rest.sql`).
 - Пока флаг `web_push` равен off, страница не запускает push-notify даже для приложений. Уведомления на телефоны ждут задания до минуты (`push_notifications_ping` в `supabase/migrations/20261202110000_cc_web_push.sql`).
 - Задание esim-worker-kick срабатывает только при ждущем заказе или письме. Каталог и баланс TransitPay без посетителей не обновляются (`supabase/migrations/20261129180000_cc_worker_schedule.sql`).
 - Файлы стёртых туров, товаров и аккаунтов удаляет функция telegram-notify. Если её отключить, Storage будет расти (`supabase/functions/telegram-notify/trash.ts`).

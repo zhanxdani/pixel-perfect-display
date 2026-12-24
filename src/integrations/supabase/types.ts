@@ -1158,17 +1158,20 @@ export type Database = {
       }
       booking_nudge_log: {
         Row: {
+          announced_at: string | null
           booking_id: string
           created_at: string
           rule: string
         }
         ComputedFields: never
         Insert: {
+          announced_at?: string | null
           booking_id: string
           created_at?: string
           rule: string
         }
         Update: {
+          announced_at?: string | null
           booking_id?: string
           created_at?: string
           rule?: string

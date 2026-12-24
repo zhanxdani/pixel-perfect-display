@@ -10,7 +10,7 @@
 -- ====================================================================
 -- 1) One answer to «is the flag on for this person» (docs/flags.md)
 -- ====================================================================
--- The functions had six copies of it, and two forgot that a blocked member of
+-- The functions had six copies of it, and one forgot that a blocked member of
 -- the team is not the team. A share («percent») lets everybody in: which
 -- browsers are in the share only the page knows.
 create or replace function public._flag_on(_key text, _uid uuid default auth.uid())
@@ -300,7 +300,8 @@ create trigger push_notifications_failed_at before update of status on public.pu
   for each row execute function public._queue_failed_at();
 
 -- A notice that is not a failure of ours: no key set yet, or the phone or the
--- browser it was for is gone (push-notify/index.ts writes these words).
+-- browser it was for is gone (push-notify/index.ts writes these words; a push
+-- service's own 404 and 410 stay when the person's phone has no key).
 create or replace function public._push_nobody_to_tell(_error text)
 returns boolean
 language sql
@@ -308,14 +309,15 @@ immutable
 set search_path = public
 as $$
   select coalesce(_error in ('apns not configured', 'fcm not configured', 'no VAPID keys', 'no devices left', 'no browsers left')
-    or _error ~ '^apns 410( |$)' or _error ~ ' (BadDeviceToken|UNREGISTERED)$', false)
+    or _error ~ '^(apns 410|404|410)( |$)' or _error ~ ' (BadDeviceToken|UNREGISTERED)$', false)
 $$;
 revoke all on function public._push_nobody_to_tell(text) from public, anon, authenticated;
 
--- The rule «48 hours without an answer» starts a day after this migration: the
--- requests that already wait are in the admin's list, and telegram-notify gets
--- time to learn the words.
-insert into public.ops_alert_state (rule, last_sent_at) values ('bookings_unanswered', now()) on conflict (rule) do nothing;
+-- Which requests «48 hours without an answer» has already told about. A mark on
+-- the row, not a comparison of times: booking_nudges() may end after ops_check()
+-- though it began before. The requests that wait now are in the admin's list.
+alter table public.booking_nudge_log add column if not exists announced_at timestamptz;
+update public.booking_nudge_log set announced_at = now() where rule = 'unanswered48' and announced_at is null;
 
 create or replace function public.ops_check()
 returns jsonb
@@ -328,6 +330,8 @@ declare
   _q text;
   _extra text;
   _real text;
+  _waits text;
+  _no_keys boolean;
   _pending integer;
   _oldest timestamptz;
   _failed integer;
@@ -345,26 +349,39 @@ begin
   -- One check at a time: a slow run and the next one would both announce.
   perform pg_advisory_xact_lock(hashtext('public.ops_check'));
 
+  -- Notices to phones and browsers before the first key is set: push-notify runs,
+  -- says it has none and takes nothing (docs/push.md). Once a notice was tried,
+  -- a queue that is not taken is a failure: the keys were there.
+  select coalesce((select not s.apns_configured and not s.fcm_configured from public.push_settings s where s.id), false)
+      and not exists (select 1 from public.push_notifications m where m.attempts > 0)
+    into _no_keys;
+
   -- Queues: stuck and failing.
   foreach _q in array array['booking_emails', 'telegram_notifications', 'telegram_social_notifications',
     'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails',
     'push_notifications'] loop
     -- Notices to browsers wait for the site's keys (VAPID) as long as it takes.
     _extra := case _q when 'telegram_chat_notifications' then ' and kind <> ''ops_alert'''
-      when 'push_notifications' then ' and last_error is distinct from ''no VAPID keys''' else '' end;
+      when 'push_notifications' then ' and last_error is distinct from ''no VAPID keys'''
+        || case when _no_keys then ' and status <> ''pending''' else '' end
+      else '' end;
+    -- push_notify_kick() lets the worker be until the next try is due, up to 16
+    -- minutes: such a notice waits from then on.
+    _waits := case _q when 'push_notifications' then 'coalesce(locked_at + make_interval(mins => attempts * attempts), created_at)'
+      else 'created_at' end;
     -- A person who blocked the bot is not a failure (health audit HA-0046).
     _real := case when _q like 'telegram_%' then ' and not public._telegram_recipient_gone(last_error)'
       when _q = 'push_notifications' then ' and not public._push_nobody_to_tell(last_error)' else '' end;
     execute format(
       'select count(*) filter (where status = ''pending''),
-              min(created_at) filter (where status = ''pending''),
+              min(%4$s) filter (where status = ''pending''),
               count(*) filter (where status = ''failed'' and failed_at > now() - interval ''1 hour''%3$s),
               (select left(x.last_error, 200) from public.%1$I x
                where x.status = ''failed'' and x.failed_at > now() - interval ''1 hour''%2$s%3$s
                order by x.failed_at desc limit 1)
        from public.%1$I
        where (status = ''pending'' or (status = ''failed'' and failed_at > now() - interval ''1 hour''))%2$s',
-      _q, _extra, _real)
+      _q, _extra, _real, _waits)
       into _pending, _oldest, _failed, _last_error;
 
     _value := jsonb_build_object('kind', 'queue_stuck', 'queue', _q, 'pending', _pending,
@@ -400,8 +417,9 @@ begin
       (select min(m.created_at) from public.contest_emails m where m.status = 'pending')
     union all
     select 'push-notify', (select s.last_run_at from public.push_settings s where s.id),
-      (select min(m.created_at) from public.push_notifications m
-       where m.status = 'pending' and m.last_error is distinct from 'no VAPID keys')
+      (select min(coalesce(m.locked_at + make_interval(mins => m.attempts * m.attempts), m.created_at))
+       from public.push_notifications m
+       where m.status = 'pending' and m.last_error is distinct from 'no VAPID keys' and not _no_keys)
   loop
     _value := jsonb_build_object('kind', 'worker_silent', 'worker', _w.worker, 'last_run_at', _w.last_run_at,
       'minutes', floor(extract(epoch from now() - _w.waiting) / 60)::integer);
@@ -479,7 +497,7 @@ begin
   -- them): the number, once a day, and only when there is a new one.
   select * into _state from public.ops_alert_state where rule = 'bookings_unanswered' for update;
   if _state.last_sent_at is null or _state.last_sent_at <= now() - interval '24 hours' then
-    select count(*), count(*) filter (where l.created_at > coalesce(_state.last_sent_at, '-infinity'::timestamptz))
+    select count(*), count(*) filter (where l.announced_at is null)
       into _pending, _count
     from public.booking_nudge_log l
     join public.bookings b on b.id = l.booking_id
@@ -490,6 +508,7 @@ begin
       insert into public.ops_alert_state (rule, last_sent_at, last_value, updated_at)
       values ('bookings_unanswered', now(), _value, now())
       on conflict (rule) do update set last_sent_at = now(), last_value = excluded.last_value, updated_at = now();
+      update public.booking_nudge_log set announced_at = now() where rule = 'unanswered48' and announced_at is null;
       _items := _items || jsonb_build_array(jsonb_build_object('rule', 'bookings_unanswered', 'status', 'alert') || _value);
     end if;
   end if;
@@ -893,7 +912,7 @@ revoke all on function public.my_battle_region() from public, anon;
 grant execute on function public.my_battle_region() to authenticated;
 
 -- ====================================================================
--- 6) An owner of hotels whose account is deleted (HA-0103, HA-0112): docs/hotels.md
+-- 6) An owner of hotels whose account is deleted (HA-0103, HA-0112): docs/account-deletion.md
 -- ====================================================================
 -- The team's journal keeps what was done and when, without the person: the
 -- name, the WhatsApp, the address and the point on the map of the owner and of

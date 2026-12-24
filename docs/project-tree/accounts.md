@@ -580,7 +580,7 @@
 - Вход через Apple написан в приложении и на сервере, но не включён: нужны провайдер в Supabase и секреты apple-auth. Без него App Store не примет приложение, где есть вход через Google (`docs/apple-sign-in.md`).
 - Маска адресов возврата Telegram принимается только под своим доменом. Маска `*.workers.dev` или `*.lovable.app` отдала бы токен входа чужому сайту, поэтому функция её отбрасывает и пишет об этом в лог; своя маска вида `*``.<аккаунт>.workers.dev` принимается (`supabase/functions/telegram-auth/index.ts`).
 - Администратор и модератор не могут войти сообщением WhatsApp (`privileged_account`) — это защита, а не ошибка (`supabase/migrations/20261106090000_cc_whatsapp_message_login.sql`).
-- Очереди `push_notifications` и `apple_token_revocations` не входят в `ops_check()` и `admin_health()`: о застрявших уведомлениях браузера и неотозванных токенах Apple сообщения не будет (`supabase/migrations/20261201161000_cc_ops_noise.sql`).
+- Очередь `apple_token_revocations` не входит в `ops_check()` и `admin_health()`: о неотозванных токенах Apple сообщения не будет. Очередь `push_notifications` есть в `ops_check()`, а в `admin_health()` её нет: у неё свои карточки (`supabase/migrations/20261224140000_cc_health_rest.sql`).
 - Оповещения о сбоях идут через telegram-notify. Если стоит он сам, администратор ничего не получит (`docs/errors.md`).
 - До применения миграции сайт должен работать: код читает 42703 и PGRST202 как «ещё нет» (`src/lib/auth.tsx`, `src/lib/rpc.ts`). Это поведение нельзя убирать.
 - Раздел, которого нет в `ADMIN_SECTIONS`, модератору не откроется: незнакомый адрес под `/admin` требует администратора (`sectionAccess` в `src/lib/staff.ts`).

@@ -627,6 +627,47 @@ values (pg_temp.u(5), 'chat_message', 'ops-push-keys', 'pending', 'no VAPID keys
 select pg_temp.check(jsonb_array_length(pg_temp.run() -> 'items') = 0,
   'push) «not configured», no phone left, a browser waiting for the keys: no alert');
 delete from public.push_notifications;
+-- No key at all: the worker runs, says so and takes nothing (docs/push.md).
+insert into public.push_notifications (user_id, kind, dedupe_key, status, targets, created_at)
+values (pg_temp.u(5), 'chat_message', 'ops-push-nokey', 'pending', '{ios}', now() - interval '3 days');
+update public.push_settings set last_run_at = now(), apns_configured = false, fcm_configured = false;
+select pg_temp.check(jsonb_array_length(pg_temp.run() -> 'items') = 0,
+  'push) no key was ever set: the notices wait, no alert');
+-- The keys were there and are gone: the same row is a failure.
+insert into public.push_notifications (user_id, kind, dedupe_key, status, targets, attempts, sent_at)
+values (pg_temp.u(5), 'chat_message', 'ops-push-before', 'sent', '{ios}', 1, now() - interval '4 days');
+select pg_temp.check(pg_temp.status(pg_temp.run(), 'queue_stuck:push_notifications') = 'alert',
+  'push) notices used to go and stand now: the queue stands');
+delete from public.push_notifications;
+delete from public.ops_alert_state;
+-- The fourth try failed 11 minutes ago, the next is in 5: nobody calls the worker till then.
+insert into public.push_notifications (user_id, kind, dedupe_key, status, last_error, targets, attempts, locked_at, created_at)
+values (pg_temp.u(5), 'chat_message', 'ops-push-retry', 'pending', '503 busy', '{web}', 4,
+  now() - interval '11 minutes', now() - interval '30 minutes');
+update public.push_settings set last_run_at = now() - interval '11 minutes', apns_configured = true;
+select pg_temp.check(public.push_notify_kick() = 'idle' and jsonb_array_length(pg_temp.run() -> 'items') = 0,
+  'push) between two tries: no alert');
+update public.push_notifications set locked_at = now() - interval '32 minutes' where dedupe_key = 'ops-push-retry';
+update public.push_settings set last_run_at = now() - interval '32 minutes';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:push_notifications') = 'alert'
+    and (pg_temp.item(_r, 'queue_stuck:push_notifications') ->> 'minutes')::int = 16
+    and pg_temp.status(_r, 'worker_silent:push-notify') = 'alert',
+    'push) the next try is 16 minutes late: an alert, counted from when it was due');
+end $$;
+-- A browser that is gone, and no key for the phone: nobody to tell.
+delete from public.push_notifications;
+delete from public.ops_alert_state;
+update public.push_settings set last_run_at = now();
+insert into public.push_notifications (user_id, kind, dedupe_key, status, failed_at, last_error, targets)
+values (pg_temp.u(5), 'chat_message', 'ops-push-gone', 'failed', now(),
+  '410 push subscription has unsubscribed or expired.', '{web,ios}');
+select pg_temp.check(jsonb_array_length(pg_temp.run() -> 'items') = 0,
+  'push) the browser is gone, the phone has no key: no alert');
+delete from public.push_notifications;
 
 -- ====================================================================
 -- Booking requests nobody answers for 48 hours (health audit HA-0052)
@@ -660,14 +701,14 @@ begin
 end $$;
 select pg_temp.ask(64, 9);
 select public.booking_nudges();
-update public.booking_nudge_log set created_at = now() + interval '1 second' where booking_id = pg_temp.u(64);
+-- booking_nudges() began before the message and ended after it: its row looks older.
+update public.booking_nudge_log set created_at = now() - interval '1 second' where booking_id = pg_temp.u(64);
 do $$
 begin
   perform pg_temp.check(pg_temp.status(pg_temp.run(), 'bookings_unanswered') is null, '48 h) one more the same day: it waits');
   update public.ops_alert_state set last_sent_at = last_sent_at - interval '24 hours 1 minute' where rule = 'bookings_unanswered';
   perform pg_temp.check((pg_temp.item(pg_temp.run(), 'bookings_unanswered') ->> 'count')::int = 3, '48 h) a day later: three');
   update public.ops_alert_state set last_sent_at = last_sent_at - interval '24 hours 1 minute' where rule = 'bookings_unanswered';
-  update public.booking_nudge_log set created_at = now() - interval '2 days';
   perform pg_temp.check(pg_temp.status(pg_temp.run(), 'bookings_unanswered') is null, '48 h) nothing new since: no message');
 end $$;
 

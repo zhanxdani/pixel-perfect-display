@@ -185,7 +185,10 @@ test.describe("desktop 1440", () => {
     sql("update public.shop_sellers set deleted_at = now() where slug = 'pereval'");
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(dialog).toContainText("Магазин удалён: отзыв о нём уже нельзя оставить");
-    sql("update public.shop_sellers set deleted_at = null where slug = 'pereval'");
+    // Back from the bin: deleting had switched it off too.
+    sql(
+      "update public.shop_sellers set deleted_at = null, is_active = true where slug = 'pereval'",
+    );
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(dialog.getByRole("heading", { name: "Отзыв обновлён" })).toBeVisible();
     expect(rating()).toBe("4.0 / 1");

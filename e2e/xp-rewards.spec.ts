@@ -6,6 +6,7 @@ import {
   rpcAs,
   runMailer,
   runNotify,
+  setFlag,
   signIn,
   signOut,
   sql,
@@ -44,6 +45,9 @@ const goldId = () => sql(`select id from auth.users where email = '${GOLD}'`);
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
+  setFlag("league_discounts", "all");
+  // The leagues are open: the discount on eSIM goes with them (HA-0062).
+  setFlag("battle", "all");
   await mock("/__mock/reset", {});
   newTraveller(GOLD, "league_gold", "Жибек");
   sql(`
@@ -54,16 +58,16 @@ test.beforeAll(async () => {
     on conflict (user_id) do update set chat_id = excluded.chat_id, telegram_id = excluded.telegram_id,
       bot_can_message = true;
     delete from public.organizer_league_discounts where organizer_id = '${ORG_PROFILE}';
-    update public.site_flags set audience = 'all', percent = null, langs = null where key = 'league_discounts';
     update public.booking_email_settings set last_run_at = null where id;
     update public.telegram_settings set last_run_at = null where id;
   `);
 });
 
 test.afterAll(async () => {
+  setFlag("league_discounts", "off");
+  setFlag("battle", "off");
   const id = goldId();
   sql(`
-    update public.site_flags set audience = 'off', percent = null, langs = null where key = 'league_discounts';
     delete from public.organizer_league_discounts where organizer_id = '${ORG_PROFILE}';
     delete from public.telegram_notifications where booking_id in (select id from public.bookings where tourist_id = '${id}')
       or user_id = '${ORGANIZER.id}';
