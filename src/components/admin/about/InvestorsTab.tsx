@@ -12,6 +12,7 @@ import {
 } from "@/components/admin/about/AboutAdminUi";
 import type { DraftSetter } from "@/components/admin/about/TextsTab";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   aboutFilePath,
   uploadAboutDeck,
@@ -23,7 +24,7 @@ import { MediaFileError } from "@/lib/livingHome";
 import { useSetInvestorsLink, useSiteFlags } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.investors;
+const t = staffTexts.admin.about.investors;
 
 const EMPTY_METRIC: AboutMetricRow = { value: "", label_ru: "", label_en: "", label_ky: "" };
 
@@ -58,7 +59,7 @@ export function InvestorsTab({
       onUploaded(url);
       set("investor_deck_url", url);
     } catch (e) {
-      setDeckError(e instanceof MediaFileError ? e.message : ru.admin.home.uploadFailed);
+      setDeckError(e instanceof MediaFileError ? e.message : staffTexts.admin.home.uploadFailed);
     } finally {
       setUploading(false);
     }

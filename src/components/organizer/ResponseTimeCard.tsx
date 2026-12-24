@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Timer } from "lucide-react";
-import ru from "@/i18n/ru";
-import { formatWait, useOrganizerResponseStats } from "@/lib/organizer";
+import staffTexts from "@/i18n/staffTexts";
+import { useOrganizerResponseStats } from "@/lib/organizer";
+import { formatWait } from "@/lib/organizerWait";
 import { cn } from "@/lib/utils";
 
-const t = ru.cabinet.organizer.home.response;
+const t = staffTexts.organizer.home.response;
 const DAY_MINUTES = 24 * 60;
 
 /**

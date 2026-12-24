@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { BookingsPage } from "@/components/account/pages/BookingsPage";
-import ru from "@/i18n/ru";
 import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/account/bookings")({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/account/bookings")({
     ...(typeof search["chat"] === "string" ? { chat: search["chat"] } : {}),
   }),
   head: () => ({
-    meta: [{ title: `${ru.cabinet.account.bookings.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ru").cabinet.account.bookings.title} — Tourricon` }, noindex()],
   }),
   component: BookingsPage,
 });

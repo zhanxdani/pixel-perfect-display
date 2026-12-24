@@ -21,6 +21,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { formatDate } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   destinationName,
@@ -50,8 +51,8 @@ import {
 } from "@/lib/leagueRewards";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.esim;
-const ld = ru.leagueDiscounts;
+const t = staffTexts.admin.esim;
+const ld = staffTexts.leagueDiscounts;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const when = (iso: string | null) =>
   iso

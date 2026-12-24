@@ -6,7 +6,7 @@ import { HeroFrames } from "@/components/admin/home/HeroFrames";
 import { HeroMediaForm } from "@/components/admin/home/HeroMediaForm";
 import { HeroMediaHistory } from "@/components/admin/home/HeroMediaHistory";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { MEDIA_LIMITS, readableLink, useAdminHeroMedia } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 import type { AdminHeroMedia, HeroMediaKind } from "@/types/living";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/admin/home")({
   component: AdminHomePage,
 });
 
-const t = ru.admin.home;
+const t = staffTexts.admin.home;
 
 type Editor = {
   key: number;

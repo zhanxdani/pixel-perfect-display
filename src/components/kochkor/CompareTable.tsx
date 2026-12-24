@@ -2,12 +2,12 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import type { MouseEvent, ReactNode } from "react";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import {
-  dictionary,
   formatDurationIn,
   formatNumberIn,
   formatRatingIn,
   localePath,
   type SiteLang,
+  useDictionary,
 } from "@/i18n";
 import { fetchPublicTour, fetchTourPage, type PublicTour } from "@/lib/booking";
 import { catalogKey, fetchCatalogTours } from "@/lib/tours";
@@ -28,7 +28,7 @@ export function CompareTable({
   lang: SiteLang;
   onLink: (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 }) {
-  const dict = dictionary(lang);
+  const dict = useDictionary(lang);
   const t = dict.ram.compare;
   const pages = useQueries({
     queries: slugs.map((slug) => ({

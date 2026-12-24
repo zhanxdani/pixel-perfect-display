@@ -2,19 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MessageSquareText } from "lucide-react";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ReviewCard } from "@/components/organizer/ReviewCard";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useOrganizerReviews } from "@/lib/organizer";
 import { ListSkeleton } from "@/components/Skeletons";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/reviews")({
-  head: () => ({
-    meta: [{ title: `${ru.cabinet.organizer.reviews.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.organizer.reviews.title} — Tourricon`),
   component: ReviewsPage,
 });
 
-const t = ru.cabinet.organizer.reviews;
+const t = staffTexts.organizer.reviews;
 
 function ReviewsPage() {
   return (

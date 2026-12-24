@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { ShopCabinetPage } from "@/components/shop/ShopCabinetPage";
 import { validateShopCabinetSearch } from "@/components/shop/cabinetSearch";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 /*
  * «Мой магазин» (docs/shop.md, «Режим магазина»): the cabinet of a shop.
@@ -12,7 +11,7 @@ import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/shop-cabinet")({
   validateSearch: validateShopCabinetSearch,
-  head: () => ({ meta: [{ title: ru.shopCabinet.seoTitle }, noindex()] }),
+  head: staffHead((s) => s.shopCabinet.seoTitle),
   component: ShopCabinet,
 });
 

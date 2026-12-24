@@ -2,11 +2,13 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { PageError } from "@/components/PageError";
 import { PageLoader } from "@/components/RamLoader";
+import { loadPageTexts } from "@/i18n";
 import { startErrorReports } from "@/lib/errorReport";
+import { rememberedLang } from "@/lib/langMemory";
 import { watchForNewBuild } from "@/lib/staleBuild";
 import { routeTree } from "./routeTree.gen";
 
-export const getRouter = () => {
+export const getRouter = async () => {
   const queryClient = new QueryClient();
   // A tab from before the last deploy: reload instead of a broken page.
   watchForNewBuild();
@@ -15,6 +17,10 @@ export const getRouter = () => {
   // draws differently from the server (#418) right after hydration, before any
   // effect has run (health audit HA-0042).
   startErrorReports();
+  // The browser takes the server's page over with the same texts it was drawn with.
+  if (typeof window !== "undefined") {
+    await loadPageTexts(window.location.pathname, rememberedLang());
+  }
 
   const router = createRouter({
     routeTree,

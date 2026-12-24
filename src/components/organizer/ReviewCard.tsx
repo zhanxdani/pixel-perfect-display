@@ -1,34 +1,17 @@
-import { Reply, Star } from "lucide-react";
+import { Reply } from "lucide-react";
 import { useState } from "react";
 import { ReplyForm } from "@/components/reviews/ReplyForm";
-import { dictionary, useLang } from "@/i18n";
+import { Stars } from "@/components/reviews/Stars";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import type { OrganizerReview } from "@/lib/organizer";
-import { cn } from "@/lib/utils";
 
-const t = ru.cabinet.organizer.reviews;
+const t = staffTexts.organizer.reviews;
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
   month: "long",
   year: "numeric",
 });
-
-export function Stars({ value, className }: { value: number; className?: string }) {
-  const lang = useLang();
-  return (
-    <span
-      className={cn("inline-flex gap-0.5", className)}
-      aria-label={dictionary(lang).home.liveFeed.rating.replace("{rating}", String(value))}
-    >
-      {[1, 2, 3, 4, 5].map((i) => (
-        <Star
-          key={i}
-          className={cn("h-4 w-4", i <= value ? "fill-rating text-rating" : "text-border")}
-        />
-      ))}
-    </span>
-  );
-}
 
 export function ReviewCard({
   review,

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDate, formatDateTime } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import {
@@ -42,7 +42,7 @@ import {
  * buttons only hide what it would refuse.
  */
 
-const t = ru.admin.xp;
+const t = staffTexts.admin.xp;
 const reasonLabels: Record<string, string> = t.reasons;
 
 const fill = (s: string, vars: Record<string, string | number>) =>

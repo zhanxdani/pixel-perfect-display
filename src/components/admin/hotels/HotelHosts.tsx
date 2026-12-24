@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { formatWa } from "@/lib/contactLinks";
 import { hotelErrorMessage, HOTEL_LIMITS, whatsappValid } from "@/lib/hotelCabinet";
@@ -31,7 +31,7 @@ import {
 import { useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
-const h = ru.admin.hotels.hosts;
+const h = staffTexts.admin.hotels.hosts;
 
 /** «Владельцы»: who rents out, with an account or without one. */
 export function HotelHostsTab({ onOpen }: { onOpen: (id: string) => void }) {
@@ -193,12 +193,12 @@ function HostForm({
     setFormError(null);
     const found: FieldErrors = {};
     if (form.name.trim().length < HOTEL_LIMITS.nameMin)
-      found["name"] = ru.hotelCabinet.profile.errors.name;
+      found["name"] = staffTexts.hotelCabinet.profile.errors.name;
     // An owner who never had a number (the samples, a deleted account) can be switched off without one.
     const noNumber = !!host && !host.whatsapp && !active && !form.whatsapp.trim();
     if (!noNumber && !whatsappValid(form.whatsapp))
-      found["whatsapp"] = ru.hotelCabinet.profile.errors.whatsapp;
-    if (!form.region_id) found["region_id"] = ru.hotelCabinet.profile.errors.region_id;
+      found["whatsapp"] = staffTexts.hotelCabinet.profile.errors.whatsapp;
+    if (!form.region_id) found["region_id"] = staffTexts.hotelCabinet.profile.errors.region_id;
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
@@ -316,7 +316,7 @@ function HostForm({
       {formError ? <FormAlert>{formError}</FormAlert> : null}
       <DialogFooter className="gap-2 sm:gap-2">
         <button type="button" onClick={onClose} disabled={save.isPending} className={neutral}>
-          {ru.admin.shop.cancel}
+          {staffTexts.admin.shop.cancel}
         </button>
         <button type="submit" disabled={save.isPending} className={primary}>
           {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

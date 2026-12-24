@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { EyeOff } from "lucide-react";
 import { PersonAvatar } from "@/components/social/SocialBits";
-import { Tabs } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import { put } from "@/components/xp/text";
 import { formatNumberIn, routeTo, useT, type SiteLang } from "@/i18n";
@@ -52,7 +52,7 @@ export function BattleTop({
       </div>
       {items.length > 1 && (
         <div className="mt-3">
-          <Tabs
+          <SegmentedTabs
             value={tab}
             onChange={(v) => onRegion(v === "all" ? null : v === "mine" ? myRegion : region)}
             items={items}

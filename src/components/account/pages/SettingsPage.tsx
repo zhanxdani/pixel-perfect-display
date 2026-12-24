@@ -70,7 +70,7 @@ export function SettingsPage() {
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-bold">{t.plan}</span>
             <span className="mt-0.5 block text-[13px]">
-              {t.planNow.replace("{name}", dict.cabinet.organizer.plan.name)}
+              {t.planNow.replace("{name}", t.planName)}
             </span>
           </span>
           <span className="inline-flex h-8 shrink-0 items-center rounded-[10px] bg-[var(--plan-accent)] px-3 text-[13px] font-bold text-[var(--plan-on-accent)]">

@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { dbErrorMessage } from "@/i18n/errors";
 import { toISODate, tomorrow } from "@/lib/booking";
 import {
@@ -36,14 +36,14 @@ import {
   useUpdateDeparture,
   type OrganizerDeparture,
 } from "@/lib/departures";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
-const t = ru.cabinet.organizer.departures;
+const t = staffTexts.organizer.departures;
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/departures/")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.organizer.departures.title} — Tourricon`),
   component: DeparturesPage,
 });
 

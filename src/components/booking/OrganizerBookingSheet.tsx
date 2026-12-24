@@ -29,6 +29,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   allowedActions,
   bookingStatusErrorMessage,
@@ -45,7 +46,7 @@ import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { useDisputeXpMark, useOrganizerXpMarks, xpDisputeErrorCode } from "@/lib/xpMarks";
 
 const t = ru.booking;
-const o = ru.cabinet.organizer.bookings;
+const o = staffTexts.organizer.bookings;
 
 const dateTime = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
@@ -557,7 +558,7 @@ function DepartureNote({ bookingId, tourId }: { bookingId: string; tourId: strin
           className="font-semibold text-primary hover:underline"
           data-testid="booking-participants"
         >
-          {ru.cabinet.organizer.departures.participants}
+          {staffTexts.organizer.departures.participants}
         </Link>
       ) : null}
     </p>

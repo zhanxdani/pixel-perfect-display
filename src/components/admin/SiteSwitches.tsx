@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { SITE_LANGS, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { SHOP_ON } from "@/lib/shop";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.overview.switches;
+const t = staffTexts.admin.overview.switches;
 const tr = t.rollout;
 
 /**

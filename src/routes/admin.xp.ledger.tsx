@@ -21,11 +21,11 @@ import {
 } from "@/components/admin/xp/XpStaff";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { rpc } from "@/lib/rpc";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import {
@@ -35,10 +35,9 @@ import {
   whoLabel,
   useStaffXpUser,
   useXpLedger,
-  XP_SOURCES,
   type XpLedgerRow,
-  type XpSource,
 } from "@/lib/xpAdmin";
+import { XP_SOURCES, type XpSource } from "@/lib/adminLists";
 
 /*
  * «Журнал опыта» (docs/xp.md, «Персонал»; spec 11.2): every award, deduction
@@ -50,14 +49,14 @@ import {
 
 type Search = { user?: string; actor?: string; source?: XpSource; from?: string; to?: string };
 
-const t = ru.admin.xp;
+const t = staffTexts.admin.xp;
 const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isId = (v: unknown): v is string =>
   typeof v === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 export const Route = createFileRoute("/admin/xp/ledger")({
-  head: () => ({ meta: [{ title: `${t.ledgerTitle} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.xp.ledgerTitle} — Tourricon`),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(isId(s["user"]) ? { user: s["user"] } : {}),
     ...(isId(s["actor"]) ? { actor: s["actor"] } : {}),

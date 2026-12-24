@@ -12,6 +12,7 @@ import type { HotelsAdminSearch } from "@/components/admin/hotels/search";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import type { Json } from "@/integrations/supabase/types";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   formatDateTime,
   PAGE_SIZE,
@@ -26,7 +27,7 @@ import { noindex } from "@/lib/seo";
 
 type Search = { admin?: string; action?: string; from?: string; to?: string; page?: number };
 
-const t = ru.admin.log;
+const t = staffTexts.admin.log;
 const actionLabels: Record<string, string> = t.actions;
 const groupLabels: Record<string, string> = t.groups;
 const entityLabels: Record<string, string> = { ...t.groups, ...t.entities };
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/admin/log")({
   head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["admin"] === "string" && s["admin"] ? { admin: s["admin"] } : {}),
-    ...(typeof s["action"] === "string" && actionOptions.some((o) => o.value === s["action"])
+    ...(typeof s["action"] === "string" && /^[a-z_]+(\.[a-z_]+)?$/.test(s["action"])
       ? { action: s["action"] }
       : {}),
     ...(isDay(s["from"]) ? { from: s["from"] } : {}),
@@ -53,7 +54,10 @@ export const Route = createFileRoute("/admin/log")({
 });
 
 function LogPage() {
-  const search = Route.useSearch();
+  const { action, ...rest } = Route.useSearch();
+  // An action the log does not have (an old link) is no filter.
+  const search: Search =
+    action && actionOptions.some((o) => o.value === action) ? { ...rest, action } : rest;
   const navigate = Route.useNavigate();
   const page = search.page ?? 1;
   const log = useAuditLog(search);
@@ -111,7 +115,7 @@ function LogPage() {
             onClick={() => void navigate({ search: {}, replace: true })}
             className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
-            {ru.admin.table.reset}
+            {staffTexts.admin.table.reset}
           </button>
         ) : null}
       </FilterBar>
@@ -135,7 +139,7 @@ function LogPage() {
               </thead>
               <tbody>
                 {log.data.rows.length === 0 ? (
-                  <TableMessage colSpan={5}>{ru.admin.table.empty}</TableMessage>
+                  <TableMessage colSpan={5}>{staffTexts.admin.table.empty}</TableMessage>
                 ) : (
                   log.data.rows.map((e) => (
                     <tr key={e.id} className={table.row}>
@@ -196,7 +200,7 @@ function heroMediaLabel(e: AuditEntry): string | null {
  */
 function partnerLabel(e: AuditEntry): string | null {
   if (e.entity !== "partner") return null;
-  if (e.action === "partner.reorder") return ru.admin.partners.order;
+  if (e.action === "partner.reorder") return staffTexts.admin.partners.order;
   const name = asObject(e.new_value)["name"] ?? asObject(e.old_value)["name"];
   return typeof name === "string" && name ? name : null;
 }
@@ -436,30 +440,33 @@ const hotelIgnored = new Set([
 /** Status and role values read differently per object: «Отклонён» тур, «Отклонена» заявка. */
 const valueLabels: Record<string, Record<string, string>> = {
   tour: {
-    ...ru.admin.tourStatuses,
+    ...staffTexts.admin.tourStatuses,
     ...Object.fromEntries(
       Object.entries(ru.tourEditor.rejection.reasons).map(([code, r]) => [code, r.title]),
     ),
   },
   booking: ru.booking.status,
-  user: { ...ru.admin.roles, ...ru.admin.userStatuses },
-  review: ru.admin.reviews.reviewStatuses,
-  report: { ...ru.admin.reviews.reportStatuses, ...ru.reviews.reportReasons },
-  contest: ru.admin.contests.statuses,
-  contest_entry: ru.admin.contests.entryStatuses,
-  contest_comment: ru.admin.contests.commentStatuses,
-  site_hero_media: ru.admin.home.kinds,
-  hotel_application: ru.admin.hotels.applications.status,
-  hotel: { ...ru.hotelCabinet.status, ...ru.hotels.kinds, ...ru.hotels.amenities },
+  user: { ...staffTexts.admin.roles, ...staffTexts.admin.userStatuses },
+  review: staffTexts.admin.reviews.reviewStatuses,
+  report: { ...staffTexts.admin.reviews.reportStatuses, ...ru.reviews.reportReasons },
+  contest: staffTexts.admin.contests.statuses,
+  contest_entry: staffTexts.admin.contests.entryStatuses,
+  contest_comment: staffTexts.admin.contests.commentStatuses,
+  site_hero_media: staffTexts.admin.home.kinds,
+  hotel_application: staffTexts.admin.hotels.applications.status,
+  hotel: { ...staffTexts.hotelCabinet.status, ...ru.hotels.kinds, ...ru.hotels.amenities },
   hotel_unit: {
     ...ru.hotels.unitKinds,
     ...ru.hotels.meals,
     ...ru.hotels.amenities,
-    ...ru.hotelCabinet.priceBasis,
+    ...staffTexts.hotelCabinet.priceBasis,
   },
-  hotel_request: ru.hotelCabinet.requests.status,
-  hotel_review: ru.admin.reviews.reviewStatuses,
-  hotel_review_report: { ...ru.admin.hotels.reports.status, ...ru.admin.hotels.reports.reasons },
+  hotel_request: staffTexts.hotelCabinet.requests.status,
+  hotel_review: staffTexts.admin.reviews.reviewStatuses,
+  hotel_review_report: {
+    ...staffTexts.admin.hotels.reports.status,
+    ...staffTexts.admin.hotels.reports.reasons,
+  },
 };
 
 function show(v: Json | undefined, labels: Record<string, string> = {}): string {

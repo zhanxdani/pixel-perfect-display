@@ -12,7 +12,7 @@ import {
 import { button, ContestStatusTag } from "@/components/admin/contests/ContestAdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAuth } from "@/lib/auth";
 import { formatBishkekDay, useAdminContests } from "@/lib/contestsAdmin";
 import { isAdminProfile } from "@/lib/staff";
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/admin/contests/")({
   component: ContestsPage,
 });
 
-const t = ru.admin.contests;
+const t = staffTexts.admin.contests;
 
 function ContestsPage() {
   const search = Route.useSearch();

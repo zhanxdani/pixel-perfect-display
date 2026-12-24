@@ -1,10 +1,10 @@
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useId, useRef, type ReactNode } from "react";
 import { dialogField } from "@/components/admin/AdminUi";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about;
+const t = staffTexts.admin.about;
 const LANGS = ["ru", "en", "ky"] as const;
 type Lang = (typeof LANGS)[number];
 

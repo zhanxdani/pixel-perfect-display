@@ -8,7 +8,7 @@ import { ReviewCard } from "@/components/organizer/ReviewCard";
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { TourStatsCard } from "@/components/organizer/TourStatsCard";
 import { TelegramNudge } from "@/components/telegram/TelegramConnectDialog";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useOrganizerReviews, useOrganizerStats } from "@/lib/organizer";
 import { plural } from "@/lib/tours";
 import { ListSkeleton, StatsSkeleton } from "@/components/Skeletons";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/organizer/_cabinet/")({
   component: OrganizerHome,
 });
 
-const t = ru.cabinet.organizer.home;
+const t = staffTexts.organizer.home;
 
 function OrganizerHome() {
   const stats = useOrganizerStats();

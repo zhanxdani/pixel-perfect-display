@@ -12,14 +12,8 @@ import {
 } from "lucide-react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
-import {
-  dialogButton,
-  dialogField,
-  rowButton,
-  table,
-  Tabs,
-  Thumb,
-} from "@/components/admin/AdminUi";
+import { dialogButton, dialogField, rowButton, table, Thumb } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ItemDialog } from "@/components/admin/shop/ShopDialogs";
 import { ItemStatusTag } from "@/components/admin/shop/ShopModeration";
 import {
@@ -50,6 +44,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { OwnerTrash } from "@/components/trash/TrashList";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { removeShopMedia, SHOP_REPLY_MAX, ShopFileError, uploadShopPhoto } from "@/lib/shop";
 import { useSiteFlags } from "@/lib/siteFlags";
@@ -81,7 +76,7 @@ import { cn } from "@/lib/utils";
  * the staff switched off still opens it, for reading.
  */
 
-const t = ru.shopCabinet;
+const t = staffTexts.shopCabinet;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
@@ -212,7 +207,7 @@ export function ShopCabinetPage({
       )}
 
       <div className="mt-6">
-        <Tabs<ShopCabinetTab>
+        <SegmentedTabs<ShopCabinetTab>
           value={tab}
           onChange={onTab}
           items={[
@@ -423,7 +418,7 @@ function ItemsTab({ data, onNeedTelegram }: { data: SellerShop; onNeedTelegram: 
         </ul>
       )}
 
-      <OwnerTrash entries={deleted} hint={ru.trash.ownerItemsHint} />
+      <OwnerTrash entries={deleted} hint={staffTexts.trash.ownerItemsHint} />
 
       <ItemDialog
         value={editing}
@@ -466,7 +461,7 @@ function DeleteDialog({ item, onClose }: { item: SellerItem | null; onClose: () 
             disabled={remove.isPending}
             className="h-10 rounded-[10px] px-4 text-[14px] font-semibold"
           >
-            {ru.admin.shop.cancel}
+            {staffTexts.admin.shop.cancel}
           </AlertDialogCancel>
           <button
             type="button"
@@ -492,7 +487,7 @@ function RequestsTab({
   status: ShopCabinetStatus;
   onStatus: (status: ShopCabinetStatus) => void;
 }) {
-  const r = ru.admin.shop.requests;
+  const r = staffTexts.admin.shop.requests;
   const list = useSellerRequests(status);
   const [action, setAction] = useState<ShopRequestAction | null>(null);
   return (
@@ -650,7 +645,7 @@ function ReplyForm({ id, onDone }: { id: string; onDone: () => void }) {
             "border border-border bg-card text-foreground hover:bg-secondary",
           )}
         >
-          {ru.admin.shop.cancel}
+          {staffTexts.admin.shop.cancel}
         </button>
       </span>
     </form>
@@ -720,7 +715,7 @@ function ProfileTab({ seller }: { seller: SellerShop["seller"] }) {
     } catch (e) {
       setErrors((s) => ({
         ...s,
-        logo: e instanceof ShopFileError ? e.message : ru.admin.home.uploadFailed,
+        logo: e instanceof ShopFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     } finally {
       setUploading(false);
@@ -833,7 +828,11 @@ function ProfileTab({ seller }: { seller: SellerShop["seller"] }) {
               "border border-border bg-card text-foreground hover:bg-secondary",
             )}
           >
-            {uploading ? ru.admin.shop.uploading : form.logo_url ? p.logoReplace : p.logoUpload}
+            {uploading
+              ? staffTexts.admin.shop.uploading
+              : form.logo_url
+                ? p.logoReplace
+                : p.logoUpload}
           </button>
           {form.logo_url ? (
             <button

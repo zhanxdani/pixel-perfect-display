@@ -3,9 +3,9 @@ import { Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { supabase } from "@/integrations/supabase/client";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 
-const t = ru.admin.overview.telegram;
+const t = staffTexts.admin.overview.telegram;
 
 /**
  * «Telegram-бот» on the admin's overview (docs/telegram.md): the bot the site

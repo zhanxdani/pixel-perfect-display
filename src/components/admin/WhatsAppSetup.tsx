@@ -3,11 +3,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { TelegramSetupCard } from "@/components/admin/TelegramSetupCard";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { cn } from "@/lib/utils";
 import { useWhatsAppHealth, WHATSAPP_LOGIN_ENABLED } from "@/lib/whatsapp";
 
-const t = ru.admin.whatsapp;
+const t = staffTexts.admin.whatsapp;
 
 /** Where Meta sends the messages people write to us (whatsapp-auth/webhook). */
 const WEBHOOK_URL = `${String(import.meta.env["VITE_SUPABASE_URL"] ?? "")}/functions/v1/whatsapp-auth/webhook`;

@@ -10,10 +10,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { AdminPageHeader, dialogButton, dialogField, Tabs, Tag } from "@/components/admin/AdminUi";
+import { AdminPageHeader, dialogButton, dialogField, Tag } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { adminErrorMessage, formatDateTime } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { errorCode, errorText } from "@/lib/errors";
@@ -49,7 +50,7 @@ export const Route = createFileRoute("/admin/partner-requests")({
   component: PartnerRequestsPage,
 });
 
-const t = ru.admin.partnerRequests;
+const t = staffTexts.admin.partnerRequests;
 
 const TONE: Record<PartnerRequestStatus, "muted" | "warning" | "destructive" | "success"> = {
   new: "warning",
@@ -81,7 +82,7 @@ function PartnerRequestsPage() {
       <AdminPageHeader title={t.title} count={counts?.all} />
       <p className="-mt-2 mb-5 max-w-3xl text-[14px] text-muted-foreground">{t.hint}</p>
       <div aria-label={t.filtersLabel}>
-        <Tabs<PartnerRequestStatus | "all">
+        <SegmentedTabs<PartnerRequestStatus | "all">
           value={status ?? "all"}
           onChange={(v) =>
             void navigate({ search: v === "all" ? {} : { status: v }, replace: true })

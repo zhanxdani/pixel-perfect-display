@@ -2,6 +2,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import shareImage from "@/assets/hero-kyrgyzstan.jpg";
 import { dictionary, langFromPath, localePath, SITE_LANGS, type SiteLang } from "@/i18n";
+import type { StaffTexts } from "@/i18n/staffTexts";
 import { isProductionHost, PRODUCTION_ORIGIN } from "@/lib/site";
 
 export { PRODUCTION_ORIGIN } from "@/lib/site";
@@ -51,6 +52,15 @@ export type Robots = "index,follow" | "noindex,follow" | "noindex,nofollow";
 export function noindex(robots: Exclude<Robots, "index,follow"> = "noindex,nofollow") {
   return { name: "robots", content: robots };
 }
+
+/**
+ * The head of a page for the team or of a cabinet: its title is in the
+ * Russian-only texts (src/i18n/staffTexts.ts), which come with such a page and
+ * not with the site — a route's head is in the bundle every visitor loads.
+ */
+export const staffHead = (title: (texts: StaffTexts) => string) => async () => ({
+  meta: [{ title: title((await import("@/i18n/staffTexts")).default) }, noindex()],
+});
 
 const TITLE_MAX = 60;
 const DESCRIPTION_MAX = 160;

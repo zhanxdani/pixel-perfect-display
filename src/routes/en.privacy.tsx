@@ -1,17 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { LegalPage } from "@/components/LegalPage";
-import en from "@/i18n/en";
+import privacy from "@/i18n/legal/privacy.en";
 import { alternates, seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/en/privacy")({
   head: () => ({
     meta: seo({
       title: "Privacy policy — Tourricon",
-      description: en.pages.privacy.description,
+      description: dictionary("en").pages.privacy.description,
       path: "/en/privacy",
       lang: "en",
     }),
     links: alternates("/privacy", "en"),
   }),
-  component: () => <LegalPage doc="privacy" />,
+  component: () => <LegalPage doc="privacy" sections={privacy} />,
 });

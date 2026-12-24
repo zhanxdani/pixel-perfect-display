@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 
 /** What the tabs of /admin/hotels share (docs/hotels-plan.md, О4). */
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 
 /** Who decided and when. */
 export function Reviewed({ name, at }: { name: string | null; at: string | null }) {

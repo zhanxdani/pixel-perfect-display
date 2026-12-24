@@ -16,6 +16,7 @@ import {
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import { put } from "@/components/xp/text";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   DISCOUNT_LEAGUES,
@@ -27,10 +28,10 @@ import {
 } from "@/lib/leagueRewards";
 import type { LeagueCode } from "@/lib/leagues";
 import { formatPrice, useMyOrganizer, useOrganizerTours } from "@/lib/organizer";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 
-const t = ru.leagueDiscounts;
+const t = staffTexts.leagueDiscounts;
 
 /*
  * «Скидки по лигам» of the organizer's cabinet (docs/xp.md, «Награды»; spec
@@ -39,7 +40,7 @@ const t = ru.leagueDiscounts;
  * snapshot. Behind the flag league_discounts. Russian, like the cabinet.
  */
 export const Route = createFileRoute("/organizer/_cabinet/discounts")({
-  head: () => ({ meta: [{ title: `${t.seoTitle} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.leagueDiscounts.seoTitle} — Tourricon`),
   component: DiscountsPage,
 });
 

@@ -13,7 +13,7 @@ import {
   selectClass,
 } from "@/components/hotels/styles";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { toISODate } from "@/lib/booking";
 import {
   calendarRange,
@@ -28,7 +28,7 @@ import {
 } from "@/lib/hotelCabinet";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.calendar;
+const t = staffTexts.hotelCabinet.calendar;
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const monthTitle = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" });
 const MODES = ["close", "open"] as const;

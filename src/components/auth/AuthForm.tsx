@@ -1,7 +1,6 @@
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { forwardRef, useState, type ComponentProps, type ReactNode } from "react";
-import { useT, type Dict } from "@/i18n";
-import ru from "@/i18n/ru";
+import { dictionary, useT, type Dict } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 export function AuthLayout({
@@ -167,7 +166,7 @@ export function authErrorMessage(
     code?: string | undefined;
     status?: number | undefined;
   },
-  dict: Dict = ru,
+  dict: Dict = dictionary("ru"),
 ) {
   const code = error.code ?? "";
   const msg = (error.message ?? "").toLowerCase();

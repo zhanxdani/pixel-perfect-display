@@ -1,5 +1,3 @@
-import privacyEn from "./legal/privacy.en";
-import termsEn from "./legal/terms.en";
 /**
  * English UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
@@ -11,10 +9,10 @@ import termsEn from "./legal/terms.en";
  * admin panel) stay Russian: those areas have no English version.
  */
 import type { Dict } from "@/i18n";
-import ru from "@/i18n/ru";
+import dbErrorsEn from "@/i18n/dbErrors.en";
 
 export const en: Dict = {
-  ...ru,
+  dbErrors: dbErrorsEn,
   brand: {
     name: "Tourricon",
     tagline: "Tourricon — tours in Kyrgyzstan with local guides",
@@ -203,7 +201,6 @@ export const en: Dict = {
     },
   },
   pages: {
-    ...ru.pages,
     tours: {
       title: "Tours",
       description: "Tours in Kyrgyzstan with filters by region, season and length.",
@@ -1593,7 +1590,6 @@ export const en: Dict = {
   },
   langNames: { ru: "Russian", en: "English", ky: "Kyrgyz" },
   replyTemplates: {
-    ...ru.replyTemplates,
     starter: [
       {
         title: "What to bring",
@@ -1891,7 +1887,6 @@ export const en: Dict = {
       program: "day-by-day program",
       lists: "«What's included»",
     },
-    moderator: ru.tourEditor.moderator,
     moderatorEdits: {
       title: "A moderator edited the tour",
       line: "{date}: {fields}.",
@@ -2128,7 +2123,6 @@ export const en: Dict = {
     },
   },
   booking: {
-    ...ru.booking,
     /** The chat of a booking (docs/booking-chat.md). */
     chat: {
       openTourist: "Message the operator",
@@ -2246,7 +2240,6 @@ export const en: Dict = {
     total: "{total} som",
     reasonLabel: "Reason: {reason}",
     actions: {
-      ...ru.booking.actions,
       accept: "Accept",
       reject: "Decline",
       cancel: "Cancel",
@@ -2256,7 +2249,6 @@ export const en: Dict = {
       whatsapp: "Message on WhatsApp",
     },
     reasonDialog: {
-      ...ru.booking.reasonDialog,
       rejectTitle: "Decline the request",
       cancelTitle: "Cancel the request",
       text: "The {who} will see the reason.",
@@ -2288,13 +2280,12 @@ export const en: Dict = {
       ],
     },
     contacts: {
-      ...ru.booking.contacts,
       title: "Tour operator contacts",
       phone: "Phone",
       whatsapp: "WhatsApp",
+      telegram: "Telegram",
     },
     history: {
-      ...ru.booking.history,
       title: "History",
       created: "Request sent",
       byTourist: "traveller",
@@ -2302,7 +2293,6 @@ export const en: Dict = {
       byAdmin: "administrator",
     },
     statusErrors: {
-      ...ru.booking.statusErrors,
       transition_not_allowed: "This action is not available right now. Refresh the page.",
       too_early: "You can mark the tour no earlier than the chosen date.",
       reason_required: "Give a reason.",
@@ -2310,13 +2300,11 @@ export const en: Dict = {
     },
   },
   cabinet: {
-    ...ru.cabinet,
     /**
      * The tour operator's profile and «Расскажите о себе» (src/i18n/cabinet.ts);
      * the rest of the tour operator's cabinet is Russian.
      */
     organizer: {
-      ...ru.cabinet.organizer,
       onboarding: {
         title: "Tell us about yourself",
         subtitle:
@@ -2454,6 +2442,7 @@ export const en: Dict = {
       settings: {
         title: "Settings",
         plan: "Plans",
+        planName: "Free — early access",
         planNow: "Current: {name}",
         planGo: "Details",
         account: "Account",
@@ -3254,8 +3243,6 @@ export const en: Dict = {
         ok: "Got it",
       },
     },
-    terms: termsEn,
-    privacy: privacyEn,
   },
   partners: {
     badge: { brand: "Tourricon partner", gold: "Ad" },

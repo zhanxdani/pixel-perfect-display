@@ -15,9 +15,8 @@ import {
 } from "@/components/admin/AdminUi";
 import { DeleteTourDialog, HideTourDialog } from "@/components/admin/TourDialogs";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
-  ADMIN_TOUR_STATUSES,
   adminErrorMessage,
   canShowTour,
   formatDate,
@@ -27,7 +26,6 @@ import {
   useAdminTours,
   useSetTourHidden,
   type AdminTourRow,
-  type AdminTourStatus,
 } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { formatPrice, useRegions } from "@/lib/organizer";
@@ -35,6 +33,7 @@ import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
+import { ADMIN_TOUR_STATUSES, type AdminTourStatus } from "@/lib/adminLists";
 
 type Search = {
   q?: string;
@@ -60,7 +59,7 @@ export const Route = createFileRoute("/admin/tours/")({
   component: ToursPage,
 });
 
-const t = ru.admin.tours;
+const t = staffTexts.admin.tours;
 const cols = t.columns;
 
 type TourRef = { id: string; title: string };
@@ -123,7 +122,10 @@ function ToursPage() {
           value={search.status}
           onChange={(status) => set({ status })}
           allLabel={t.allStatuses}
-          options={ADMIN_TOUR_STATUSES.map((s) => ({ value: s, label: ru.admin.tourStatuses[s] }))}
+          options={ADMIN_TOUR_STATUSES.map((s) => ({
+            value: s,
+            label: staffTexts.admin.tourStatuses[s],
+          }))}
           className="w-[calc(50%-4px)] sm:w-44"
         />
         <SelectField
@@ -157,7 +159,7 @@ function ToursPage() {
             onClick={() => void navigate({ search: {}, replace: true })}
             className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
-            {ru.admin.table.reset}
+            {staffTexts.admin.table.reset}
           </button>
         ) : null}
       </FilterBar>
@@ -191,14 +193,14 @@ function ToursPage() {
               <tbody>
                 {tours.data.rows.length === 0 ? (
                   <TableMessage colSpan={6}>
-                    {ru.admin.table.empty}
+                    {staffTexts.admin.table.empty}
                     {page > 1 ? (
                       <button
                         type="button"
                         onClick={() => set({})}
                         className="ml-2 font-semibold text-primary hover:underline"
                       >
-                        {ru.admin.table.firstPage}
+                        {staffTexts.admin.table.firstPage}
                       </button>
                     ) : null}
                   </TableMessage>

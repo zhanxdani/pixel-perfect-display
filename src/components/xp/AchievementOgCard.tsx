@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { RamMark } from "@/components/RamMark";
-import { dictionary, isSiteLang, type SiteLang } from "@/i18n";
+import { isSiteLang, type SiteLang, useDictionary } from "@/i18n";
 import { rarityColorVar, type AchievementRarity } from "@/lib/leagues";
 import { fetchXpCatalog } from "@/lib/xp";
 import { AchievementBadge } from "./AchievementBadge";
@@ -14,7 +14,7 @@ import { AchievementBadge } from "./AchievementBadge";
  */
 export function AchievementOgCard({ code, lang: raw }: { code: string; lang: string }) {
   const lang: SiteLang = isSiteLang(raw) ? raw : "ru";
-  const d = dictionary(lang);
+  const d = useDictionary(lang);
   const catalog = useQuery({ queryKey: ["xp", "catalog", "og"], queryFn: fetchXpCatalog });
   if (catalog.isPending) return null;
   const a = catalog.data?.achievements.find((x) => x.code === code);

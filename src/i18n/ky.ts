@@ -1,4 +1,3 @@
-import termsKy from "./legal/terms.ky";
 /**
  * Kyrgyz UI texts: the same keys as ru.ts (type Dict, src/i18n/index.ts).
  *
@@ -12,10 +11,10 @@ import termsKy from "./legal/terms.ky";
  * texts put them after a colon or before a word that carries the ending.
  */
 import type { Dict } from "@/i18n";
-import ru from "@/i18n/ru";
+import dbErrorsKy from "@/i18n/dbErrors.ky";
 
 export const ky: Dict = {
-  ...ru,
+  dbErrors: dbErrorsKy,
   brand: {
     name: "Tourricon",
     tagline: "Tourricon — жергиликтүү гиддерден Кыргызстан боюнча турлар",
@@ -204,7 +203,6 @@ export const ky: Dict = {
     },
   },
   pages: {
-    ...ru.pages,
     tours: {
       title: "Турлар",
       description: "Кыргызстан боюнча турлар: аймак, мезгил жана узактыгы боюнча чыпкалар.",
@@ -1602,7 +1600,6 @@ export const ky: Dict = {
   // Adverbs: «Пикир орусча жазылган», «Түп нускасы көрсөтүлдү (орусча)».
   langNames: { ru: "орусча", en: "англисче", ky: "кыргызча" },
   replyTemplates: {
-    ...ru.replyTemplates,
     starter: [
       {
         title: "Өзүңүз менен эмне алуу керек",
@@ -1900,7 +1897,6 @@ export const ky: Dict = {
       program: "күн сайынкы программа",
       lists: "«Эмне кирет»",
     },
-    moderator: ru.tourEditor.moderator,
     moderatorEdits: {
       title: "Модератор турду оңдоду",
       line: "{date}: {fields}.",
@@ -2136,7 +2132,6 @@ export const ky: Dict = {
     },
   },
   booking: {
-    ...ru.booking,
     /** The chat of a booking (docs/booking-chat.md). */
     chat: {
       openTourist: "Уюштуруучуга жазуу",
@@ -2253,7 +2248,6 @@ export const ky: Dict = {
     total: "{total} сом",
     reasonLabel: "Себеби: {reason}",
     actions: {
-      ...ru.booking.actions,
       accept: "Кабыл алуу",
       reject: "Четке кагуу",
       cancel: "Жокко чыгаруу",
@@ -2263,7 +2257,6 @@ export const ky: Dict = {
       whatsapp: "WhatsApp'ка жазуу",
     },
     reasonDialog: {
-      ...ru.booking.reasonDialog,
       rejectTitle: "Өтүнмөнү четке кагуу",
       cancelTitle: "Өтүнмөнү жокко чыгаруу",
       text: "Себепти {who} көрөт.",
@@ -2291,13 +2284,12 @@ export const ky: Dict = {
       organizerCancel: ["Аба ырайы", "Катышуучулар жетишсиз", "Оору же форс-мажор"],
     },
     contacts: {
-      ...ru.booking.contacts,
       title: "Уюштуруучунун байланыштары",
       phone: "Телефон",
       whatsapp: "WhatsApp",
+      telegram: "Telegram",
     },
     history: {
-      ...ru.booking.history,
       title: "Тарыхы",
       created: "Өтүнмө жөнөтүлдү",
       byTourist: "саякатчы",
@@ -2305,7 +2297,6 @@ export const ky: Dict = {
       byAdmin: "администратор",
     },
     statusErrors: {
-      ...ru.booking.statusErrors,
       transition_not_allowed: "Бул аракет азыр жеткиликсиз. Баракты жаңыртыңыз.",
       too_early: "Турду тандалган күндөн мурда белгилөөгө болбойт.",
       reason_required: "Себебин жазыңыз.",
@@ -2313,13 +2304,11 @@ export const ky: Dict = {
     },
   },
   cabinet: {
-    ...ru.cabinet,
     /**
      * The tour operator's profile and «Расскажите о себе» (src/i18n/cabinet.ts);
      * the rest of the tour operator's cabinet is Russian.
      */
     organizer: {
-      ...ru.cabinet.organizer,
       onboarding: {
         title: "Өзүңүз жөнүндө айтып бериңиз",
         subtitle:
@@ -2455,6 +2444,7 @@ export const ky: Dict = {
       settings: {
         title: "Жөндөөлөр",
         plan: "Тарифтер",
+        planName: "Акысыз — эрте кирүү мүмкүнчүлүгү",
         planNow: "Азыр: {name}",
         planGo: "Толугураак",
         account: "Аккаунт",
@@ -3262,41 +3252,6 @@ export const ky: Dict = {
         ok: "Түшүндүм",
       },
     },
-    terms: termsKy,
-    privacy: [
-      {
-        title: "1. Кандай маалыматтарды чогултабыз",
-        text: "Атыңыз, email, телефон номериңиз жана өтүнмөлөрүңүздүн маалыматтары — аларды өзүңүз бересиз.",
-      },
-      {
-        title: "2. Алар эмне үчүн керек",
-        text: "Өтүнмөлөрүңүздү уюштуруучуларга жеткирүү, пикирлерди көрсөтүү жана аккаунтуңуздун иштешин камсыз кылуу үчүн.",
-      },
-      {
-        title: "3. Аларды кимге беребиз",
-        text: "Байланыштарыңызды сиз өтүнмө калтырган турдун уюштуруучусу гана алат.",
-      },
-      {
-        title: "4. Сактоо жана коргоо",
-        text: "Маалыматтар корголгон серверлерде сакталат, аларга кирүү чектелген.",
-      },
-      {
-        title: "5. Сиздин укуктарыңыз",
-        text: "Маалыматтарыңызды профилиңизден өзгөртүп же аккаунтуңузду өчүрө аласыз.",
-      },
-      {
-        title: "6. Кат алышуу",
-        text: "Өтүнмө боюнча чаттагы жана «Кат алышуу» бөлүмүндөгү билдирүүлөрдү анын катышуучулары гана көрөт; Tourricon кызматкерлери аларды окушпайт. Шилтеме, карта номери же акча, код суралган билдирүүнүн астында алуучуга эскертүү автоматтык түрдө көрсөтүлөт. Тыюу салынган сөздөр тизмесиндеги сөздөр (мисалы, баңгизаттардын аттары) бар билдирүү жөнөтүлбөйт жана сакталбайт; кызматкерлер текстсиз, мындай аракеттердин фактысын жана категориясын гана көрүшөт.\n\nӨзгөчө учур — даттануу: катышуучу кат алышууга даттанса, модератор анын макулдугу менен даттанууга тиркелген акыркы 50 билдирүүнү көрөт жана эскертүү берүү, жазууга убактылуу тыюу салуу же аккаунтту бөгөттөө боюнча чечим кабыл алат. Даттанууга тиркелген билдирүүлөр чечимден кийин 3 жыл сакталат.",
-      },
-      {
-        title: "7. iPhone жана Android үчүн тиркеме",
-        text: "Жүрүштү белгилегенде тиркеме сүрөткө убакытты, координаттарды, бийиктикти жана телефондун моделин кошот; аларды сиз жана модератор гана көрөт. Жайгашкан жерди тиркеме сиздин уруксатыңыз менен жана белгилөө экраны ачык турганда гана билет. Билдирүүлөр үчүн Apple (iPhone) же Google (Android) берген түзмөктүн идентификаторун сактайбыз. Apple аркылуу киргенде Apple бизге идентификаторду, email дарегиңизди жана биринчи жолу киргенде атыңызды берет; дарегиңизди жашыра аласыз. Аккаунтту өчүргөндө бул маалыматтар да өчүрүлөт.",
-      },
-      {
-        title: "8. Байланыштар",
-        text: "Маалыматтарды иштетүү боюнча суроолор менен support@tourricon.com дарегине жазыңыз.",
-      },
-    ],
   },
   partners: {
     badge: { brand: "Tourricon өнөктөшү", gold: "Жарнама" },

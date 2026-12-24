@@ -13,7 +13,14 @@
  */
 import { useRouterState } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
-import { dictionary, langFromCookie, rememberLang, type Dict, type SiteLang } from "@/i18n";
+import {
+  langFromCookie,
+  loadDictionary,
+  rememberLang,
+  useDictionary,
+  type Dict,
+  type SiteLang,
+} from "@/i18n";
 
 /** Cabinet pages that speak the person's language. */
 const CABINET_LANG_PAGES = [
@@ -44,7 +51,13 @@ function remembered(): SiteLang {
 /** Switches the cabinet pages to a language without leaving the page, and remembers it. */
 export function setCabinetLang(lang: SiteLang) {
   rememberLang(lang);
-  for (const listener of listeners) listener();
+  // The page changes when the texts are here; without them it stays as it is.
+  void loadDictionary(lang).then(
+    () => {
+      for (const listener of listeners) listener();
+    },
+    () => undefined,
+  );
 }
 
 /** The language of the open page: the remembered one on the cabinet's translated pages, Russian elsewhere. */
@@ -65,5 +78,5 @@ export function useRememberedLang(): SiteLang {
 
 /** The UI texts of the cabinet page (useT() for pages without a language prefix). */
 export function useCabinetT(): Dict {
-  return dictionary(useCabinetLang());
+  return useDictionary(useCabinetLang());
 }

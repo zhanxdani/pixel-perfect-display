@@ -4,9 +4,8 @@
  * so it is known on the server too.
  */
 import { useRouterState } from "@tanstack/react-router";
-import en from "@/i18n/en";
-import ky from "@/i18n/ky";
-import ru from "@/i18n/ru";
+import { useSyncExternalStore } from "react";
+import type ru from "@/i18n/ru";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import type { Lang } from "@/types/i18n";
 
@@ -26,7 +25,56 @@ export type SiteLang = (typeof SITE_LANGS)[number];
 
 export const isSiteLang = (v: unknown): v is SiteLang => SITE_LANGS.includes(v as SiteLang);
 
-const DICTIONARIES: Record<SiteLang, Dict> = { ru, en, ky };
+/**
+ * The texts of each language, a file of its own (docs/i18n.md, «Что
+ * загружается»): a visitor downloads the language of the page only. The server
+ * has all three from the start (src/i18n/all.ts); the browser loads the page's
+ * before it takes the page over (src/router.tsx) and another one before it
+ * opens a page in it (beforeLoad of the root route).
+ */
+const FILES: Record<SiteLang, () => Promise<{ default: Dict }>> = {
+  ru: () => import("@/i18n/ru"),
+  en: () => import("@/i18n/en"),
+  ky: () => import("@/i18n/ky"),
+};
+const loaded: Partial<Record<SiteLang, Dict>> = {};
+const loading: Partial<Record<SiteLang, Promise<Dict>>> = {};
+const listeners = new Set<() => void>();
+
+export function addDictionary(lang: SiteLang, texts: Dict) {
+  loaded[lang] = texts;
+  for (const listener of listeners) listener();
+}
+
+/** Loads a language's texts; at once when they are here. Fails when the file cannot be read; the next call tries again. */
+export function loadDictionary(lang: SiteLang): Promise<Dict> {
+  const have = loaded[lang];
+  if (have) return Promise.resolve(have);
+  return (loading[lang] ??= FILES[lang]()
+    .then((m) => {
+      addDictionary(lang, m.default);
+      return m.default;
+    })
+    .finally(() => {
+      delete loading[lang];
+    }));
+}
+
+/**
+ * What a page needs before it is drawn: the texts of its language, and on the
+ * pages without a language (the cabinets, the sign-in returns) of the
+ * remembered one too — they speak it in places (src/i18n/cabinet.ts). Null:
+ * everything is here already.
+ */
+export function loadPageTexts(pathname: string, remembered: SiteLang | null) {
+  const lang = langFromPath(pathname);
+  const need = [
+    lang,
+    ...(remembered && !hasTranslatedPage(stripLang(pathname)) ? [remembered] : []),
+  ];
+  if (need.every((l) => loaded[l])) return null;
+  return Promise.all(need.map(loadDictionary));
+}
 /** URL prefix of each language ('' — no prefix). */
 const PREFIXES: Record<SiteLang, string> = { ru: "", en: "/en", ky: "/ky" };
 
@@ -188,13 +236,43 @@ export function useLang(): SiteLang {
   return useRouterState({ select: (s) => langFromPath(s.location.pathname) });
 }
 
+/** The language of the texts given last: what the page shows while another language loads. */
+let shown: SiteLang = "ru";
+
+/**
+ * The texts of a language. They are loaded before a page in it is drawn
+ * (loadPageTexts); code that speaks another language than the page loads it
+ * first (loadDictionary, useDictionary). Asked for too early: the texts the
+ * page has, and the right ones are on their way.
+ */
 export function dictionary(lang: SiteLang): Dict {
-  return DICTIONARIES[lang];
+  const texts = loaded[lang];
+  if (texts) {
+    shown = lang;
+    return texts;
+  }
+  void loadDictionary(lang).catch(() => undefined);
+  const other = loaded[shown] ?? loaded.ru ?? loaded.en ?? loaded.ky;
+  if (!other) throw new Error(`No texts are loaded, «${lang}» was asked for`);
+  return other;
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** The texts of a language in a component: drawn again when they arrive. */
+export function useDictionary(lang: SiteLang): Dict {
+  const texts = () => dictionary(lang);
+  return useSyncExternalStore(subscribe, texts, texts);
 }
 
 /** The UI texts of the current page's language. */
 export function useT(): Dict {
-  return DICTIONARIES[useLang()];
+  return useDictionary(useLang());
 }
 
 /* ---------------- Formatting ---------------- */

@@ -4,7 +4,7 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AuthLayout, FormCard } from "@/components/auth/AuthForm";
 import { oauthTarget } from "@/components/auth/OAuthReturn";
-import { dictionary, routeTo, type SiteLang } from "@/i18n";
+import { routeTo, type SiteLang, useDictionary } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import {
   clearOAuthIntent,
@@ -19,11 +19,11 @@ export function GoogleReturnPage() {
   const { loading, user, profile } = useAuth();
   // The language of the page the sign-in started on; known once the intent is read.
   const [lang, setLang] = useState<SiteLang>("ru");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<"cancelled" | "failed" | null>(null);
   const intent = useRef<OAuthIntent | null>(null);
   const started = useRef(false);
   const sent = useRef(false);
-  const t = dictionary(lang).auth.google;
+  const t = useDictionary(lang).auth.google;
 
   // 1. The fragment: a refusal, or an ID token to exchange for a session.
   useEffect(() => {
@@ -34,23 +34,22 @@ export function GoogleReturnPage() {
     if (window.location.hash) history.replaceState(null, "", window.location.pathname);
     const saved = readOAuthIntent();
     intent.current = saved;
-    const texts = dictionary(saved?.lang ?? "ru").auth.google;
     if (saved?.lang) setLang(saved.lang);
-    const fail = (text: string) => {
+    const fail = (why: "cancelled" | "failed") => {
       clearOAuthIntent();
-      setError(text);
+      setError(why);
     };
     if (ret.error) {
-      fail(ret.error === "access_denied" ? texts.cancelled : texts.failed);
+      fail(ret.error === "access_denied" ? "cancelled" : "failed");
       return;
     }
     // The answer must belong to the sign-in this browser started.
     if (!ret.idToken || !saved?.nonce || !saved.state || ret.state !== saved.state) {
-      fail(texts.failed);
+      fail("failed");
       return;
     }
     void finishGoogleSignIn(ret.idToken, saved.nonce).then((ok) => {
-      if (!ok) fail(texts.failed);
+      if (!ok) fail("failed");
     });
   }, []);
 
@@ -71,7 +70,7 @@ export function GoogleReturnPage() {
             <AlertTriangle className="h-6 w-6" />
           </span>
           <p role="alert" className="text-[17px] text-foreground">
-            {error}
+            {t[error]}
           </p>
           <Link
             to={routeTo(lang, "/login")}

@@ -1,8 +1,8 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ImageOff, Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import ru from "@/i18n/ru";
-import type { AdminTourStatus, UserStatus } from "@/lib/admin";
+import staffTexts from "@/i18n/staffTexts";
 import { cn } from "@/lib/utils";
+import type { AdminTourStatus, UserStatus } from "@/lib/adminLists";
 
 /* Dense building blocks for the admin panel: same tokens as the site,
    smaller type and tighter spacing; tables on a computer, cards on a phone. */
@@ -192,7 +192,7 @@ export function Pager({
 }) {
   const from = (page - 1) * pageSize + 1;
   const to = from + rows - 1;
-  const t = ru.admin.table;
+  const t = staffTexts.admin.table;
   if (rows === 0 || (page === 1 && total <= pageSize)) return null;
   return (
     <div className="mt-3 flex items-center justify-end gap-2 text-[14px] text-muted-foreground">
@@ -253,7 +253,7 @@ const tourStatusStyles: Record<AdminTourStatus, string> = {
 export function TourStatusBadge({ status }: { status: AdminTourStatus }) {
   return (
     <span className={cn(badge, tourStatusStyles[status])}>
-      {ru.admin.tourStatuses[status] ?? status}
+      {staffTexts.admin.tourStatuses[status] ?? status}
     </span>
   );
 }
@@ -266,7 +266,7 @@ export function UserStatusBadge({ status }: { status: UserStatus }) {
         status === "blocked" ? "bg-destructive/10 text-destructive" : "bg-success/12 text-success",
       )}
     >
-      {ru.admin.userStatuses[status] ?? status}
+      {staffTexts.admin.userStatuses[status] ?? status}
     </span>
   );
 }
@@ -321,48 +321,6 @@ export function DateField({
         className={cn(fieldClass, "w-[150px] px-3", value ? "font-semibold" : "")}
       />
     </label>
-  );
-}
-
-/** Segmented tabs above a table. */
-export function Tabs<V extends string>({
-  value,
-  onChange,
-  items,
-}: {
-  value: V;
-  onChange: (value: V) => void;
-  items: readonly { value: V; label: string; count?: number | undefined }[];
-}) {
-  return (
-    <div
-      role="tablist"
-      className="mb-4 inline-flex max-w-full overflow-x-auto rounded-[12px] border border-border bg-card p-1"
-    >
-      {items.map((item) => {
-        const active = item.value === value;
-        return (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              "inline-flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3 lg:h-8 text-[14px] font-medium transition-colors duration-150",
-              active
-                ? "bg-secondary font-semibold text-primary"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-            {item.count ? (
-              <span className="text-[13px] tabular-nums opacity-80">{item.count}</span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
