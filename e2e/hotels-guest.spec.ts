@@ -449,6 +449,109 @@ test("a review after the stay is on the property's page", async ({ page }) => {
   await expect(page.getByTestId("hotel-reviews")).toContainText("вкусный завтрак");
 });
 
+test("the author edits a review for seven days", async ({ page }) => {
+  await signIn(page, GUEST.email);
+  await open(page, "/account/bookings?tab=hotels");
+  const edit = page.getByRole("button", { name: "Изменить отзыв" });
+  await edit.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("radio", { name: /5/ })).toBeChecked();
+  // The word under the stars is of the rating left, not of the star the focus is on.
+  await expect(dialog.getByText("Отлично", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("textbox")).toHaveValue("Тихо, чисто, вкусный завтрак у озера.");
+  await dialog.getByRole("radio", { name: /4/ }).click();
+  await dialog.getByRole("textbox").fill("Тихо и чисто, но ночью в юрте холодно.");
+  await dialog.getByRole("button", { name: "Сохранить" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("main")).toContainText("ночью в юрте холодно");
+  expect(
+    sql(`select rating || ' ' || text from public.hotel_reviews where hotel_id = '${LAKE.id}'`),
+  ).toBe("4 Тихо и чисто, но ночью в юрте холодно.");
+  await open(page, `/hotels/${LAKE.slug}`);
+  await expect(page.getByTestId("hotel-reviews")).toContainText("ночью в юрте холодно");
+
+  sql(`update public.hotel_reviews set created_at = now() - interval '8 days'
+    where hotel_id = '${LAKE.id}'`);
+  await open(page, "/account/bookings?tab=hotels");
+  await expect(page.getByRole("main")).toContainText("ночью в юрте холодно");
+  await expect(edit).toHaveCount(0);
+});
+
+test("a signed-in visitor reports a review; a guest does not see the button", async ({ page }) => {
+  await open(page, `/hotels/${LAKE.slug}`);
+  const reviews = page.getByTestId("hotel-reviews");
+  await expect(reviews).toContainText("ночью в юрте холодно");
+  await expect(reviews.getByRole("button", { name: "Пожаловаться" })).toHaveCount(0);
+
+  // The test before the review has left this account without a confirmed email.
+  sql(`update auth.users set email_confirmed_at = now() where id = '${FRESH.id}'`);
+  await signIn(page, FRESH.email);
+  await open(page, `/hotels/${LAKE.slug}`);
+  await reviews.getByRole("button", { name: "Пожаловаться" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Другое" }).click();
+  await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
+  await expect(dialog).toContainText("Опишите, что не так");
+  await dialog.getByRole("textbox").fill("Это писал конкурент");
+  await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
+  await expect(dialog).toContainText("Спасибо");
+  await dialog.getByRole("button", { name: "Закрыть" }).first().click();
+  await expect(reviews.getByRole("button", { name: "Жалоба отправлена" })).toBeDisabled();
+  expect(
+    sql(`select r.reason || ' ' || r.comment from public.hotel_review_reports r
+      join public.hotel_reviews v on v.id = r.review_id where v.hotel_id = '${LAKE.id}'`),
+  ).toBe("other Это писал конкурент");
+});
+
+test("every photo of a place opens in full", async ({ page }) => {
+  sql(`update public.hotel_units
+    set photos = array['/demo/kyrgyzstan.jpg?u1', '/demo/kyrgyzstan.jpg?u2', '/demo/kyrgyzstan.jpg?u3']
+    where id = '${LAKE.unit}'`);
+  await open(page, `/hotels/${LAKE.slug}`);
+  await unit(page, "Юрта на четверых").getByRole("button", { name: /фото/i }).click();
+  const viewer = page.getByRole("dialog");
+  await expect(viewer.getByRole("img")).toHaveAttribute("src", /u1/);
+  await expect(viewer).toContainText("1 / 3");
+  await viewer.getByRole("button", { name: "Вперёд" }).click();
+  await expect(viewer.getByRole("img")).toHaveAttribute("src", /u2/);
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.getByRole("img")).toHaveAttribute("src", /u3/);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+});
+
+test("the switches cannot be read: the open section stays open", async ({ page }) => {
+  let failed = 0;
+  const fail = () =>
+    page.route("**/rest/v1/rpc/get_site_flags*", (route) => {
+      failed++;
+      return route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    });
+  const closed = page.getByTestId("hotels-closed");
+
+  // From the first read: the page keeps what the server has drawn it with.
+  await fail();
+  await page.goto("/hotels");
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  await expect(result(page, LAKE.title)).toBeVisible();
+  await expect(closed).toHaveCount(0);
+  await page.unroute("**/rest/v1/rpc/get_site_flags*");
+
+  // Two minutes later, back in the tab: what was read before stays.
+  await page.clock.install();
+  await open(page, "/hotels");
+  await expect(result(page, LAKE.title)).toBeVisible();
+  failed = 0;
+  await fail();
+  await page.clock.fastForward("02:00");
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page.waitForTimeout(1000);
+  await expect(closed).toHaveCount(0);
+  await expect(result(page, LAKE.title)).toBeVisible();
+});
+
 test("in English; 375 px: the list, the property and the requests fit the phone", async ({
   page,
 }) => {

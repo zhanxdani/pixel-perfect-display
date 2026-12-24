@@ -225,7 +225,8 @@ as $$
 $$;
 revoke all on function public._hotel_guest_stayed(public.hotel_requests) from public, anon, authenticated;
 
--- Тело — из 20261223040000_cc_hotels.sql, «принята» заменена на _hotel_guest_stayed.
+-- Тело — из 20261223040000_cc_hotels.sql: «принята» заменена на _hotel_guest_stayed,
+-- у отзыва новое поле can_edit.
 CREATE OR REPLACE FUNCTION public._hotel_request_json(r hotel_requests, _lang text, _for text)
  RETURNS jsonb
  LANGUAGE sql
@@ -253,7 +254,9 @@ AS $function$
     'status_at', r.status_at,
     'created_at', r.created_at,
     'review', (select jsonb_build_object('id', v.id, 'rating', v.rating, 'text', v.text, 'reply', v.reply,
-        'status', v.status, 'created_at', v.created_at)
+        'status', v.status, 'created_at', v.created_at,
+        -- Тот же срок, что в update_hotel_review.
+        'can_edit', v.created_at >= now() - interval '7 days')
       from public.hotel_reviews v where v.request_id = r.id)
   ) || case when _for = 'guest' then jsonb_build_object(
     'hotel', public._hotel_card(h, _lang),

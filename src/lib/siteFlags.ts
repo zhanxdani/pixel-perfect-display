@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
 import { useLang, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { BUCKET_ATTR, bucketFromCookie, bucketSlot, parseBucket } from "@/lib/bucket";
-import { rpc } from "@/lib/rpc";
+import { isMissingFunction, rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
 import { loaderRead } from "@/lib/loaderRead";
 import { isStaff } from "@/lib/staff";
@@ -72,9 +72,17 @@ export type SiteFlagsAnswer = Partial<SiteFlags> & Partial<Record<FlagKey, FlagR
 const KEY = ["site-flags"] as const;
 const STALE = 60_000;
 
-/** The switches as the database has them; a database without them: none. */
+/**
+ * The switches as the database has them; a database without the function:
+ * none. A failed read is an error, not «none» (health audit HA-0078): the query
+ * keeps what it knew and asks again, so an open section does not close over
+ * what a visitor is filling in because the network blinked.
+ */
 const readSiteFlags = (): Promise<SiteFlagsAnswer> =>
-  rpc<SiteFlagsAnswer>("get_site_flags").catch(() => ({}));
+  rpc<SiteFlagsAnswer>("get_site_flags").catch((e: unknown) => {
+    if (isMissingFunction(e)) return {};
+    throw e;
+  });
 
 export function useSiteFlagsQuery() {
   return useQuery({ queryKey: KEY, staleTime: STALE, queryFn: readSiteFlags });
@@ -88,11 +96,12 @@ export function useSiteFlagsQuery() {
  * header has already made, so a click on a filter asks nothing again.
  */
 export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
-  if (typeof window !== "undefined" && queryClient) {
-    return queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags });
-  }
-  // A failed read is not kept by serverCached: it throws there and becomes «none» here.
-  return serverCached("site-flags", () => rpc<SiteFlagsAnswer>("get_site_flags")).catch(() => ({}));
+  // A failed read is kept nowhere: it is «none» for this page's loader only.
+  const read =
+    typeof window !== "undefined" && queryClient
+      ? queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags })
+      : serverCached("site-flags", readSiteFlags);
+  return read.catch(() => ({}));
 }
 
 /** How long the root loader waits for the flags (docs/seo.md, «Ответ сервера»). */

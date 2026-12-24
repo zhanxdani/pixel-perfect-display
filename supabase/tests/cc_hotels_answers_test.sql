@@ -340,6 +340,10 @@ select pg_temp.eq(pg_temp.review(4, 'during'), 'hotels_review_too_late', '5a) �
 select pg_temp.pass('during', -60);
 select pg_temp.eq(pg_temp.review(4, 'during'), 'ok', '5a) … the base takes it');
 select pg_temp.eq(pg_temp.mine(4, 'during') ->> 'can_review', 'false', '5a) … once');
+-- «Изменить» on the site is shown by the same rule as update_hotel_review keeps.
+select pg_temp.eq(pg_temp.mine(4, 'during') #>> '{review,can_edit}', 'true', '5a) a fresh review can be edited');
+update public.hotel_reviews set created_at = now() - interval '7 days 1 minute' where request_id = pg_temp.id('during');
+select pg_temp.eq(pg_temp.mine(4, 'during') #>> '{review,can_edit}', 'false', '5a) … for seven days');
 
 select pg_temp.ask('first_day', 4, 7, 45);
 select pg_temp.answer('first_day', 7, 'accepted');

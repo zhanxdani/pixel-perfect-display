@@ -14,6 +14,7 @@ import {
   type PriceBasis,
 } from "@/lib/hotelCabinet";
 import type { RegionRow } from "@/lib/organizer";
+import type { ReportReason } from "@/lib/reviews";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 import { kickNotifications } from "@/lib/booking";
 
@@ -198,6 +199,8 @@ export type MyHotelRequest = {
     reply: string | null;
     status: string;
     created_at: string;
+    /** Seven days, as update_hotel_review keeps. */
+    can_edit: boolean;
   } | null;
   hotel: HotelCard;
   unit: { kind: HotelUnitKind; title: string };
@@ -446,3 +449,23 @@ export const useSubmitHotelReview = () =>
       p_lang: v.lang,
     }),
   );
+
+/** The author's own review, for seven days. The owner is not told again. */
+export const useUpdateHotelReview = () =>
+  useGuestAction(
+    (v: { id: string; rating: number; text: string }) =>
+      rpc<null>("update_hotel_review", {
+        p_id: v.id,
+        p_rating: v.rating,
+        p_text: v.text || null,
+      }),
+    false,
+  );
+
+/** The team decides on it in /admin/hotels: nothing on the page changes. */
+export const reportHotelReview = (v: { id: string; reason: ReportReason; comment: string }) =>
+  rpc<null>("report_hotel_review", {
+    p_id: v.id,
+    p_reason: v.reason,
+    p_comment: v.comment.trim() || null,
+  });

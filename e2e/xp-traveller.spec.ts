@@ -401,6 +401,14 @@ test("7. the flag off: none of it", async ({ page }) => {
     await open(page, "/account/xp");
     await expect(page.getByRole("heading", { name: "Опыт и награды" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Опыт и награды" })).toHaveCount(0);
+    // The flags cannot be read at all: back to the cabinet too, not an empty page.
+    const flags = "**/rest/v1/rpc/get_site_flags*";
+    await page.route(flags, (route) =>
+      route.fulfill({ status: 503, contentType: "application/json", body: "{}" }),
+    );
+    await page.goto("/account/xp");
+    await expect(page).toHaveURL(/\/account$/, { timeout: 20_000 });
+    await page.unroute(flags);
     await open(page, `/tours/${BURANA.slug}`);
     await expect(page.locator("[data-league-frame]")).toHaveCount(0);
   } finally {

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BedDouble, Loader2, MapPin, Star } from "lucide-react";
+import { BedDouble, Loader2, MapPin, Pencil, Star } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { WhatsAppLogo } from "@/components/auth/WhatsAppSignIn";
@@ -38,6 +38,7 @@ import {
   useCancelHotelRequest,
   useMyHotelRequests,
   useSubmitHotelReview,
+  useUpdateHotelReview,
   type MyHotelRequest,
 } from "@/lib/hotels";
 import { shopDay } from "@/lib/shop";
@@ -217,6 +218,16 @@ function RequestCard({
             {r.review.status === "hidden" ? (
               <span className="text-destructive">{t.reviewHidden}</span>
             ) : null}
+            {r.review.can_edit ? (
+              <button
+                type="button"
+                onClick={onReview}
+                className="ml-auto inline-flex h-11 items-center gap-1.5 rounded-[10px] px-3 text-primary hover:bg-secondary lg:h-9"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
+                {t.reviewEdit}
+              </button>
+            ) : null}
           </p>
           {r.review.text ? (
             <p className="mt-2 whitespace-pre-line text-[15px] text-foreground [overflow-wrap:anywhere]">
@@ -302,13 +313,16 @@ function CancelDialog({
   );
 }
 
-/** The stars, and a text if they wish. */
+/** The stars, and a text if they wish: a new review, or the one already left. */
 function ReviewDialog({ request, onClose }: { request: MyHotelRequest; onClose: () => void }) {
   const lang = useLang();
   const t = useT().hotels.my;
-  const send = useSubmitHotelReview();
-  const [rating, setRating] = useState(0);
-  const [text, setText] = useState("");
+  const create = useSubmitHotelReview();
+  const update = useUpdateHotelReview();
+  const pending = create.isPending || update.isPending;
+  const former = request.review;
+  const [rating, setRating] = useState(former?.rating ?? 0);
+  const [text, setText] = useState(former?.text ?? "");
   const [error, setError] = useState<string | null>(null);
   const hint = t.reviewHint
     .replace("{min}", String(HOTEL_REVIEW.min))
@@ -320,8 +334,9 @@ function ReviewDialog({ request, onClose }: { request: MyHotelRequest; onClose: 
     if (length && (length < HOTEL_REVIEW.min || length > HOTEL_REVIEW.max)) return setError(hint);
     setError(null);
     try {
-      await send.mutateAsync({ request: request.id, rating, text: text.trim(), lang });
-      toast.success(t.reviewSent);
+      if (former) await update.mutateAsync({ id: former.id, rating, text: text.trim() });
+      else await create.mutateAsync({ request: request.id, rating, text: text.trim(), lang });
+      toast.success(former ? t.reviewSaved : t.reviewSent);
       onClose();
     } catch (err) {
       // In the window itself: a toast over it could not be dismissed.
@@ -329,11 +344,13 @@ function ReviewDialog({ request, onClose }: { request: MyHotelRequest; onClose: 
     }
   };
   return (
-    <Dialog open onOpenChange={(v) => !v && !send.isPending && onClose()}>
+    <Dialog open onOpenChange={(v) => !v && !pending && onClose()}>
       <DialogContent className="max-h-[92dvh] max-w-[520px] overflow-y-auto rounded-[16px]">
         <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-5">
           <DialogHeader className="text-left">
-            <DialogTitle className="text-[20px]">{t.reviewTitle}</DialogTitle>
+            <DialogTitle className="text-[20px]">
+              {former ? t.reviewEdit : t.reviewTitle}
+            </DialogTitle>
             <DialogDescription className="text-[15px] [overflow-wrap:anywhere]">
               {request.hotel.title}
             </DialogDescription>
@@ -358,9 +375,9 @@ function ReviewDialog({ request, onClose }: { request: MyHotelRequest; onClose: 
               {error}
             </p>
           ) : null}
-          <button type="submit" disabled={send.isPending} className={primaryButtonClass}>
-            {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-            {t.reviewSend}
+          <button type="submit" disabled={pending} className={primaryButtonClass}>
+            {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
+            {former ? t.reviewSave : t.reviewSend}
           </button>
         </form>
       </DialogContent>
