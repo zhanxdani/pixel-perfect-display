@@ -23,6 +23,12 @@ struct TourriconApp: App {
                 // (AppAppearance). The site's pages inside stay light (WebScreen).
                 .followsAppAppearance()
                 .task {
+                    OutboxKinds.register()
+                    SessionStore.shared.onPersonLeft = { PersonalData.forget() }
+                    SessionStore.shared.onPersonCame = { person in
+                        OutboxKinds.signedIn(as: person)
+                        Task { await ChatsPush.shared.sync() }
+                    }
                     SessionStore.shared.start()
                     Reachability.shared.start()
                     Outbox.shared.start(following: Reachability.shared)

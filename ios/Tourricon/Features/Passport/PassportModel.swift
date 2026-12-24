@@ -92,6 +92,12 @@ final class PassportModel {
 
     nonisolated static func key(account: String) -> String { "passport.\(account)" }
 
+    /// The person is not signed in any more (PersonalData): the page and what
+    /// StampSeen remembers, of every account.
+    nonisolated static func forget(defaults: UserDefaults = .standard) {
+        defaults.removeKeys(startingWith: "passport.")
+    }
+
     func load(account: String) async {
         let key = Self.key(account: account)
         if passport == nil, let data = defaults.data(forKey: key) {
@@ -99,6 +105,8 @@ final class PassportModel {
         }
         do {
             let fresh = try await rpc(MyPassport(p_lang: AppConfig.language))
+            // Signed out while the server was answering: nothing is kept.
+            guard PhoneOwner().person == account else { return }
             show(fresh, account: account)
             failed = false
             if let data = try? JSONEncoder().encode(fresh) { defaults.set(data, forKey: key) }

@@ -144,7 +144,6 @@ final class TourEditorModel {
 
     func load() async {
         guard !isSample else { return }
-        shelf.register()
         do {
             async let kinds = TourEditorReads.kinds()
             async let places = TourEditorReads.places()

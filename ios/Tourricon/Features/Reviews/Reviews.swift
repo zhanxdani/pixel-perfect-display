@@ -312,16 +312,15 @@ final class ReviewsModel {
         if let data = try? JSONEncoder().encode(draft) { defaults.set(data, forKey: key) }
     }
 
-    /// Sign-out: nothing of the person stays on the phone. Called by
-    /// ChatsPush.signingOut, which is there from the app's start: a draft may
-    /// be older than this launch.
+    /// Sign-out: nothing of the person stays on the phone (PersonalData). A
+    /// draft may be older than this launch.
     func forget() {
         trips = []
         reviews = [:]
         later = []
         account = nil
         loadedAt = nil
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.prefix) { defaults.removeObject(forKey: key) }
+        defaults.removeKeys(startingWith: Self.prefix)
         ReviewReminderCenter.clear()
     }
 }

@@ -56,7 +56,7 @@ enum ChatOutbox {
 
     // MARK: - The queue
 
-    /// Tells the outbox how a message is sent. Called once, when the app starts.
+    /// Tells the outbox how a message is sent. Called once, when the app starts (OutboxKinds).
     static func register(in outbox: Outbox = .shared) {
         outbox.register(kind) { operation in
             let draft = try operation.decode(ChatDraft.self)

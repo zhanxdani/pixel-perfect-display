@@ -63,8 +63,6 @@ final class HikeModel {
         Reachability.shared.onChange { [weak self] online in
             if online { Task { await self?.refresh(.automatic) } }
         }
-        // Before the phone forgets the session: nothing personal stays behind.
-        SessionStore.shared.onSignOut { [weak self] in await self?.signedOut() }
     }
 
     private var userID: String? { SessionStore.shared.user?.id.uuidString.lowercased() }
@@ -85,12 +83,14 @@ final class HikeModel {
         notes = HikeStore.notes()
     }
 
-    private func signedOut() async {
+    /// The person is not signed in any more (PersonalData), whether or not the
+    /// tab was opened in this launch.
+    func forget() {
         HikeStore.wipePersonal()
         trips = []
         notes = [:]
         tripsAt = nil
-        await HikeReminderCenter.clear()
+        Task { await HikeReminderCenter.clear() }
     }
 
     // MARK: - Refreshing
@@ -157,7 +157,7 @@ final class HikeModel {
     private func refreshTrips(_ trigger: HikeGuidesRules.Trigger) async {
         guard SessionStore.shared.isReady else { return }
         guard let userID else {
-            if HikeStore.owner != nil || !trips.isEmpty { await signedOut() }
+            if HikeStore.owner != nil || !trips.isEmpty { forget() }
             return
         }
         // The session became known after the tab had started, or the account changed.

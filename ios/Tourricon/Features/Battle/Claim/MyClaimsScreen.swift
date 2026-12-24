@@ -16,7 +16,12 @@ struct MyClaimsScreen: View {
                 if !waiting.isEmpty {
                     BattleHeader(key: "claims.inPhone")
                     ForEach(waiting, id: \.id) { item in
-                        WaitingClaimCard(item: item, online: network.isOnline) { outbox.remove(item.id) }
+                        WaitingClaimCard(
+                            item: item,
+                            online: network.isOnline,
+                            onSendAgain: { outbox.tryAgain(item.id) },
+                            onRemove: { outbox.remove(item.id) }
+                        )
                     }
                     if network.isOnline, waiting.contains(where: { $0.failedAt == nil }) {
                         Button(BT.s("claims.sendNow")) { outbox.retryNow() }.capsuleButton(.secondary)
@@ -71,6 +76,7 @@ struct MyClaimsScreen: View {
 private struct WaitingClaimCard: View {
     let item: OutboxItem
     let online: Bool
+    let onSendAgain: () -> Void
     let onRemove: () -> Void
     @State private var asking = false
 
@@ -91,8 +97,15 @@ private struct WaitingClaimCard: View {
                         .font(.footnote)
                         .foregroundStyle(BattleTheme.gold)
                 }
-                Button(BT.s(state.isRefused ? "claims.dismiss" : "claims.delete")) {
-                    if state.isRefused { onRemove() } else { asking = true }
+                if state.refusal == .forNow {
+                    Button(BT.s("claims.sendAgain"), action: onSendAgain)
+                        .capsuleButton(.primary).tint(BattleTheme.button)
+                }
+                // Only a claim that nothing can save leaves at once: the others
+                // still have the photo from the hike.
+                let isOver = state.refusal == .final
+                Button(BT.s(isOver ? "claims.dismiss" : "claims.delete")) {
+                    if isOver { onRemove() } else { asking = true }
                 }
                 .capsuleButton(.secondary)
             }

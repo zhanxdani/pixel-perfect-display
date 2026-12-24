@@ -63,13 +63,13 @@ final class ChatsPush {
             isRegistered = false
             return
         }
+        guard let account = SessionStore.shared.user?.id.uuidString.lowercased() else {
+            isRegistered = false
+            return
+        }
         guard let token = deviceToken else {
             // Asked on every launch, as Apple advises: the token can change.
             PushBridge.shared.requestDeviceToken()
-            return
-        }
-        guard let account = SessionStore.shared.user?.id.uuidString.lowercased() else {
-            isRegistered = false
             return
         }
         if registered?.token != token || registered?.account != account {
@@ -93,18 +93,24 @@ final class ChatsPush {
         }
     }
 
+    /// While the session still answers: the server is told to send this phone nothing more.
     private func signingOut() async {
         if let token = registered?.token ?? deviceToken {
             _ = try? await rpc(UnregisterPushDevice(p_token: token))
         }
+    }
+
+    /// The person is not signed in any more (PersonalData): their
+    /// notifications leave the screen, and no more come — also when there was
+    /// no network to tell the server.
+    func forget() {
         registered = nil
         isRegistered = false
+        tripsSetAt = nil
+        PushBridge.shared.forgetDeviceToken()
         clearTripReminders()
-        ReviewsModel.shared.forget()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         setIconBadge(0)
-        ChatOutbox.clear()
-        ChatCache.shared.clear()
     }
 
     // MARK: - Asking

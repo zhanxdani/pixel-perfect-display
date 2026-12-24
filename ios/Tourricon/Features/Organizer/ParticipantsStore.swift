@@ -117,10 +117,12 @@ final class ParticipantsStore {
     /// list that did not come is tried again next time.
     func prefetch(_ departures: [OrganizerDeparture], owner: String) async {
         purge(owner: owner)
+        let person = PhoneOwner().person
         for departure in Self.worthSaving(departures) {
-            guard let list = try? await rpc(OrganizerDepartureParticipants(p_departure_id: departure.id)) else {
-                continue
-            }
+            let answer = try? await rpc(OrganizerDepartureParticipants(p_departure_id: departure.id))
+            // Signed out while the server was answering: nothing is kept.
+            guard let person, PhoneOwner().person == person else { return }
+            guard let list = answer else { continue }
             save(list, source: .departure(id: departure.id), owner: owner)
         }
     }

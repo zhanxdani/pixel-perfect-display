@@ -155,11 +155,7 @@ struct OrganizerGate<Content: View>: View {
             }
         }
         .background(Theme.background)
-        .task(id: userID) {
-            // Photos that waited for a network through a restart go from here on.
-            TourPhotoShelf.shared.register()
-            await cabinet.load(userID: userID)
-        }
+        .task(id: userID) { await cabinet.load(userID: userID) }
     }
 }
 

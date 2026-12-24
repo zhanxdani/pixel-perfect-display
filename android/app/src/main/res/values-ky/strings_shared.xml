@@ -636,8 +636,10 @@
     <string name="battle_claims_empty_title">Азырынча өтүнмө жок</string>
     <string name="battle_claims_failed">Белгилер жүктөлгөн жок</string>
     <string name="battle_claims_inPhone">Телефондо</string>
+    <string name="battle_claims_kept">Белги менен сүрөт телефондо калды: аны «Менин белгилеримден» кайра жөнөтсө болот.</string>
     <string name="battle_claims_question">Модератор тактоону сурайт</string>
     <string name="battle_claims_reason">Себеби: %1$s</string>
+    <string name="battle_claims_sendAgain">Кайра жөнөтүү</string>
     <string name="battle_claims_sendNow">Азыр жөнөтүү</string>
     <string name="battle_claims_sent">Жөнөтүлгөндөр</string>
     <string name="battle_claims_title">Менин белгилерим</string>
@@ -729,8 +731,8 @@
     <string name="battle_entry_untitled">Аталышы жок</string>
     <string name="battle_error_account_blocked">Аккаунтуңуз бөгөттөлгөн.</string>
     <string name="battle_error_app_other_account">Бул белги башка аккаунтта жасалган. Жөнөтүү үчүн ошол аккаунтка кириңиз же белгини өчүрүңүз.</string>
-    <string name="battle_error_app_photo_upload">Сүрөт бир нече аракеттен кийин да жүктөлгөн жок. Белгини кайра жасаңыз.</string>
-    <string name="battle_error_app_send_failed">Белги бир нече аракеттен кийин да жөнөтүлгөн жок. Аны кайра жасаңыз.</string>
+    <string name="battle_error_app_photo_upload">Сүрөт бир нече аракеттен кийин да жүктөлгөн жок.</string>
+    <string name="battle_error_app_send_failed">Белги бир нече аракеттен кийин да жөнөтүлгөн жок.</string>
     <string name="battle_error_auth_required">Сайтка кириңиз.</string>
     <string name="battle_error_battle_already_joined">Сиз баттлдасыз.</string>
     <string name="battle_error_battle_banned">Баттлга катыша албайсыз.</string>

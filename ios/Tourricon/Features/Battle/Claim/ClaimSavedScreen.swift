@@ -2,8 +2,9 @@ import SwiftUI
 
 /// «Отметка сохранена» (the prototype's artboard 14): what is attached to the
 /// photo, where the claim is — waiting for a network, being sent, with the
-/// moderator, or refused by a rule of the server with the server's words —
-/// and the experience as an estimate, never as granted.
+/// moderator, or refused by a rule of the server with the server's words (and
+/// whether it can be sent again) — and the experience as an estimate, never as
+/// granted.
 struct ClaimSavedScreen: View {
     let operationID: UUID
     let payload: ClaimPayload
@@ -55,10 +56,13 @@ enum ClaimDelivery: Equatable {
     case sending
     /// The server has it: the moderator's turn.
     case sent
-    /// The server refused it for good; its message («code: text»).
+    /// The server refused it; its message («code: text»).
     case refused(String)
 
-    var isRefused: Bool { if case .refused = self { true } else { false } }
+    var isRefused: Bool { refusal != nil }
+
+    /// What the refusal leaves to do; nil when there is none.
+    var refusal: ClaimRefusal? { if case .refused(let message) = self { ClaimRefusal(message) } else { nil } }
 
     var titleKey: String {
         switch self {
@@ -97,7 +101,12 @@ struct DeliveryNote: View {
         case .sent:
             note("checkmark.circle.fill", BT.s("saved.sent.title"), BT.s("saved.sent.text"), .green)
         case .refused(let message):
-            note("xmark.octagon.fill", BT.s("saved.refused.title"), BattleError.text(forMessage: message), Color(red: 1, green: 0.55, blue: 0.5))
+            let reason = BattleError.text(forMessage: message)
+            note(
+                "xmark.octagon.fill", BT.s("saved.refused.title"),
+                state.refusal == .forNow ? "\(reason)\n\(BT.s("claims.kept"))" : reason,
+                Color(red: 1, green: 0.55, blue: 0.5)
+            )
         }
     }
 

@@ -42,8 +42,8 @@ struct NotificationSettingsDestination: View {
 }
 
 /// What the section does when the app starts, whatever tab is open: the app
-/// calls it once (App/TourriconApp.swift). The queue learns how a message is
-/// sent, notifications are connected, and the unread counters start.
+/// calls it once (App/TourriconApp.swift). Notifications are connected, and the
+/// unread counters start.
 @MainActor
 enum ChatsLaunch {
     private static var started = false
@@ -51,7 +51,6 @@ enum ChatsLaunch {
     static func start(navigator: Navigator) {
         guard !started else { return }
         started = true
-        ChatOutbox.register()
         ChatsCounters.shared.attach(navigator)
         ChatsPush.shared.start(navigator: navigator)
 

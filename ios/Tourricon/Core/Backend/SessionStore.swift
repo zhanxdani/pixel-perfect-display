@@ -27,10 +27,18 @@ final class SessionStore {
     /// one of them is told so instead of bringing it back.
     @ObservationIgnored private var signedOutSessions = RecentIDs(key: "tourricon.signedOutSessions")
 
+    /// The person who was signed in is not any more, however it came: what the
+    /// phone keeps of them goes (App/PersonalData.swift). Set before `start`.
+    @ObservationIgnored var onPersonLeft: (@MainActor () -> Void)?
+    /// Somebody is signed in: at the launch, and after a sign-in.
+    @ObservationIgnored var onPersonCame: (@MainActor (String) -> Void)?
+    @ObservationIgnored private var followed: String?
+
     /// Work to finish while the session still answers, before this phone
     /// forgets it: a section's goodbye to the server (the push token of the
     /// device). Together it gets a moment, not more: signing out does not wait
-    /// for the network.
+    /// for the network. What is on the phone itself is not cleaned here:
+    /// a session also ends without «Выйти» (`onPersonLeft`).
     @ObservationIgnored private var beforeSignOut: [@MainActor () async -> Void] = []
 
     func onSignOut(_ work: @escaping @MainActor () async -> Void) {
@@ -53,6 +61,10 @@ final class SessionStore {
         let before = session.flatMap { AccessToken.sessionID($0.accessToken) }
         session = next
         isReady = true
+        let person = next?.user.id.uuidString.lowercased()
+        PhoneOwner().change(to: person) { onPersonLeft?() }
+        if let person, person != followed { onPersonCame?(person) }
+        followed = person
         let after = next.flatMap { AccessToken.sessionID($0.accessToken) }
         // The open pages of the site ask again who is signed in.
         if event == .signedIn || event == .signedOut || before != after {

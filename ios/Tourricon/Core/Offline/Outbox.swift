@@ -60,9 +60,9 @@ struct OutboxOperation {
 }
 
 enum OutboxError: Error {
-    /// The server refused the operation and will refuse it again (a rule of
-    /// the database, a deleted tour): it is not retried. The text is kept for
-    /// the section to show.
+    /// The server refused the operation (a rule of the database, a deleted
+    /// tour): it is not retried by itself. The text is kept for the section to
+    /// show; a section that knows the refusal was for a time offers `tryAgain`.
     case rejected(String)
 }
 
@@ -184,6 +184,24 @@ final class Outbox {
         guard let item = try? context.fetch(descriptor).first else { return }
         delete(item)
         recount()
+    }
+
+    /// Whether the app knows how to send work of this kind.
+    func handles(_ kind: String) -> Bool { handlers[kind] != nil }
+
+    /// Puts a refused operation back in the queue, as if it was made now: the
+    /// refusal was for a time (a limit), and the person asks again. Its files
+    /// are still on the phone.
+    func tryAgain(_ id: UUID) {
+        let descriptor = FetchDescriptor<OutboxItem>(predicate: #Predicate { $0.id == id })
+        guard let item = try? context.fetch(descriptor).first, item.failedAt != nil else { return }
+        item.failedAt = nil
+        item.lastError = nil
+        item.attempts = 0
+        item.nextAttemptAt = now()
+        try? context.save()
+        recount()
+        schedule()
     }
 
     // MARK: - Sending

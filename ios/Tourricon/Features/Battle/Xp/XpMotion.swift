@@ -39,6 +39,11 @@ struct XpRing: View {
 enum LeagueUp {
     static func key(account: String) -> String { "battle.seenLeague.\(account)" }
 
+    /// The person is not signed in any more (PersonalData).
+    static func forget(defaults: UserDefaults = .standard) {
+        defaults.removeKeys(startingWith: "battle.seenLeague.")
+    }
+
     static func isPromotion(seen: String?, current: String, leagues: [XpLeague]) -> Bool {
         guard let seen, seen != current,
               let before = leagues.first(where: { $0.code == seen })?.threshold,

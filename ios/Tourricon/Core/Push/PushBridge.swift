@@ -62,6 +62,13 @@ final class PushBridge: NSObject {
         UIApplication.shared.registerForRemoteNotifications()
     }
 
+    /// Nobody is signed in: the phone is sent nothing more, also when the
+    /// server could not be told. The next person's sign-in asks for a token again.
+    func forgetDeviceToken() {
+        deviceToken = nil
+        UIApplication.shared.unregisterForRemoteNotifications()
+    }
+
     func suggestPermission(after moment: Moment) {
         if let onMoment { onMoment(moment) } else { waitingMoment = moment }
     }
