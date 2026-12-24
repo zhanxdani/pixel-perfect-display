@@ -175,6 +175,8 @@ const staffTexts = {
         xp_claim_not_decided: "Решение уже отменили: заявка снова ждёт решения.",
         xp_claim_undo_forbidden:
           "Модератор отменяет только своё решение и не позже чем через 24 часа. Попросите администратора.",
+        xp_claim_undo_reversed:
+          "Опыт или бонус по этой заявке администратор снял вручную. Отменить решение может только администратор.",
       },
     },
     /** Experience for the staff (docs/xp.md, «Персонал»): /admin/xp, the ledger, the settings, the user card. */

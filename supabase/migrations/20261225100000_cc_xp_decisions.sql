@@ -1,7 +1,7 @@
 -- What the owner decided on 2026-12-24 about experience, after the health audit
 -- of 2026-12-23: a decision on a claim can be undone (HA-0063), the battle's two
 -- notifications that were promised and never written (HA-0064), league settings
--- that changed nothing are not taken (HA-0069), a participant who hides from the
+-- that led nowhere are not taken (HA-0069), a participant who hides from the
 -- ranking is not given away by the badges of the battle (HA-0074).
 --
 -- A function that existed before is its last version with the lines named above
@@ -137,7 +137,8 @@ $$;
 -- The claim goes back to the queue; what an approval gave is taken back: the
 -- experience, and the achievements with their bonuses unless another approved
 -- claim or a tour stands behind them. A moderator undoes the own decision within
--- 24 hours, an admin any; nobody a decision on the own claim.
+-- 24 hours, unless an admin took something of it back by hand; an admin any;
+-- nobody a decision on the own claim.
 create function public.staff_undo_xp_claim(p_claim uuid, p_comment text default null)
 returns void
 language plpgsql
@@ -154,6 +155,7 @@ declare
   _code text;
   _deserved text[];
   _league_sort integer;
+  _status text;
 begin
   if char_length(_comment) > 1000 then
     raise exception 'xp_comment_too_long: Комментарий длиннее 1000 символов' using errcode = '22023', hint = 'xp_comment_too_long';
@@ -179,7 +181,8 @@ begin
   select * into _event from public.xp_events e
   where e.user_id = _c.user_id and e.kind = 'claim_decided' and e.payload ->> 'claim_id' = _c.id::text
     and e.payload ->> 'decision' in ('approve', 'reject')
-  order by e.id desc limit 1;
+  order by e.id desc limit 1
+  for update; -- доставка могла начаться: дождёмся, чем она кончится
   _told := coalesce(_event.delivery = 'sent' or _event.seen_at is not null, false);
   update public.xp_events e set seen_at = coalesce(e.seen_at, now()), delivered_at = coalesce(e.delivered_at, now())
   where e.id = _event.id and (e.seen_at is null or e.delivered_at is null);
@@ -189,6 +192,21 @@ begin
     -- другой, и вторая видит, что первая заявка уже не одобрена.
     insert into public.traveller_xp (user_id) values (_c.user_id) on conflict (user_id) do nothing;
     perform 1 from public.traveller_xp t where t.user_id = _c.user_id for update;
+
+    -- Снятое вручную (staff_xp_reverse, у него всегда есть причина) новое
+    -- одобрение начислило бы снова: такое решение отменяет администратор.
+    if not public.is_admin() and exists (
+        select 1 from (
+          select distinct on (l.source, l.source_ref) l.reversed_by from public.xp_ledger l
+          where l.user_id = _c.user_id and l.reverses_id is null
+            and (l.source = 'claim' and l.source_ref = _c.id::text
+              or l.source = 'achievement' and l.source_ref = any (_c.achievement_codes))
+          order by l.source, l.source_ref, l.id desc) last
+        join public.xp_ledger r on r.id = last.reversed_by
+        where r.reason_code is not null) then
+      raise exception 'xp_claim_undo_reversed: Опыт или бонус по этой заявке администратор снял вручную: отменить решение может только администратор'
+        using errcode = '42501', hint = 'xp_claim_undo_reversed';
+    end if;
 
     -- Начисление уже могли снять вручную: тогда строки нет.
     select l.id into _row from public.xp_ledger l
@@ -213,9 +231,22 @@ begin
       end if;
       perform public._xp_achievement_take_back(_c.user_id, _code, not _told);
     end loop;
-    if 'legend' = any (_c.achievement_codes) and not exists (
-        select 1 from public.traveller_xp t where t.user_id = _c.user_id and t.league_code = 'legend') then
-      perform public._xp_achievement_take_back(_c.user_id, 'legend', not _told);
+    -- Хватает ли на «Легенду» без бонуса самого значка: он себя не держит.
+    if 'legend' = any (_c.achievement_codes) then
+      if (select t.total from public.traveller_xp t where t.user_id = _c.user_id)
+         - coalesce((select sum(l.amount) from public.xp_ledger l where l.user_id = _c.user_id
+             and l.source = 'achievement' and l.source_ref = 'legend' and l.reverses_id is null and l.reversed_by is null), 0)
+         < (select x.threshold from public.xp_leagues x where x.code = 'legend') then
+        perform public._xp_achievement_take_back(_c.user_id, 'legend', not _told);
+      else
+        -- Лигу держит другая заявка (если это она): отменят и её — уйдёт и
+        -- значок. skip locked: ту, что решают прямо сейчас, не ждём, иначе две
+        -- отмены ждали бы друг друга.
+        update public.xp_claims o set achievement_codes = o.achievement_codes || 'legend'::text
+        where o.id = (select x.id from public.xp_claims x where x.user_id = _c.user_id and x.id <> _c.id
+          and x.status = 'approved' and x.achievement_codes is not null and not 'legend' = any (x.achievement_codes)
+          order by x.decided_at desc limit 1 for update skip locked);
+      end if;
     end if;
 
     -- Поздравления с лигой, в которой человека больше нет.
@@ -227,19 +258,23 @@ begin
       and (e.seen_at is null or e.delivered_at is null);
   end if;
 
-  update public.xp_claims c set status = 'pending', decided_by = null, decided_at = null, reason_code = null,
+  -- Решили, не дождавшись ответа на вопрос, — ответа снова ждём от туриста:
+  -- второй раз спросить нельзя, а ответить он может только на такую заявку.
+  _status := case when _c.info_requested_at is not null and _c.info_added_at is null then 'info_requested' else 'pending' end;
+  update public.xp_claims c set status = _status, decided_by = null, decided_at = null, reason_code = null,
     staff_comment = null, xp_awarded = null, achievement_codes = null, claimed_by = null, claimed_at = null
   where c.id = _c.id;
 
   if _told then
     insert into public.xp_events (user_id, kind, payload)
-    values (_c.user_id, 'claim_decided', jsonb_build_object('claim_id', _c.id, 'decision', 'reopened',
+    values (_c.user_id, 'claim_decided', jsonb_build_object('claim_id', _c.id,
+      'decision', case _status when 'pending' then 'reopened' else 'request_info' end,
       'place', coalesce((select l.name_ru from public.locations l where l.id = _c.location_id), _c.place_text)));
   end if;
   perform public.log_admin_action('xp.claim_undo', 'xp_claim', _c.id,
     jsonb_build_object('status', _c.status, 'user_id', _c.user_id, 'decided_by', _c.decided_by,
       'decided_at', _c.decided_at, 'xp', _c.xp_awarded, 'reason_code', _c.reason_code),
-    jsonb_build_object('status', 'pending', 'comment', _comment));
+    jsonb_build_object('status', _status, 'comment', _comment));
 end
 $$;
 
@@ -315,6 +350,18 @@ $$;
 -- xp_events_deliver has always known how to send battle_region_place and
 -- battle_season_ending; nothing wrote them.
 
+-- When the battle's news go out: from 10:00 to 22:00 in Bishkek. A place is
+-- counted every minute, and Telegram at three in the morning is no joy.
+create function public._battle_news_hours(p_at timestamptz)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select extract(hour from p_at at time zone 'Asia/Bishkek') between 10 and 21
+$$;
+revoke all on function public._battle_news_hours(timestamptz) from public, anon, authenticated;
+
 -- Who hears of the battle at p_at: participants, not banned, to whom the battle
 -- is open and who left the news on — and no more than one news of the battle a
 -- day (the same limit xp_events_deliver holds, so that nothing is written in vain).
@@ -352,8 +399,8 @@ $$;
 revoke all on function public._battle_listeners(timestamptz) from public, anon, authenticated;
 revoke all on function public._battle_days_left(uuid, timestamptz) from public, anon, authenticated;
 
--- Changed: an overtake is told to those who play for the region that rose. In
--- the last days the reminder of the end goes first: one news a day, and that
+-- Changed: an overtake is told to those who play for the region that rose; at
+-- night it is only counted. In the last days the reminder of the end goes first: one news a day, and that
 -- one is more important.
 create or replace function public.battle_track_places()
 returns integer
@@ -395,7 +442,7 @@ begin
     select count(*)::integer, jsonb_object_agg(r.battle_region, r.place) into _n, _risen from risen r;
   end if;
 
-  if _n > 0 then
+  if _n > 0 and public._battle_news_hours(now()) then
     _last_days := public._battle_days_left(_season, now()) between 1 and 3;
     insert into public.xp_events (user_id, kind, payload)
     select l.user_id, 'battle_region_place',
@@ -430,7 +477,7 @@ declare
   _days integer;
   _n integer;
 begin
-  if _season is null or extract(hour from p_now at time zone 'Asia/Bishkek') not between 10 and 19 then
+  if _season is null or not public._battle_news_hours(p_now) then
     return 0;
   end if;
   _days := public._battle_days_left(_season, p_now);
@@ -471,12 +518,14 @@ end
 $$;
 
 -- ====================================================================
--- 3) League settings that changed nothing (docs/xp.md, «Настройки»)
+-- 3) League settings that led nowhere (docs/xp.md, «Настройки»)
 -- ====================================================================
--- The site and the apps draw a league's name, colour, frame and «Опытный
--- турист» from their own code. What stays: the threshold, the eSIM discount and
--- the organizers' discounts. The columns stay too: the catalogue and the
--- notifications read them.
+-- A league's colour, frame and the badge «Опытный турист» are drawn by the site
+-- and the apps from their own code. The name was read from here in some places
+-- (the page of experience, the profile, the apps, the notifications) and from the
+-- code in the others: a changed one was two names of one league. What stays is
+-- the threshold, the eSIM discount and the organizers' discounts. The columns and
+-- their values stay too: the catalogue and the notifications read them.
 create or replace function public.admin_xp_save_leagues(p_leagues jsonb, p_dry_run boolean default false)
 returns jsonb
 language plpgsql

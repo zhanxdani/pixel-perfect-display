@@ -50,7 +50,7 @@ end $$;
 
 -- …01 the organizer, …02 a moderator, …03 an admin, …04 a second moderator,
 -- …05–…12 travellers with claims (…10 on the way to the legend league, …11
--- with a tour), …21–…27 participants of the battle (…24 hidden, …25 left,
+-- with a tour), …13–…15 what a review of the branch found, …21–…27 participants of the battle (…24 hidden, …25 left,
 -- …26 without notifications, …27 banned), …28 a stranger.
 create function pg_temp.u(_n integer) returns uuid language sql immutable as $$
   select ('7f0000de-0000-4000-8000-' || lpad(_n::text, 12, '0'))::uuid $$;
@@ -302,9 +302,48 @@ select pg_temp.approve('Пик Сторно');
 select pg_temp.act_as(pg_temp.u(3));
 select public.staff_xp_reverse((select l.id from public.staff_xp_ledger(pg_temp.u(8)) l where l.source = 'claim'),
   'fake_claim', 'Подделка');
+-- A new approval would give it all back: the moderator cannot, only the admin.
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check(pg_temp.error_of($$ select public.staff_undo_xp_claim(pg_temp.claim('Пик Сторно')) $$)
+    = 'xp_claim_undo_reversed' and pg_temp.status('Пик Сторно') = 'approved',
+  '3) what the admin took back by hand a moderator does not return by an undo');
 select pg_temp.undo('Пик Сторно', 3);
 select pg_temp.check(pg_temp.total(8) = 0 and not pg_temp.has(8, 'alt_3000') and pg_temp.status('Пик Сторно') = 'pending',
   '3) an award reversed by hand before is not reversed twice; the badge goes');
+-- The same with a badge's bonus alone.
+select pg_temp.submit(13, 'Пик Бонус', pg_temp.summer(9), 3100);
+select pg_temp.approve('Пик Бонус');
+select pg_temp.act_as(pg_temp.u(3));
+select public.staff_xp_reverse((select l.id from public.staff_xp_ledger(pg_temp.u(13)) l where l.source = 'achievement'),
+  'fake_claim', 'Не был выше 3000');
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check(pg_temp.error_of($$ select public.staff_undo_xp_claim(pg_temp.claim('Пик Бонус')) $$)
+    = 'xp_claim_undo_reversed', '3) …nor the bonus of a badge');
+-- After the admin's undo it is a new claim: what was reversed before does not count.
+select pg_temp.undo('Пик Бонус', 3);
+select pg_temp.approve('Пик Бонус');
+select pg_temp.undo('Пик Бонус');
+select pg_temp.check(pg_temp.status('Пик Бонус') = 'pending' and pg_temp.total(13) = 0,
+  '3) …until the admin undoes it: the next decision is the moderator''s again');
+
+-- A question without an answer: undone, the claim waits for the traveller, not for the staff.
+select pg_temp.submit(14, 'Пик Вопрос', pg_temp.summer(12), 2000);
+select pg_temp.act_as(pg_temp.u(2));
+select public.staff_decide_xp_claim(pg_temp.claim('Пик Вопрос'), 'request_info', null, null, 'Откуда поднимались?');
+select public.staff_decide_xp_claim(pg_temp.claim('Пик Вопрос'), 'reject', null, 'insufficient');
+select pg_temp.owner();
+select pg_temp.told(14);
+select pg_temp.undo('Пик Вопрос');
+select pg_temp.check(pg_temp.status('Пик Вопрос') = 'info_requested' and pg_temp.last_decision(14) = 'request_info',
+  '3) a rejection before the answer is undone: the question is asked again');
+select pg_temp.act_as(pg_temp.u(14));
+select public.add_xp_claim_info(pg_temp.claim('Пик Вопрос'), 'С юга, по гребню', '[]');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.status('Пик Вопрос') = 'pending', '3) …and the traveller can answer it');
+select pg_temp.act_as(pg_temp.u(2));
+select public.staff_decide_xp_claim(pg_temp.claim('Пик Вопрос'), 'reject', null, 'insufficient');
+select pg_temp.undo('Пик Вопрос');
+select pg_temp.check(pg_temp.status('Пик Вопрос') = 'pending', '3) with the answer given the claim waits for the staff');
 
 -- ====================================================================
 -- 4) The legend league: its badge comes and goes with the claim
@@ -322,6 +361,26 @@ select public.xp_award(pg_temp.u(10), 1000, 'manual', 'decisions-2', 'manual');
 select pg_temp.undo('Пик Легенда');
 select pg_temp.check(pg_temp.has(10, 'legend') and pg_temp.total(10) = 10900,
   '4) still in the legend league without the claim: the badge stays');
+-- Another approved claim holds the league: the badge is that one's now.
+select public.xp_award(pg_temp.u(15), 9800, 'manual', 'decisions-3', 'manual');
+select pg_temp.submit(15, 'Пик Легенда Раз', pg_temp.summer(13), 4100);
+select pg_temp.submit(15, 'Пик Легенда Два', pg_temp.summer(14), 4100);
+select pg_temp.approve('Пик Легенда Раз');
+select pg_temp.approve('Пик Легенда Два');
+select pg_temp.check(pg_temp.total(15) = 9800 + 350 + 150 and pg_temp.has(15, 'legend'), '4) two claims above the threshold');
+select pg_temp.undo('Пик Легенда Раз');
+select pg_temp.check(pg_temp.total(15) = 10150 and pg_temp.has(15, 'legend'), '4) the first is undone: still a legend');
+select pg_temp.undo('Пик Легенда Два');
+select pg_temp.check(pg_temp.total(15) = 9800 and not pg_temp.has(15, 'legend'),
+  '4) the second is undone too: the badge does not outlive both (' || pg_temp.total(15) || ')');
+-- The badge's own bonus does not keep the person in the league.
+update public.xp_achievements set bonus = 500 where code = 'legend';
+select pg_temp.approve('Пик Легенда Раз');
+select pg_temp.check(pg_temp.total(15) = 9800 + 350 + 500 and pg_temp.has(15, 'legend'), '4) a badge with a bonus');
+select pg_temp.undo('Пик Легенда Раз');
+select pg_temp.check(pg_temp.total(15) = 9800 and not pg_temp.has(15, 'legend'),
+  '4) undone: the badge and its bonus go (' || pg_temp.total(15) || ')');
+update public.xp_achievements set bonus = 0 where code = 'legend';
 
 -- ====================================================================
 -- 5) «Your region rose»: once a day, to those who play for it
@@ -356,6 +415,19 @@ create function pg_temp.told_of(_kind text) returns integer[] language sql stabl
 create function pg_temp.points(_n integer, _amount integer, _ref text) returns void language sql security definer as $$
   select public.xp_award(pg_temp.u(_n), _amount, 'review', _ref, 'review') $$;
 
+-- By day only, 10:00–21:59 in Bishkek: a message at three in the morning is no
+-- joy. The test runs at any hour, so for the functions of now() it sets the hour.
+select pg_temp.check((select array_agg(h) from generate_series(0, 23) h
+    where public._battle_news_hours((date '2027-01-15' + make_time(h, 30, 0)) at time zone 'Asia/Bishkek'))
+    = array[10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], '5) the hours of the battle''s news');
+create temp table hours_as_is as select pg_get_functiondef('public._battle_news_hours(timestamptz)'::regprocedure) as def;
+create function pg_temp.set_hour(_day boolean) returns void language plpgsql as $$
+begin
+  execute format('create or replace function public._battle_news_hours(p_at timestamptz) returns boolean
+    language sql stable set search_path = public as %L', 'select ' || _day);
+end $$;
+select pg_temp.set_hour(true);
+
 select pg_temp.points(22, 1000, 'd-talas');
 select public.battle_track_places();
 select pg_temp.check(pg_temp.told_of('battle_region_place') = '{}', '5) the first count of places tells nobody');
@@ -382,6 +454,17 @@ update public.xp_events set delivered_at = now() - interval '25 hours', created_
 select pg_temp.points(22, 50000, 'd-talas-3');
 select public.battle_track_places();
 select pg_temp.check(pg_temp.told_of('battle_region_place') = array[22], '5) a day later the next rise is news again');
+-- At night an overtake is counted and nobody is woken.
+update public.xp_events set delivered_at = now() - interval '25 hours', created_at = now() - interval '25 hours',
+  delivery = 'sent' where kind = 'battle_region_place' and delivered_at is null;
+select pg_temp.set_hour(false);
+select pg_temp.points(21, 60000, 'd-naryn-night');
+create temp table counted_at_night as select public.battle_track_places() as n;
+select pg_temp.check((select n from counted_at_night) = 1 and pg_temp.told_of('battle_region_place') = '{}',
+  '5) at night an overtake is counted and nobody is told');
+select pg_temp.set_hour(true);
+select pg_temp.points(22, 60000, 'd-talas-night');
+select public.battle_track_places();
 -- The battle is closed: places are counted, nobody is told.
 update public.xp_events set delivered_at = now() - interval '25 hours', created_at = now() - interval '25 hours',
   delivery = 'sent' where kind = 'battle_region_place' and delivered_at is null;
@@ -402,6 +485,7 @@ update public.battle_seasons set
 create function pg_temp.at(_days integer, _hour integer) returns timestamptz language sql stable as $$
   select (pg_temp.today() + 20 - _days + make_time(_hour, 17, 0)) at time zone 'Asia/Bishkek' $$;
 create temp table scores as select * from public._battle_region_scores(pg_temp.id(951));
+do $$ begin execute (select def from hours_as_is); end $$;
 
 select pg_temp.check(public.battle_season_ending(pg_temp.at(5, 12)) = 0, '6) four days and a half before the end: too early');
 select pg_temp.check(public.battle_season_ending(pg_temp.at(4, 9)) = 0
@@ -434,10 +518,12 @@ select pg_temp.check((select n from reminded) = 1
 -- In the last days the reminder goes first: a rise does not take its place.
 delete from public.xp_events where kind like 'battle\_%';
 update public.battle_seasons set ends_at = now() + interval '3 days 5 hours' where id = pg_temp.id(951);
+select pg_temp.set_hour(true);
 select pg_temp.points(22, 200000, 'd-talas-4');
 select public.battle_track_places();
 select pg_temp.check(pg_temp.told_of('battle_region_place') = '{}',
   '6) in the last days a rise waits until the person has had the reminder');
+do $$ begin execute (select def from hours_as_is); end $$;
 update public.site_flags set audience = 'off' where key = 'battle';
 update public.battle_seasons set
   ends_at = (pg_temp.today() + 20)::timestamp at time zone 'Asia/Bishkek' where id = pg_temp.id(951);

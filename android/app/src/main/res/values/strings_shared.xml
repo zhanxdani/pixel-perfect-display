@@ -34,7 +34,7 @@
     <string name="auth_reason_hike">Sign in to mark a hike.</string>
     <string name="profile_title">Profile</string>
     <string name="profile_guest_title">Sign in to Tourricon</string>
-    <string name="profile_guest_text">Booking requests, chats with organizers, XP points and contests — in one account.</string>
+    <string name="profile_guest_text">Booking requests, chats with organizers and contests — in one account.</string>
     <string name="profile_guest_signIn">Sign in</string>
     <string name="profile_noName">Traveller</string>
     <string name="profile_section_travel">Travel</string>

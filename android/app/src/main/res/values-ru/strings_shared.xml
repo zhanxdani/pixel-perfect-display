@@ -34,7 +34,7 @@
     <string name="auth_reason_hike">Войдите, чтобы отметить поход.</string>
     <string name="profile_title">Профиль</string>
     <string name="profile_guest_title">Войдите в Tourricon</string>
-    <string name="profile_guest_text">Заявки на туры, переписка с организаторами, очки XP и конкурсы — в одном аккаунте.</string>
+    <string name="profile_guest_text">Заявки на туры, переписка с организаторами и конкурсы — в одном аккаунте.</string>
     <string name="profile_guest_signIn">Войти</string>
     <string name="profile_noName">Путешественник</string>
     <string name="profile_section_travel">Путешествия</string>

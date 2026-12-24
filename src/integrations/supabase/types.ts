@@ -8801,6 +8801,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      _battle_news_hours: { Args: { p_at: string }; Returns: boolean }
       _battle_open: { Args: Record<PropertyKey, never>; Returns: boolean }
       _battle_people: {
         Args: { p_season: string }

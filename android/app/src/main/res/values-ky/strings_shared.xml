@@ -34,7 +34,7 @@
     <string name="auth_reason_hike">Жортуулду белгилөө үчүн кириңиз.</string>
     <string name="profile_title">Профиль</string>
     <string name="profile_guest_title">Tourricon\'го кириңиз</string>
-    <string name="profile_guest_text">Турга өтүнмөлөр, уюштуруучулар менен кат алышуу, XP упайлары жана сынактар — бир аккаунтта.</string>
+    <string name="profile_guest_text">Турга өтүнмөлөр, уюштуруучулар менен кат алышуу жана сынактар — бир аккаунтта.</string>
     <string name="profile_guest_signIn">Кирүү</string>
     <string name="profile_noName">Саякатчы</string>
     <string name="profile_section_travel">Саякаттар</string>
