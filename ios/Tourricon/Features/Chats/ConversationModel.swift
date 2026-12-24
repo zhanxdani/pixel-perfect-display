@@ -66,7 +66,8 @@ final class ConversationModel {
         guard let account = owner else { return true }
         do {
             let fresh = try await fetch()
-            guard account == owner else { return true }
+            // Signed out while the server was answering: no copy of theirs is kept.
+            guard account == owner, PhoneOwner().person == account else { return true }
             if fresh != thread { thread = fresh }
             isStale = false
             problem = nil

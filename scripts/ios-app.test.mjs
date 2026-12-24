@@ -55,6 +55,39 @@ test("every place that keeps something says what becomes of it at sign-out", () 
   assert.match(code("Tourricon/App/TourriconApp.swift"), /PersonalData\.forget\(\)/);
 });
 
+// What is put on the phone after an answer of the server: the file and the line
+// that puts it. By then the person may have signed out, and PersonalData.forget
+// has already run: nobody would take it away again.
+const AFTER_AN_ANSWER = [
+  ["Features/Chats/ChatsPush.swift", "registered = (token, account)"],
+  ["Features/Chats/ChatsPush.swift", "await ReviewReminderCenter.refresh("],
+  ["Features/Chats/ChatsPush.swift", "tripsSetAt = Date()"],
+  ["Features/Chats/ChatsPush.swift", "await center.add("],
+  ["Features/Chats/ChatsCounters.swift", "messages = ChatsCounters.sum("],
+  ["Features/Chats/ChatListModel.swift", "cache?.write("],
+  ["Features/Chats/ConversationModel.swift", "cache?.write("],
+  ["Features/Reviews/ReviewReminders.swift", "await center.add("],
+  ["Features/Wallet/WalletLaunch.swift", "HomeWidgets.tickets(tickets)"],
+  ["Features/Wallet/WalletLaunch.swift", "await TourDayActivity.shared.sync(with: tickets)"],
+  ["Features/Widgets/HomeWidgets.swift", " battle(found)"],
+  ["Features/Battle/Home/BattleHomeModel.swift", "HomeWidgets.battle("],
+  ["Features/Battle/Home/BattleHomeModel.swift", "xp = mine"],
+  ["Features/Passport/PassportModel.swift", "defaults.set(data, forKey: key)"],
+  ["Features/Story/Trip.swift", "defaults.set(data, forKey: key)"],
+  ["Features/Organizer/ParticipantsStore.swift", "save(list, source: .departure"],
+];
+
+test("a late answer does not bring back the person who signed out", () => {
+  const unchecked = AFTER_AN_ANSWER.filter(([path, line]) => {
+    const text = code(`Tourricon/${path}`);
+    const at = text.indexOf(line);
+    assert.ok(at >= 0, `${path}: no «${line}» any more`);
+    const before = text.slice(0, at);
+    return before.lastIndexOf("PhoneOwner().person ==") < before.lastIndexOf("await ");
+  });
+  assert.deepEqual(unchecked, [], "compare PhoneOwner().person after the last await before the line");
+});
+
 test("a signed-out phone is no longer sent notifications", () => {
   assert.match(
     code("Tourricon/Core/Push/PushBridge.swift"),

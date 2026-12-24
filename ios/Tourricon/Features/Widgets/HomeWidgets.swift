@@ -27,7 +27,9 @@ enum HomeWidgets {
 
     /// Reads the battle for the widget; without a network what is kept stays.
     static func refreshBattle() async {
-        guard let found = (try? await rpc(GetBattle())) ?? nil else { return }
+        let person = PhoneOwner().person
+        // The answer names the region of who asked: signed out meanwhile, it is not kept.
+        guard let found = (try? await rpc(GetBattle())) ?? nil, PhoneOwner().person == person else { return }
         battle(found)
     }
 

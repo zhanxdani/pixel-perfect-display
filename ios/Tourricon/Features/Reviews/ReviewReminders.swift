@@ -53,6 +53,8 @@ enum ReviewReminderCenter {
             .filter { $0.hasPrefix(ReviewReminders.prefix) && !keep.contains($0) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         for reminder in planned {
+            // Signed out meanwhile: `clear` has run, and nobody would take this one away.
+            guard PhoneOwner().person == account else { return }
             let content = UNMutableNotificationContent()
             content.title = ReviewText.string("ask.title")
             content.body = ReviewText.string("reminder.body", ["tour": reminder.tour])

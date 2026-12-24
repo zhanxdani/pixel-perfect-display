@@ -44,11 +44,16 @@ enum WalletLaunch {
             HomeWidgets.tickets(nil)
             return
         }
+        let person = PhoneOwner().person
         async let battle: Void = HomeWidgets.refreshBattle()
         await WalletTickets.shared.refresh()
+        // Signed out while the server was answering: the widget and the tour's
+        // card are put away already, and nobody would put them away again.
+        guard PhoneOwner().person == person else { return }
         let tickets = WalletTickets.shared.tickets
         HomeWidgets.tickets(tickets)
         await battle
+        guard PhoneOwner().person == person else { return }
         await TourDayActivity.shared.sync(with: tickets)
         if WalletTickets.shared.isFresh {
             await WalletPasses.shared.reconcile(with: tickets, complete: tickets.count < 20)

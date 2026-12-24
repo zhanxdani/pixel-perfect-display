@@ -80,6 +80,8 @@ final class ChatsPush {
                     p_app_version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                     p_lang: AppConfig.language
                 ))
+                // Signed out while the server was answering: this phone is nobody's.
+                guard PhoneOwner().person == account else { return }
                 registered = (token, account)
                 isRegistered = true
                 tripsSetAt = nil
@@ -211,17 +213,18 @@ final class ChatsPush {
     /// Sets the reminders of the accepted trips again: the old ones go, the
     /// ones still ahead are set. Off when the person switched «Поездки» off.
     func scheduleTripReminders() async {
-        guard isAllowed, !isOffHere, SessionStore.shared.isSignedIn else { return }
+        guard isAllowed, !isOffHere, SessionStore.shared.isSignedIn, let person = PhoneOwner().person else { return }
         let token = deviceToken
         async let status = try? await rpc(MyAppPushStatus(p_token: token))
         async let answer = try? await rpc(MyTripReminders(p_lang: AppConfig.language))
         let (prefs, trips) = await (status, answer)
+        // Signed out while the server was answering: their reminders were taken
+        // away, and nobody would take away the ones set now. The same below.
+        guard PhoneOwner().person == person else { return }
         // «Как прошёл тур?» after a trip is the same kind of reminder and has the same switch.
-        await ReviewReminderCenter.refresh(
-            account: SessionStore.shared.user?.id.uuidString.lowercased(), wanted: prefs?.prefs?.trips != false
-        )
+        await ReviewReminderCenter.refresh(account: person, wanted: prefs?.prefs?.trips != false)
         // No answer: what is set stays. A database without the function: nothing to set.
-        guard let trips else { return }
+        guard let trips, PhoneOwner().person == person else { return }
         tripsSetAt = Date()
         let planned = prefs?.prefs?.trips == false ? [] : TripReminders.plan(trips, now: Date())
         let center = UNUserNotificationCenter.current()
@@ -231,6 +234,7 @@ final class ChatsPush {
             .filter { $0.hasPrefix(TripReminders.prefix) && !keep.contains($0) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         for reminder in planned {
+            guard PhoneOwner().person == person else { return }
             let content = UNMutableNotificationContent()
             content.title = ChatsText.string(reminder.isEve ? "trip.eve.title" : "trip.day.title", ["tour": reminder.tour])
             content.body = reminder.place.map { ChatsText.string("trip.body.place", ["place": $0]) } ?? ChatsText.string("trip.body")
