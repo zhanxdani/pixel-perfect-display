@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { EmptyPanel } from "@/components/hotels/cabinet/fields";
 import { nightsRu } from "@/components/hotels/cabinet/words";
+import { HotelReviewReport } from "@/components/hotels/HotelReviewReport";
 import {
   panelClass,
   primaryButtonClass,
@@ -95,8 +96,9 @@ function ReviewCard({ review: r, canReply }: { review: HostHotelReview; canReply
             ))}
           </span>
         </div>
-        <span className="text-[13px] text-muted-foreground">
+        <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
           {dateFormat.format(new Date(r.created_at))}
+          {r.status === "published" ? <HotelReviewReport reviewId={r.id} /> : null}
         </span>
       </div>
       <p className="break-words text-[14px] text-muted-foreground">

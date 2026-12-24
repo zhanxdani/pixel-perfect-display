@@ -1,14 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, BedDouble, Check, EyeOff, MapPin, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, BedDouble, Check, EyeOff, Images, MapPin, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import { HotelRating, SampleBadge } from "@/components/hotels/guest/HotelCard";
 import { HotelRequestForm } from "@/components/hotels/guest/HotelRequestForm";
 import type { HotelsPatch } from "@/components/hotels/guest/StayFields";
+import { HotelReviewReport } from "@/components/hotels/HotelReviewReport";
 import { noteClass, panelClass, secondaryButtonClass, warnClass } from "@/components/hotels/styles";
+import { Lightbox } from "@/components/Lightbox";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { Stars } from "@/components/organizer/ReviewCard";
 import { count, formatDateIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
+import { useAuth } from "@/lib/auth";
 import {
   hotelPlace,
   hotelWhere,
@@ -359,14 +362,7 @@ function UnitCard({
       )}
     >
       <div className="flex flex-col gap-4 sm:flex-row">
-        {u.photos[0] ? (
-          <img
-            src={u.photos[0]}
-            alt=""
-            loading="lazy"
-            className="h-40 w-full shrink-0 rounded-[12px] object-cover sm:h-28 sm:w-36"
-          />
-        ) : null}
+        {u.photos.length ? <UnitPhotos photos={u.photos} title={u.title} /> : null}
         <div className="min-w-0 flex-1">
           <h3 className="text-[17px] font-semibold text-foreground [overflow-wrap:anywhere]">
             {u.title}
@@ -424,8 +420,47 @@ function UnitCard({
   );
 }
 
+/** A place's first photo; a tap opens all of them over the screen. */
+function UnitPhotos({ photos, title }: { photos: string[]; title: string }) {
+  const t = useT().gallery;
+  const [index, setIndex] = useState<number | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={opener}
+        type="button"
+        aria-label={photos.length > 1 ? t.showAll : t.photo.replace("{n}", "1")}
+        onClick={() => setIndex(0)}
+        className="relative h-40 w-full shrink-0 overflow-hidden rounded-[12px] sm:h-28 sm:w-36"
+      >
+        <img
+          src={photos[0]}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover transition-opacity duration-150 hover:opacity-90"
+        />
+        {photos.length > 1 ? (
+          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-foreground/70 px-2 py-0.5 text-[12px] font-semibold text-card">
+            <Images className="h-3.5 w-3.5" aria-hidden />
+            {photos.length}
+          </span>
+        ) : null}
+      </button>
+      <Lightbox
+        photos={photos}
+        title={title}
+        index={index}
+        onIndex={setIndex}
+        returnFocus={opener}
+      />
+    </>
+  );
+}
+
 function Review({ review: r }: { review: HotelPageReview }) {
   const lang = useLang();
+  const { user } = useAuth();
   const t = useT().hotels.page;
   return (
     <article className="rounded-[16px] border border-border bg-card p-5">
@@ -434,9 +469,12 @@ function Review({ review: r }: { review: HotelPageReview }) {
           <Stars value={r.rating} />
           <span className="text-[15px] font-semibold text-foreground">{r.author}</span>
         </span>
-        <time dateTime={r.created_at} className="text-[14px] text-muted-foreground">
-          {formatDateIn(lang, r.created_at)}
-        </time>
+        <span className="flex items-center gap-2">
+          <time dateTime={r.created_at} className="text-[14px] text-muted-foreground">
+            {formatDateIn(lang, r.created_at)}
+          </time>
+          {user ? <HotelReviewReport reviewId={r.id} /> : null}
+        </span>
       </header>
       <p className="mt-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
         {r.unit_title} · {count(lang, r.nights, UNITS.night)}

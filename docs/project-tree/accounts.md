@@ -289,17 +289,18 @@
 - Закрытые заявки получают имя «Аккаунт удалён», телефон и комментарий стираются. Отзывы остаются без автора, рейтинги не меняются.
 - Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Страница и приложение iPhone только вызывают функцию.
 - Магазин удалённого аккаунта выключается; туры организатора и закрытые заявки на них удаляются.
+- Имя, телефон, почту и комментарий в очередях сообщений организатору, магазину, команде и друзьям стирает триггер `profiles_forget_queues`. Новую очередь добавляют в него.
 - Фото профиля, файлы документов продавца и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
-- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`
+- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_queues`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
 - **Приложения:** iOS: свой экран. Android: страница сайта.
 - **Подробно:** `docs/account-deletion.md`
-- **Тесты:** `supabase/tests/cc_account_deletion_test.sql`, `supabase/tests/cc_avatar_purge_test.sql`, `e2e/account-profile.spec.ts`
+- **Тесты:** `supabase/tests/cc_account_deletion_test.sql`, `supabase/tests/cc_health_fixes_test.sql`, `supabase/tests/cc_avatar_purge_test.sql`, `e2e/account-profile.spec.ts`
 
 ## Модерация и админ-панель
 

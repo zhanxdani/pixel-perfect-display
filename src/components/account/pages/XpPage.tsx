@@ -43,12 +43,13 @@ export function XpPage() {
   const dict = useT();
   const t = dict.xp.page;
   const on = useXpOn();
-  const flagsRead = useSiteFlagsQuery().isSuccess;
+  // Read, or given up on: an empty page is no answer.
+  const flagsAsked = !useSiteFlagsQuery().isPending;
   const my = useMyXp(on);
   const catalog = useXpCatalog(on);
 
   // The flag off: no such page — back to the cabinet once the flags are known.
-  if (!on) return flagsRead ? <Navigate to={accountPath(lang, "home")} replace /> : null;
+  if (!on) return flagsAsked ? <Navigate to={accountPath(lang, "home")} replace /> : null;
 
   return (
     <div className="flex flex-col gap-6">

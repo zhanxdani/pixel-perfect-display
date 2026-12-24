@@ -547,6 +547,31 @@ select public.withdraw_contest_entry((select id from e where name = 'voter5'));
 select pg_temp.act_as_anon();
 select pg_temp.check(public.get_contest_entry((select id from e where name = 'voter5')) is null, '9) a withdrawn entry leaves the gallery');
 
+-- ---------- 9a. the file of a photo that takes part stays (health audit HA-0085) ----------
+-- An application whose answer was lost deletes «its unsent photo»; the entry is in.
+create function pg_temp.delete_photo(_path text) returns integer language plpgsql as $$
+declare _n integer;
+begin
+  delete from storage.objects where bucket_id = 'contest-entries' and name = _path;
+  get diagnostics _n = row_count;
+  return _n;
+end $$;
+select pg_temp.act_as_system();
+create temp table photos as
+  select (select e.photo_path from public.contest_entries e where e.user_id = pg_temp.u(2) and e.photo_path is not null limit 1) as used,
+    pg_temp.photo((select id from k where name = 'main'), pg_temp.u(2), 901) as unsent,
+    pg_temp.photo((select id from k where name = 'main'), pg_temp.u(2), 902) as unsent2;
+grant select on photos to authenticated;
+select pg_temp.check((select used is not null from photos), '9a) Айдай has an entry with an uploaded photo');
+select pg_temp.act_as(pg_temp.u(2));
+select pg_temp.check(pg_temp.delete_photo((select used from photos)) = 0, '9a) the author does not delete the photo of an entry');
+select pg_temp.check(pg_temp.delete_photo((select unsent from photos)) = 1, '9a) …but an upload that was never sent');
+select pg_temp.act_as(pg_temp.u(3));
+select pg_temp.check(pg_temp.delete_photo((select unsent2 from photos)) = 0, '9a) nobody else''s');
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(pg_temp.delete_photo((select used from photos)) = 0, '9a) nor does an administrator delete the photo of an entry');
+select pg_temp.check(pg_temp.delete_photo((select unsent2 from photos)) = 1, '9a) …an unsent one they do');
+
 -- ---------- 10. stages (cron) ----------
 select pg_temp.act_as(pg_temp.u(1));
 insert into k values

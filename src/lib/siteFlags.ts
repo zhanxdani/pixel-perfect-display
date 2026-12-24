@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
 import { useLang, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { BUCKET_ATTR, bucketFromCookie, bucketSlot, parseBucket } from "@/lib/bucket";
-import { rpc } from "@/lib/rpc";
+import { isMissingFunction, rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
 import { loaderRead } from "@/lib/loaderRead";
 import { isStaff } from "@/lib/staff";
@@ -72,13 +72,24 @@ export type SiteFlagsAnswer = Partial<SiteFlags> & Partial<Record<FlagKey, FlagR
 const KEY = ["site-flags"] as const;
 const STALE = 60_000;
 
-/** The switches as the database has them; a database without them: none. */
+/**
+ * The switches as the database has them; a database without the function:
+ * none. A failed read is an error, not «none» (health audit HA-0078): the query
+ * keeps what it knew and asks again, so an open section does not close over
+ * what a visitor is filling in because the network blinked.
+ */
 const readSiteFlags = (): Promise<SiteFlagsAnswer> =>
-  rpc<SiteFlagsAnswer>("get_site_flags").catch(() => ({}));
+  rpc<SiteFlagsAnswer>("get_site_flags").catch((e: unknown) => {
+    if (isMissingFunction(e)) return {};
+    throw e;
+  });
 
 export function useSiteFlagsQuery() {
   return useQuery({ queryKey: KEY, staleTime: STALE, queryFn: readSiteFlags });
 }
+
+/** How long a loader waits for the flags (docs/seo.md, «Ответ сервера»). */
+const LOADER_FLAGS_TIMEOUT_MS = 1500;
 
 /**
  * For a loader (health audit HA-0022). On the server: through the server's
@@ -86,17 +97,23 @@ export function useSiteFlagsQuery() {
  * request's query cache — the header drawn on the server must not see
  * switches the browser does not have yet. In the browser: the query the
  * header has already made, so a click on a filter asks nothing again.
+ *
+ * That query asks four times before it gives up, about 7 seconds: the loader
+ * does not wait for it. Not read, or not in time — «none» for this page's
+ * loader only; the page has the query itself.
  */
 export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
-  if (typeof window !== "undefined" && queryClient) {
-    return queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags });
+  if (typeof window === "undefined" || !queryClient) {
+    return serverCached("site-flags", readSiteFlags).catch(() => ({}));
   }
-  // A failed read is not kept by serverCached: it throws there and becomes «none» here.
-  return serverCached("site-flags", () => rpc<SiteFlagsAnswer>("get_site_flags")).catch(() => ({}));
+  const flags = await loaderRead({
+    queryKey: KEY,
+    read: () => queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags }),
+    timeoutMs: LOADER_FLAGS_TIMEOUT_MS,
+    label: "site flags",
+  });
+  return flags ?? {};
 }
-
-/** How long the root loader waits for the flags (docs/seo.md, «Ответ сервера»). */
-const ROOT_FLAGS_TIMEOUT_MS = 1500;
 
 /**
  * For the root loader (src/routes/__root.tsx): the flags for the page drawn
@@ -110,7 +127,7 @@ export async function loadRootSiteFlags(queryClient?: QueryClient): Promise<Site
     (await loaderRead({
       queryKey: KEY,
       read: () => loadSiteFlags(queryClient),
-      timeoutMs: ROOT_FLAGS_TIMEOUT_MS,
+      timeoutMs: LOADER_FLAGS_TIMEOUT_MS,
       label: "site flags",
     })) ?? {}
   );
