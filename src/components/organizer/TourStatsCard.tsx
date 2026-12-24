@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, BarChart3 } from "lucide-react";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useFlag } from "@/lib/siteFlags";
 import { plural } from "@/lib/tours";
 import { tourStatsTotals, useMyTourStats } from "@/lib/tourStats";
 
-const t = ru.cabinet.organizer.stats.card;
+const t = staffTexts.organizer.stats.card;
 const num = new Intl.NumberFormat("ru-RU");
 const dec = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 

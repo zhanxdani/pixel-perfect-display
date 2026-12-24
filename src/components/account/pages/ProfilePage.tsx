@@ -418,14 +418,14 @@ function PasswordSection() {
       if (signInError.code === "invalid_credentials") {
         setErrors({ current: t.password.wrongCurrent });
       } else {
-        setNotice({ tone: "error", text: authErrorMessage(signInError) });
+        setNotice({ tone: "error", text: authErrorMessage(signInError, dict) });
       }
       return;
     }
     const { error } = await supabase.auth.updateUser({ password: next });
     setSaving(false);
     if (error) {
-      setNotice({ tone: "error", text: authErrorMessage(error) });
+      setNotice({ tone: "error", text: authErrorMessage(error, dict) });
       return;
     }
     setCurrent("");

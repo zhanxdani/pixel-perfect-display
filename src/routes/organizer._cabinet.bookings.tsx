@@ -16,6 +16,7 @@ import { StatusFilter } from "@/components/booking/StatusFilter";
 import { LeagueDiscountNote } from "@/components/xp/LeagueDiscountNote";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   formatBookingDate,
   useOrganizerBookings,
@@ -28,13 +29,13 @@ import { useOrganizerGroups, type OrganizerGroup } from "@/lib/social";
 import { useOrganizerXpMarks } from "@/lib/xpMarks";
 import { cn } from "@/lib/utils";
 import { ListSkeleton } from "@/components/Skeletons";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 import type { LeagueCode } from "@/lib/leagues";
 import { useOrganizerBookingLeagues } from "@/lib/xp";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 
-const t = ru.cabinet.organizer.bookings;
+const t = staffTexts.organizer.bookings;
 
 export const Route = createFileRoute("/organizer/_cabinet/bookings")({
   // ?id= opens a booking; ?chat= its chat (docs/booking-chat.md): the Telegram button comes here.
@@ -42,9 +43,7 @@ export const Route = createFileRoute("/organizer/_cabinet/bookings")({
     ...(typeof search["id"] === "string" ? { id: search["id"] } : {}),
     ...(typeof search["chat"] === "string" ? { chat: search["chat"] } : {}),
   }),
-  head: () => ({
-    meta: [{ title: `${t.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.organizer.bookings.title} — Tourricon`),
   component: OrganizerBookingsPage,
 });
 
@@ -100,7 +99,7 @@ function OrganizerBookingsPage() {
             className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
           >
             <FileText className="h-4 w-4 text-primary" aria-hidden />
-            {ru.replyTemplates.bookingsLink}
+            {staffTexts.replyTemplates.bookingsLink}
           </Link>
         ) : null}
       </div>

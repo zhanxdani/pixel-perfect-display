@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AboutAdmin } from "@/components/admin/about/AboutAdmin";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
 import { useAdminAbout } from "@/lib/about";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/admin/about")({
-  head: () => ({ meta: [{ title: `${ru.admin.about.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.about.title} — Tourricon`),
   component: AdminAboutPage,
 });
 

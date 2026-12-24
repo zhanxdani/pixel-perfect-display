@@ -41,14 +41,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   adminErrorMessage,
   formatDate,
   formatDateTime,
   PAGE_SIZE,
-  USER_FILTER_ROLES,
-  USER_STATUSES,
   useAdminUsers,
   useSetAdmin,
   useSetModerator,
@@ -56,14 +54,18 @@ import {
   useSetUserStatus,
   useTourEditors,
   type AdminUser,
-  type UserFilterRole,
-  type UserStatus,
 } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import { TableSkeleton } from "@/components/Skeletons";
 import { noindex } from "@/lib/seo";
+import {
+  USER_FILTER_ROLES,
+  USER_STATUSES,
+  type UserFilterRole,
+  type UserStatus,
+} from "@/lib/adminLists";
 
 /** card: the person whose card is open (docs/moderators.md, «Карточка пользователя»). */
 type Search = {
@@ -92,7 +94,7 @@ export const Route = createFileRoute("/admin/users")({
   component: UsersPage,
 });
 
-const t = ru.admin.users;
+const t = staffTexts.admin.users;
 const cols = t.columns;
 
 function UsersPage() {
@@ -169,7 +171,7 @@ function UsersPage() {
             onClick={() => void navigate({ search: {}, replace: true })}
             className="h-11 lg:h-10 px-2 text-[14px] font-semibold text-primary hover:underline"
           >
-            {ru.admin.table.reset}
+            {staffTexts.admin.table.reset}
           </button>
         ) : null}
       </FilterBar>
@@ -197,14 +199,14 @@ function UsersPage() {
               <tbody>
                 {users.data.rows.length === 0 ? (
                   <TableMessage colSpan={6}>
-                    {ru.admin.table.empty}
+                    {staffTexts.admin.table.empty}
                     {page > 1 ? (
                       <button
                         type="button"
                         onClick={() => set({})}
                         className="ml-2 font-semibold text-primary hover:underline"
                       >
-                        {ru.admin.table.firstPage}
+                        {staffTexts.admin.table.firstPage}
                       </button>
                     ) : null}
                   </TableMessage>

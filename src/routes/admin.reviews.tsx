@@ -11,10 +11,10 @@ import {
   SearchField,
   SelectField,
   TableMessage,
-  Tabs,
   Tag,
   table,
 } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   adminErrorMessage,
   formatDate,
@@ -72,7 +73,7 @@ export const Route = createFileRoute("/admin/reviews")({
   component: ReviewsPage,
 });
 
-const t = ru.admin.reviews;
+const t = staffTexts.admin.reviews;
 const cols = t.columns;
 const reasons: Record<string, string> = ru.reviews.reportReasons;
 
@@ -121,7 +122,7 @@ function ReviewsPage() {
   return (
     <div>
       <AdminPageHeader title={t.title} />
-      <Tabs
+      <SegmentedTabs
         value={tab}
         onChange={(v) =>
           void navigate({ search: v === "all" ? { tab: "all" } : {}, replace: true })
@@ -198,7 +199,7 @@ function ReportsTab({ search, set, actions }: TabProps) {
                   <TableMessage colSpan={4}>
                     {search.report === "new" || !search.report
                       ? t.emptyReports
-                      : ru.admin.table.empty}
+                      : staffTexts.admin.table.empty}
                   </TableMessage>
                 ) : (
                   reports.data.rows.map((r) => (
@@ -330,7 +331,7 @@ function AllTab({ search, set, actions }: TabProps) {
               </thead>
               <tbody>
                 {reviews.data.rows.length === 0 ? (
-                  <TableMessage colSpan={3}>{ru.admin.table.empty}</TableMessage>
+                  <TableMessage colSpan={3}>{staffTexts.admin.table.empty}</TableMessage>
                 ) : (
                   reviews.data.rows.map((r) => (
                     <tr key={r.id} className={table.row}>

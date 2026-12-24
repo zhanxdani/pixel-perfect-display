@@ -13,7 +13,7 @@ import { Count, groupIcons, sectionIcons, useAdminNav } from "@/components/admin
 import { TourDemandCard } from "@/components/organizer/TourDemandCard";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Skeleton } from "@/components/ui/skeleton";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAdminStats, useUnansweredCount } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 import { StatsSkeleton } from "@/components/Skeletons";
@@ -24,8 +24,8 @@ export const Route = createFileRoute("/admin/")({
   component: OverviewPage,
 });
 
-const t = ru.admin.overview;
-const sh = ru.admin.shell;
+const t = staffTexts.admin.overview;
+const sh = staffTexts.admin.shell;
 
 /**
  * «Пульт» (docs/admin-redesign/README.md): what waits for a decision, the
@@ -154,7 +154,7 @@ function Waiting({ nav }: { nav: Nav }) {
 function Board({ nav }: { nav: Nav }) {
   const tiles = nav.groups.filter((g) => g.id !== "today");
   return (
-    <nav aria-label={ru.admin.nav.label} className="lg:order-1">
+    <nav aria-label={staffTexts.admin.nav.label} className="lg:order-1">
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tiles.map((g) => {
           const Icon = groupIcons[g.id];
@@ -189,7 +189,7 @@ function Board({ nav }: { nav: Nav }) {
                         )}
                       >
                         <SIcon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                        <span className="flex-1">{ru.admin.nav[item.key]}</span>
+                        <span className="flex-1">{staffTexts.admin.nav[item.key]}</span>
                         {n ? <Count value={n} /> : null}
                       </Link>
                     </li>
@@ -199,7 +199,7 @@ function Board({ nav }: { nav: Nav }) {
               {!open && first ? (
                 <div className="mt-1.5 flex items-center gap-3 lg:hidden">
                   <p className="line-clamp-2 min-w-0 flex-1 text-[13px] text-muted-foreground">
-                    {g.sections.map((x) => ru.admin.nav[x.key]).join(" · ")}
+                    {g.sections.map((x) => staffTexts.admin.nav[x.key]).join(" · ")}
                   </p>
                   <Link
                     to={first.to}

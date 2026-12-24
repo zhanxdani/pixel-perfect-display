@@ -3,7 +3,7 @@ import { ImageOff, MessageSquareText, Pencil } from "lucide-react";
 import { useState } from "react";
 import { EmptyState, SectionTitle } from "@/components/account/EmptyState";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import { EDIT_WINDOW_DAYS, canEditReview, useMyReviews, type MyReview } from "@/lib/reviews";
 import { ListSkeleton } from "@/components/Skeletons";

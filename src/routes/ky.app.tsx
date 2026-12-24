@@ -4,7 +4,7 @@ import { androidAppHead, loadAndroidAppPage } from "@/lib/androidApp";
 
 // «Tourricon для Android» (docs/android-app.md): the app's file and how to install it, behind the flag «android_app».
 export const Route = createFileRoute("/ky/app")({
-  loader: ({ context }) => loadAndroidAppPage("ky", context.queryClient),
+  loader: ({ context }) => loadAndroidAppPage(context.queryClient),
   head: ({ loaderData }) => androidAppHead("ky", loaderData),
   component: AndroidApp,
 });

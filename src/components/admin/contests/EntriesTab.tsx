@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage, contestPhotoUrl } from "@/lib/contests";
 import {
   useAdminContestEntries,
@@ -40,8 +40,8 @@ import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 import type { AdminContestEntry, ContestEntryStatus } from "@/types/contests";
 
-const t = ru.admin.contests.entries;
-const ct = ru.admin.contests;
+const t = staffTexts.admin.contests.entries;
+const ct = staffTexts.admin.contests;
 
 type SortKey = "created_at" | "likes_count" | "counted_comments_count" | "jury_score" | "score";
 const STATUSES: ContestEntryStatus[] = [
@@ -197,7 +197,7 @@ export function EntriesTab({ contest }: { contest: AdminContest }) {
                     <td className={cn(table.td, "whitespace-nowrap text-right")}>
                       {e.place ? (
                         <Tag tone="warning">
-                          {ru.admin.contests.results.placeN.replace("{n}", String(e.place))}
+                          {staffTexts.admin.contests.results.placeN.replace("{n}", String(e.place))}
                         </Tag>
                       ) : e.is_audience_award ? (
                         <Tag>{t.audience}</Tag>

@@ -6,12 +6,12 @@ import { Filters, WhatsApp } from "@/components/admin/ModerationUi";
 import { HotelRequestCards } from "@/components/hotels/cabinet/HotelRequests";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import type { HotelRequestStatus } from "@/lib/hotelCabinet";
 import { useStaffHotelRequests, type StaffHotelRequest } from "@/lib/hotelsStaff";
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 const r = t.requests;
 
 /**
@@ -32,10 +32,10 @@ export function HotelRequestsTab({
     <div>
       <p className="mb-4 max-w-3xl text-[14px] text-muted-foreground">{r.hint}</p>
       <Filters
-        label={ru.hotelCabinet.requests.filterLabel}
+        label={staffTexts.hotelCabinet.requests.filterLabel}
         value={status}
         options={HOTEL_REQUEST_STAFF_FILTERS}
-        labels={ru.hotelCabinet.requests.filter}
+        labels={staffTexts.hotelCabinet.requests.filter}
         onChange={onStatus}
       />
       {list.isPending ? (

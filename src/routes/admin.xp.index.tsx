@@ -6,8 +6,9 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDate } from "@/lib/admin";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { personLabel, useXpSummary } from "@/lib/xpAdmin";
 
 /*
@@ -17,11 +18,11 @@ import { personLabel, useXpSummary } from "@/lib/xpAdmin";
  * until the battle exists). One query, admin_xp_summary.
  */
 
-const t = ru.admin.xp;
+const t = staffTexts.admin.xp;
 const s = t.summary;
 
 export const Route = createFileRoute("/admin/xp/")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.xp.title} — Tourricon`),
   component: SummaryPage,
 });
 

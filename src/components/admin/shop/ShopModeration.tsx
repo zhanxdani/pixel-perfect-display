@@ -13,9 +13,10 @@ import {
   WhatsApp,
 } from "@/components/admin/ModerationUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { TableSkeleton } from "@/components/Skeletons";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { errorText } from "@/lib/errors";
 import {
@@ -46,7 +47,7 @@ import { cn } from "@/lib/utils";
  * moderators do the same here.
  */
 
-const t = ru.admin.shop;
+const t = staffTexts.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 

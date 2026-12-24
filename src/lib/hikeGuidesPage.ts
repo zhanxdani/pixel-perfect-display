@@ -1,20 +1,20 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { loadGuides, type Guide } from "@/lib/hikeGuides";
-import { staticHead } from "@/lib/pageSeo";
-import { loadSiteFlags } from "@/lib/siteFlags";
+import { flaggedHead } from "@/lib/pageSeo";
+import { loadSiteFlags, searchLangs } from "@/lib/siteFlags";
 
 /** What the loader of /guides gives the page and its head. */
 export type GuidesLoaderData = {
   guides: Guide[] | null;
-  /** The flag «hike_guides» is open to every visitor in this language. */
-  open: boolean;
+  /** The languages search may show the page in: those the flag «hike_guides» is open to every visitor in. */
+  langs: readonly SiteLang[];
 };
 
 /**
  * The loader of /guides (docs/hike-guides.md): the articles for the page drawn
- * on the server, and whether the page is open to everyone — until then it
- * stays out of search.
+ * on the server, and the languages the page is open to everyone in — in the
+ * others it stays out of search.
  */
 export async function loadGuidesPage(
   lang: SiteLang,
@@ -24,11 +24,9 @@ export async function loadGuidesPage(
     loadSiteFlags(queryClient),
     loadGuides(lang, queryClient),
   ]);
-  const flag = flags.hike_guides;
-  const open = flag?.audience === "all" && (!flag.langs?.length || flag.langs.includes(lang));
-  return { guides, open };
+  return { guides, langs: searchLangs(flags, "hike_guides") };
 }
 
 /** head() of /guides: noindex while the flag is not open to everyone. */
 export const guidesHead = (lang: SiteLang, data: GuidesLoaderData | undefined) =>
-  staticHead(lang, "guides", "/guides", data?.open ? {} : { robots: "noindex,follow" });
+  flaggedHead(lang, "guides", "/guides", data?.langs ?? []);

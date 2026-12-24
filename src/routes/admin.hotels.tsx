@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HotelsAdminPage } from "@/components/admin/hotels/HotelsAdminPage";
 import { validateHotelsAdminSearch } from "@/components/admin/hotels/search";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
 /** «Отели» for the team (docs/hotels-plan.md, О4). */
 export const Route = createFileRoute("/admin/hotels")({
-  head: () => ({ meta: [{ title: `${ru.admin.hotels.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.hotels.title} — Tourricon`),
   validateSearch: validateHotelsAdminSearch,
   component: HotelsAdmin,
 });

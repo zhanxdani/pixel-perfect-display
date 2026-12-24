@@ -5,12 +5,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { adminErrorMessage } from "@/lib/admin";
 import { useAuth } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
 import { rpc } from "@/lib/rpc";
 import type { LangText, LeagueCode } from "@/lib/xp";
+import type { XpSource } from "@/lib/adminLists";
 
 /*
  * Experience for the staff (docs/xp.md, «Персонал»): the ledger, manual
@@ -20,20 +21,6 @@ import type { LangText, LeagueCode } from "@/lib/xp";
  * 20261207120000_cc_xp_admin.sql); the screens only hide what it would
  * refuse anyway. The ledger is never shown to a traveller.
  */
-
-export const XP_SOURCES = [
-  "booking",
-  "review",
-  "contest_entry",
-  "contest_result",
-  "claim",
-  "manual",
-  "achievement",
-  "invite",
-  "group_trip",
-  "backfill",
-] as const;
-export type XpSource = (typeof XP_SOURCES)[number];
 
 /** Reasons of a manual action (spec 5.3), in the order of the spec. */
 export const XP_REASONS = [
@@ -325,21 +312,21 @@ export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n
 
 /** «@nick», else the fallback (a name), else «без ника». */
 export const personLabel = (nick: string | null, fallback?: string | null) =>
-  nick ? `@${nick}` : fallback || ru.admin.xp.noNick;
+  nick ? `@${nick}` : fallback || staffTexts.admin.xp.noNick;
 
 /** A person in the ledger: the name, else «@nick», else «без ника». */
 export const whoLabel = (nick: string | null, name: string | null) => name || personLabel(nick);
 
-const sourceLabels: Record<string, string> = ru.admin.xp.sources;
+const sourceLabels: Record<string, string> = staffTexts.admin.xp.sources;
 export const sourceLabel = (row: Pick<XpLedgerRow, "source">) =>
   sourceLabels[row.source] ?? row.source;
 
 /**
  * An error of an XP action in words: the limits with their numbers (they are
- * settings), the rest from ru.admin.xp.errors, then the admin's common texts.
+ * settings), the rest from staffTexts.admin.xp.errors, then the admin's common texts.
  */
 export function xpErrorMessage(error: unknown, limits?: StaffXpUser["limits"]): string {
-  const t = ru.admin.xp.errors;
+  const t = staffTexts.admin.xp.errors;
   const code = errorCode(error);
   if (code === "xp_action_limit" && limits)
     return t.xp_action_limit.replace("{max}", String(limits.action_max));

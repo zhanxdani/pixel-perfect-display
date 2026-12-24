@@ -2,11 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { Hand, MapPin } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AdminPageHeader, dialogButton, dialogField, Tabs, Tag } from "@/components/admin/AdminUi";
+import { AdminPageHeader, dialogButton, dialogField, Tag } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
 import { StoredClaimPhoto } from "@/components/xp/claims/ClaimPhotos";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAuth } from "@/lib/auth";
 import { useFlag } from "@/lib/siteFlags";
 import { isAdminProfile } from "@/lib/staff";
@@ -29,7 +31,7 @@ import {
   type XpClaimStatus,
 } from "@/lib/xpClaims";
 
-const t = ru.admin.xpClaims;
+const t = staffTexts.admin.xpClaims;
 const regions = ru.xpClaims.regions;
 const leagues = ru.xp.leagues;
 
@@ -90,7 +92,7 @@ export function XpClaimsAdmin() {
           {t.offNote}
         </p>
       ) : null}
-      <Tabs
+      <SegmentedTabs
         value={status}
         onChange={(v) => {
           setStatus(v);

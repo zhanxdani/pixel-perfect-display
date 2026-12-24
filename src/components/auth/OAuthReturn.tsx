@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { dictionary } from "@/i18n";
+import { loadDictionary } from "@/i18n";
 import { cabinetPath, useAuth, type Profile } from "@/lib/auth";
 import { clearOAuthIntent, oauthLanding, readOAuthIntent, type OAuthIntent } from "@/lib/oauth";
 
@@ -33,7 +33,10 @@ export function OAuthReturn() {
     } else if (!user && oauthLanding.error) {
       done.current = true;
       clearOAuthIntent();
-      toast.error(dictionary(intent.lang ?? "ru").auth.google.cancelled);
+      void loadDictionary(intent.lang ?? "ru").then(
+        (texts) => toast.error(texts.auth.google.cancelled),
+        () => undefined,
+      );
       // Supabase returns the refusal in the query and in the fragment: the
       // address goes back to the plain page, so a reload or a shared link
       // does not carry it.

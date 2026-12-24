@@ -2,19 +2,26 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { PageError } from "@/components/PageError";
 import { PageLoader } from "@/components/RamLoader";
+import { loadFirstPageTexts } from "@/i18n";
 import { startErrorReports } from "@/lib/errorReport";
+import { rememberedLang } from "@/lib/langMemory";
 import { watchForNewBuild } from "@/lib/staleBuild";
 import { routeTree } from "./routeTree.gen";
 
-export const getRouter = () => {
+export const getRouter = async () => {
   const queryClient = new QueryClient();
-  // A tab from before the last deploy: reload instead of a broken page.
-  watchForNewBuild();
   // Uncaught errors and unhandled rejections to the error log (docs/errors.md).
   // Here and not in an effect of the root: React reports a page the browser
   // draws differently from the server (#418) right after hydration, before any
   // effect has run (health audit HA-0042).
   startErrorReports();
+  // The browser takes the server's page over with the same texts it was drawn with.
+  if (typeof window !== "undefined") {
+    await loadFirstPageTexts(window.location.pathname, rememberedLang());
+  }
+  // A tab from before the last deploy: reload instead of a broken page. After
+  // the texts: they are asked for again first, and the page can be read meanwhile.
+  watchForNewBuild();
 
   const router = createRouter({
     routeTree,

@@ -14,13 +14,14 @@ import {
   isRussianOnly,
   localePath,
   rememberLang,
+  loadDictionary,
   SITE_LANGS,
   stripLang,
+  useDictionary,
   useLang,
-  useT,
   type SiteLang,
 } from "@/i18n";
-import { hasCabinetLang, setCabinetLang, useCabinetLang, useCabinetT } from "@/i18n/cabinet";
+import { hasCabinetLang, setCabinetLang, useCabinetLang } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import {
   CURRENCIES,
@@ -99,15 +100,15 @@ export function LanguageSwitch({
 }) {
   const pageLang = useLang();
   const cabinetLang = useCabinetLang();
-  const pageT = useT();
-  const cabinetT = useCabinetT();
   const { user } = useAuth();
   const { path, href, go } = useLanguageLinks();
   // The tour editor and the profile of the tour operator's cabinet (src/i18n/cabinet.ts):
   // one address for every language, so the choice changes the page in place.
   const inCabinet = hasCabinetLang(path);
   const lang = inCabinet ? cabinetLang : pageLang;
-  const t = inCabinet ? cabinetT : pageT;
+  // One dictionary, not both: the cabinet's language is Russian on every other
+  // page, and asking for its texts would load them for everyone.
+  const t = useDictionary(lang);
   const currency = useCurrency();
 
   if (isRussianOnly(path) && !inCabinet) return null;
@@ -117,12 +118,18 @@ export function LanguageSwitch({
     if (user) void untypedSupabase.rpc("set_preferred_language", { p_lang: target });
   };
 
+  // The texts of the languages to pick from, so that the choice changes the page
+  // at once; one that does not come is asked for again by the choice itself.
+  const prepare = (open: boolean) => {
+    if (open) for (const l of SITE_LANGS) void loadDictionary(l).catch(() => null);
+  };
+
   const sign = (c: Currency) => (c === "KGS" ? t.currency.som : CURRENCY_SIGNS[c]);
   const label =
     "px-2.5 pb-1 pt-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground";
 
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={prepare}>
       <DropdownMenuTrigger
         aria-label={
           inCabinet

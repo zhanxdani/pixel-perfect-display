@@ -10,11 +10,11 @@ import { HotelEditor } from "@/components/hotels/cabinet/HotelEditor";
 import { HotelList } from "@/components/hotels/cabinet/HotelList";
 import type { GoTo } from "@/components/hotels/cabinet/search";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useHostHotels } from "@/lib/hotelCabinet";
 import { useStaffHotelHost, type StaffHotelHost } from "@/lib/hotelsStaff";
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 const o = t.owner;
 
 /**

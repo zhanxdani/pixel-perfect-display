@@ -14,6 +14,7 @@ import { ModeBadge } from "@/components/auth/ModeBadge";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useOrganizerNewBookingsCount } from "@/lib/booking";
 import { useAuth } from "@/lib/auth";
 import { setActiveMode } from "@/lib/mode";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/organizer/_cabinet")({
   ),
 });
 
-const t = ru.cabinet.organizer.nav;
+const t = staffTexts.organizer.nav;
 
 const items = [
   { to: "/organizer", label: t.home, icon: Home, exact: true },
@@ -46,7 +47,12 @@ const items = [
   { to: "/organizer/profile", label: t.profile, icon: UserRound, exact: false },
   { to: "/organizer/plan", label: t.plan, icon: BadgePercent, exact: false },
   // Behind the flag league_discounts (docs/xp.md, «Награды»).
-  { to: "/organizer/discounts", label: ru.leagueDiscounts.nav, icon: Percent, exact: false },
+  {
+    to: "/organizer/discounts",
+    label: staffTexts.leagueDiscounts.nav,
+    icon: Percent,
+    exact: false,
+  },
 ] as const;
 
 function OrganizerCabinetLayout() {
@@ -149,7 +155,7 @@ function CountBadge({
 }) {
   return (
     <span
-      aria-label={label ?? ru.cabinet.organizer.bookings.newBadge.replace("{count}", String(count))}
+      aria-label={label ?? staffTexts.organizer.bookings.newBadge.replace("{count}", String(count))}
       className={cn(
         "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[11px] font-bold leading-none text-destructive-foreground",
         className,

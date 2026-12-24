@@ -11,10 +11,10 @@ import {
   SelectField,
   table,
   TableMessage,
-  Tabs,
   Tag,
   Thumb,
 } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { CategoryDialog, ItemDialog, SellerDialog } from "@/components/admin/shop/ShopDialogs";
 import {
   ApplicationsTab,
@@ -41,9 +41,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatWa } from "@/lib/contactLinks";
 import { errorText } from "@/lib/errors";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import {
   SHOP_ON,
   shopCategoryPayload,
@@ -78,7 +79,7 @@ import { cn } from "@/lib/utils";
  * Every change goes through an admin_* or staff_* function and to the journal.
  */
 
-const t = ru.admin.shop;
+const t = staffTexts.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 
@@ -108,7 +109,7 @@ type Search = {
 };
 
 export const Route = createFileRoute("/admin/shop")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.shop.title} — Tourricon`),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(TABS.includes(s["tab"] as Tab) && s["tab"] !== "requests"
       ? { tab: s["tab"] as Exclude<Tab, "requests"> }
@@ -162,7 +163,7 @@ function ShopAdminPage() {
       {isAdmin ? <ShopSwitchRow asCard /> : null}
       <SiteRentSwitch />
 
-      <Tabs<Tab>
+      <SegmentedTabs<Tab>
         value={tab}
         onChange={(v) =>
           void navigate({ search: v === "requests" ? {} : { tab: v }, replace: true })

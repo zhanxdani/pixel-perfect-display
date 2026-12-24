@@ -31,6 +31,7 @@ import { ErrorBlock } from "@/components/LoadingBlock";
 import { TourView } from "@/components/tours/TourView";
 import { SITE_LANGS, type SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   adminErrorMessage,
   canShowTour,
@@ -54,7 +55,7 @@ import { cn } from "@/lib/utils";
 import { TourPageSkeleton } from "@/components/Skeletons";
 import { editFieldNames, useTourModerationEdits } from "@/lib/tours";
 
-const t = ru.admin.tour;
+const t = staffTexts.admin.tour;
 
 type Done = keyof typeof t.done;
 
@@ -154,7 +155,9 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <TourStatusBadge status={a.status} />
-              {a.edited_after_review ? <Tag tone="warning">{ru.admin.tours.edited}</Tag> : null}
+              {a.edited_after_review ? (
+                <Tag tone="warning">{staffTexts.admin.tours.edited}</Tag>
+              ) : null}
             </div>
             <h1 className="mt-1.5 text-[18px] font-bold leading-snug text-foreground">
               {a.page.title}
@@ -218,8 +221,8 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 type="button"
                 onClick={() => openDialog("delete")}
                 disabled={busy}
-                aria-label={ru.admin.tours.delete}
-                title={ru.admin.tours.delete}
+                aria-label={staffTexts.admin.tours.delete}
+                title={staffTexts.admin.tours.delete}
                 className={cn(button, "w-10 px-0 text-destructive hover:bg-destructive/5")}
               >
                 <Trash2 className="h-4 w-4" />
@@ -265,7 +268,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 )}
               >
                 <EyeOff className="h-4 w-4" />
-                {ru.admin.tours.hide}
+                {staffTexts.admin.tours.hide}
               </button>
             ) : null}
             {translationEdited ? (
@@ -298,7 +301,7 @@ export function AdminTourScreen({ tourId, fromQueue }: { tourId: string; fromQue
                 ) : (
                   <Eye className="h-4 w-4" />
                 )}
-                {ru.admin.tours.show}
+                {staffTexts.admin.tours.show}
               </button>
             ) : null}
           </div>

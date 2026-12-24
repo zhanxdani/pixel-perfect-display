@@ -1,9 +1,9 @@
 import { dictionary, formatNumberIn, localePath, SITE_LANGS, type SiteLang } from "@/i18n";
 import { hotelPlace, type HotelPage, type HotelsList, type HotelsSearch } from "@/lib/hotels";
 import { breadcrumbs, itemList, jsonLd, type JsonLdNode } from "@/lib/jsonld";
-import { hotelsListed, staticHead } from "@/lib/pageSeo";
+import { staticHead } from "@/lib/pageSeo";
 import { absolute, alternates, INDEX_DEMO_CONTENT, notFoundHead, seo } from "@/lib/seo";
-import type { SiteFlagsAnswer } from "@/lib/siteFlags";
+import { searchLangs, type SiteFlagsAnswer } from "@/lib/siteFlags";
 
 /*
  * head() of «Отели» (docs/hotels-plan.md, О5): in search only once the section
@@ -20,21 +20,19 @@ const trail = (lang: SiteLang, last?: { name: string; path: string }) => {
   return last ? [...base, last] : base;
 };
 
-/** The languages the section is open in: the others are not named to the robots. */
-const openLangs = (flags: SiteFlagsAnswer | undefined) =>
-  SITE_LANGS.filter((l) => hotelsListed(flags, l));
-
 const sampleHidden = (h: { is_sample: boolean }) => h.is_sample && !INDEX_DEMO_CONTENT;
 
 export function hotelsHead(
   lang: SiteLang,
   search: HotelsSearch,
-  data: { list: HotelsList | null; flags: SiteFlagsAnswer } | undefined,
+  data: { list: HotelsList | null; flags: SiteFlagsAnswer | null } | undefined,
 ) {
-  const listed = hotelsListed(data?.flags, lang) && Object.keys(search).length === 0;
+  // The others are not named to the robots.
+  const langs = searchLangs(data?.flags, "hotels");
+  const listed = langs.includes(lang) && Object.keys(search).length === 0;
   const items = listed ? (data?.list?.items ?? []).filter((h) => !sampleHidden(h)) : [];
   return staticHead(lang, "hotels", "/hotels", {
-    langs: openLangs(data?.flags),
+    langs,
     robots: listed ? "index,follow" : "noindex,follow",
     nodes: [
       itemList(
@@ -102,12 +100,13 @@ function lodgingNode(lang: SiteLang, h: HotelPage, path: string): JsonLdNode {
 export function hotelHead(
   lang: SiteLang,
   slug: string,
-  data: { hotel: HotelPage | null | undefined; flags: SiteFlagsAnswer } | undefined,
+  data: { hotel: HotelPage | null | undefined; flags: SiteFlagsAnswer | null } | undefined,
 ) {
   if (!data) return notFoundHead();
   const d = dictionary(lang);
   const path = `/hotels/${slug}`;
   const h = data.hotel;
+  const open = searchLangs(data.flags, "hotels");
   if (!h) {
     return {
       meta: seo({
@@ -116,15 +115,13 @@ export function hotelHead(
         path: localePath(lang, path),
         lang,
         // A failed read (undefined) does not take a good property out of search.
-        robots:
-          h === undefined && hotelsListed(data.flags, lang) ? "index,follow" : "noindex,follow",
+        robots: h === undefined && open.includes(lang) ? "index,follow" : "noindex,follow",
       }),
       links: alternates(path, lang),
     };
   }
   // Without a translation the page shows the Russian text: only the Russian one is for search.
   const langs = SITE_LANGS.filter((l) => l === "ru" || h.langs?.includes(l));
-  const open = openLangs(data.flags);
   const listed = open.includes(lang) && langs.includes(lang) && !h.preview && !sampleHidden(h);
   const from =
     h.price_from === null

@@ -12,7 +12,7 @@ import {
   Toggle,
 } from "@/components/admin/about/AboutAdminUi";
 import { valueIcon } from "@/components/about/icons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   ABOUT_PHOTO_LIMITS,
   removeAboutFiles,
@@ -26,8 +26,8 @@ import {
 import { MediaFileError } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.texts;
-const a = ru.admin.about;
+const t = staffTexts.admin.about.texts;
+const a = staffTexts.admin.about;
 
 export type DraftSetter = <K extends keyof AboutSettingsPayload>(
   key: K,
@@ -71,7 +71,7 @@ export function TextsTab({
       onUploaded(url);
       set("hero_image_url", url);
     } catch (e) {
-      setPhotoError(e instanceof MediaFileError ? e.message : ru.admin.home.uploadFailed);
+      setPhotoError(e instanceof MediaFileError ? e.message : staffTexts.admin.home.uploadFailed);
     } finally {
       setUploading(false);
     }

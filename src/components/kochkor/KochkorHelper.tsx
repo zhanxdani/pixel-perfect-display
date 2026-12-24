@@ -33,7 +33,10 @@ import {
   useLang,
   type Dict,
   type SiteLang,
+  loadDictionary,
+  useDictionary,
 } from "@/i18n";
+import { dbErrorMessage } from "@/i18n/errors";
 import { track, trackTourCardClick } from "@/lib/analytics";
 import { submitTourRequest } from "@/lib/tourDemand";
 import { fetchPlaceWeather, formatTemp } from "@/lib/weather";
@@ -207,7 +210,7 @@ export function KochkorHelper() {
   // The chat's language: the page's one until the person picks another with the flag.
   const [chosenLang, setChosenLang] = useState<SiteLang | null>(null);
   const lang = chosenLang ?? pageLang;
-  const dict = dictionary(lang);
+  const dict = useDictionary(lang);
   const t = dict.ram;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -674,11 +677,26 @@ export function KochkorHelper() {
   const switchLang = (next: SiteLang, how: "flag" | "back" = "flag", label?: string) => {
     if (next === lang || busy.current) return;
     track("kochkor_lang", { from: lang, to: next, how });
-    setChosenLang(next);
     if (label) add("user", [{ text: label }]);
-    const s = speaker(next);
-    void answer(() => [{ text: s.t.chatLang.switched, chips: s.menuChips() }], s);
+    void speak(next, (s) =>
+      answer(() => [{ text: s.t.chatLang.switched, chips: s.menuChips() }], s),
+    );
   };
+
+  /** Goes on in another language once its texts are here (src/i18n/index.ts); without them it stays with this one and says so. */
+  async function speak(next: SiteLang, then: (s: ReturnType<typeof speaker>) => Promise<void>) {
+    busy.current = true;
+    const ready = await loadDictionary(next).then(
+      () => true,
+      () => false,
+    );
+    busy.current = false;
+    if (!ready) {
+      return answer(() => [{ text: dbErrorMessage(null, lang, {}), chips: [sp.backChip] }]);
+    }
+    setChosenLang(next);
+    return then(speaker(next));
+  }
 
   const sendText = () => {
     const text = draft.trim();
@@ -698,21 +716,21 @@ export function KochkorHelper() {
     }
     const from = lang;
     track("kochkor_lang", { from, to: typed, how: "text" });
-    setChosenLang(typed);
-    const s = speaker(typed);
     const back: Chip = {
-      label: dictionary(from).ram.chatLang.back,
+      label: dict.ram.chatLang.back,
       action: { t: "lang", lang: from },
     };
-    void answer(async () => {
-      const parts = await s.answerText(text, intent);
-      const last = parts.at(-1);
-      return [
-        { text: s.t.chatLang.detected },
-        ...parts.slice(0, -1),
-        ...(last ? [{ ...last, chips: [...(last.chips ?? []), back] }] : []),
-      ];
-    }, s);
+    void speak(typed, (s) =>
+      answer(async () => {
+        const parts = await s.answerText(text, intent);
+        const last = parts.at(-1);
+        return [
+          { text: s.t.chatLang.detected },
+          ...parts.slice(0, -1),
+          ...(last ? [{ ...last, chips: [...(last.chips ?? []), back] }] : []),
+        ];
+      }, s),
+    );
   };
 
   const openPanel = () => {

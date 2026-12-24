@@ -3,9 +3,9 @@ import { ArrowLeft } from "lucide-react";
 import { TourStatusBadge } from "@/components/admin/AdminUi";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { TourEditor } from "@/components/tours/TourEditor";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAdminTour, useCanEditTours } from "@/lib/admin";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useEditableTour } from "@/lib/tours";
 
 /**
@@ -18,13 +18,11 @@ type Search = { from?: "queue" };
 export const Route = createFileRoute("/admin/tours/$tourId_/edit")({
   validateSearch: (search: Record<string, unknown>): Search =>
     search["from"] === "queue" ? { from: "queue" } : {},
-  head: () => ({
-    meta: [{ title: `${ru.tourEditor.moderator.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.tourModerator.title} — Tourricon`),
   component: AdminEditTourPage,
 });
 
-const t = ru.tourEditor.moderator;
+const t = staffTexts.tourModerator;
 
 function AdminEditTourPage() {
   const { tourId } = Route.useParams();
@@ -55,8 +53,12 @@ function AdminEditTourPage() {
     return (
       <div>
         {back}
-        <h1 className="mt-4 text-[24px] font-bold text-foreground">{ru.admin.tour.notFound}</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">{ru.admin.tour.notFoundText}</p>
+        <h1 className="mt-4 text-[24px] font-bold text-foreground">
+          {staffTexts.admin.tour.notFound}
+        </h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          {staffTexts.admin.tour.notFoundText}
+        </p>
       </div>
     );
   }
@@ -70,7 +72,7 @@ function AdminEditTourPage() {
           <TourStatusBadge status={a.status} />
           {a.page.organizer ? (
             <span className="text-[14px] text-muted-foreground">
-              {ru.admin.tour.organizer.replace("{name}", a.page.organizer.display_name)}
+              {staffTexts.admin.tour.organizer.replace("{name}", a.page.organizer.display_name)}
             </span>
           ) : null}
         </div>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AdminPageHeader, Tabs } from "@/components/admin/AdminUi";
+import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { ChatFilterTerms } from "@/components/admin/ChatFilterTerms";
 import { ChatReports } from "@/components/admin/ChatReports";
 import { ChatSignals } from "@/components/admin/ChatSignals";
@@ -43,7 +44,7 @@ function ChatSafetyPage() {
   return (
     <div>
       <AdminPageHeader title="Переписка" />
-      <Tabs
+      <SegmentedTabs
         value={tab}
         onChange={(next) => void navigate({ search: { tab: next }, replace: true })}
         items={[

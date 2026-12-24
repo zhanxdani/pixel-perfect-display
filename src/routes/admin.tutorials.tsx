@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import {
   formatDuration,
   tutorialHasVideo,
@@ -31,11 +32,11 @@ import {
 } from "@/lib/tutorials";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.tutorials;
+const t = staffTexts.admin.tutorials;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 export const Route = createFileRoute("/admin/tutorials")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.tutorials.title} — Tourricon`),
   component: TutorialsAdminPage,
 });
 

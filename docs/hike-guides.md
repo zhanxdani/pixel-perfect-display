@@ -163,7 +163,7 @@
 | Страница сайта       | `src/components/guides/GuidesPage.tsx`, маршруты `guides.tsx`, `en.guides.tsx`, `ky.guides.tsx`, загрузчик `src/lib/hikeGuidesPage.ts` |
 | Флаг                 | `hike_guides` в `ROLLOUT_FLAGS` (`src/lib/siteFlags.ts`)                                                                               |
 | Sitemap              | `flagPages` в `src/lib/sitemap.ts`                                                                                                     |
-| Тексты интерфейса    | `admin.hikeGuides`, `guides`, `seo.pages.guides` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`                                                  |
+| Тексты интерфейса    | `guides`, `seo.pages.guides` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; `admin.hikeGuides` в `src/i18n/staffTexts.ts`                       |
 
 ## Тесты
 

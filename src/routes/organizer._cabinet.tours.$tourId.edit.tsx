@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { TourEditor, TourEditorHeader } from "@/components/tours/TourEditor";
 import { TourTranslationEditor } from "@/components/tours/TourTranslationEditor";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
 import { useCabinetT } from "@/i18n/cabinet";
 import { tourErrorMessage, useEditableTour } from "@/lib/tours";
 import { translationTargets } from "@/lib/translations";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/edit")({
     ...(STEPS.includes(search["step"] as WizardStep) ? { step: search["step"] as WizardStep } : {}),
   }),
   head: () => ({
-    meta: [{ title: `${ru.tourEditor.editTitle} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ru").tourEditor.editTitle} — Tourricon` }, noindex()],
   }),
   component: EditTourPage,
 });

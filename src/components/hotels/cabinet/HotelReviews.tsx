@@ -13,7 +13,7 @@ import {
 } from "@/components/hotels/styles";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatBookingDate } from "@/lib/booking";
 import {
   HOTEL_LIMITS,
@@ -24,7 +24,7 @@ import {
 } from "@/lib/hotelCabinet";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.reviews;
+const t = staffTexts.hotelCabinet.reviews;
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   day: "numeric",
   month: "long",

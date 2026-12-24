@@ -19,13 +19,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { errorText } from "@/lib/errors";
 import { useDeleteHeroMedia, useSetActiveHeroMedia } from "@/lib/livingHome";
 import { cn } from "@/lib/utils";
 import type { AdminHeroMedia } from "@/types/living";
 
-const t = ru.admin.home;
+const t = staffTexts.admin.home;
 
 /** Every background: the active one first, then the newest. */
 export function HeroMediaHistory({

@@ -24,7 +24,7 @@ import { pageRobots, type PageFacts } from "@/lib/pageLangs";
 import { partnerDescription, type Partner } from "@/lib/partners";
 import type { PublicReview } from "@/lib/reviews";
 import { alternates, notFoundHead, seo, type Robots } from "@/lib/seo";
-import type { SiteFlagsAnswer } from "@/lib/siteFlags";
+import { searchLangs, type SiteFlagsAnswer } from "@/lib/siteFlags";
 import type { ContestEntryPage, ContestPage } from "@/types/contests";
 import type { OrganizerPage } from "@/types/i18n";
 
@@ -412,21 +412,24 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
   });
 }
 
-/* ---------------- «Отельный бизнес» ---------------- */
+/* ---------------- Pages behind a rollout flag ---------------- */
 
 /**
- * /hotel-business (docs/hotels-plan.md, О3): in search only once the section
- * is open to everyone in the page's language — until then visitors see that it
- * is closed.
+ * A page behind a flag (docs/seo.md, «Страница за выключателем»): in search
+ * only once the flag is open to everyone in the page's language, and the
+ * robots are named only the languages it is open in (searchLangs).
  */
-export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | undefined) {
-  return staticHead(lang, "hotelBusiness", "/hotel-business", {
-    ...(hotelsListed(flags, lang) ? {} : { robots: "noindex,follow" as const }),
+export const flaggedHead = (
+  lang: SiteLang,
+  page: StaticPage,
+  path: string,
+  langs: readonly SiteLang[],
+) =>
+  staticHead(lang, page, path, {
+    langs,
+    ...(langs.includes(lang) ? {} : { robots: "noindex,follow" as const }),
   });
-}
 
-/** «Отели» are open to every visitor in this language: only then in search. */
-export function hotelsListed(flags: SiteFlagsAnswer | undefined, lang: SiteLang): boolean {
-  const rollout = flags?.hotels;
-  return rollout?.audience === "all" && (!rollout.langs?.length || rollout.langs.includes(lang));
-}
+/** /hotel-business (docs/hotels-plan.md, О3). */
+export const hotelBusinessHead = (lang: SiteLang, flags: SiteFlagsAnswer | null | undefined) =>
+  flaggedHead(lang, "hotelBusiness", "/hotel-business", searchLangs(flags, "hotels"));

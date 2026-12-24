@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   checkImageFile,
@@ -27,7 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdminCategoryPhoto } from "@/types/living";
 
-const t = ru.admin.references;
+const t = staffTexts.admin.references;
 
 /** A category with its photo columns (docs/living-home.md). */
 export type CategoryWithCover = {
@@ -132,7 +133,7 @@ function CoverForm({
         ...s,
         busy: false,
         progress: null,
-        error: e instanceof MediaFileError ? e.message : ru.admin.home.uploadFailed,
+        error: e instanceof MediaFileError ? e.message : staffTexts.admin.home.uploadFailed,
       }));
     }
   };
@@ -181,7 +182,7 @@ function CoverForm({
           focalX={slot.url ? focal.x : 50}
           focalY={slot.url ? focal.y : 50}
           onFocal={slot.url ? (x, y) => setFocal({ x, y }) : undefined}
-          label={`${ru.admin.home.focal}: ${focal.x}% × ${focal.y}%. ${t.focalHint}`}
+          label={`${staffTexts.admin.home.focal}: ${focal.x}% × ${focal.y}%. ${t.focalHint}`}
           className={cn("aspect-[16/9] rounded-[12px]", !slot.url && tourPhoto && "opacity-60")}
         >
           <div className="hero-overlay pointer-events-none absolute inset-0" />
@@ -192,7 +193,7 @@ function CoverForm({
             <span className="absolute inset-0 flex items-center justify-center gap-2 bg-background/70 text-[14px] font-semibold text-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {slot.progress === null
-                ? ru.admin.home.checking
+                ? staffTexts.admin.home.checking
                 : t.uploading.replace("{n}", String(slot.progress))}
             </span>
           ) : null}

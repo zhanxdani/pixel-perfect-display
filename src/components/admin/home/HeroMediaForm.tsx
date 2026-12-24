@@ -7,6 +7,7 @@ import { emptySlot, type SlotState } from "@/components/admin/home/slot";
 import { HeroFrames } from "@/components/admin/home/HeroFrames";
 import { FormAlert } from "@/components/auth/AuthForm";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   captureVideoFrame,
@@ -24,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdminHeroMedia, HeroMediaKind } from "@/types/living";
 
-const t = ru.admin.home;
+const t = staffTexts.admin.home;
 
 const IMAGE_ACCEPT = MEDIA_LIMITS.imageTypes.join(",");
 

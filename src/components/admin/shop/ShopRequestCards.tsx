@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { waDigits, waLink } from "@/lib/contactLinks";
 import { errorText } from "@/lib/errors";
@@ -27,7 +28,7 @@ import { cn } from "@/lib/utils";
  * only with a reason.
  */
 
-const t = ru.admin.shop;
+const t = staffTexts.admin.shop;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
 

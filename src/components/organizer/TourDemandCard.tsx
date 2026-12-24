@@ -1,9 +1,10 @@
 import { Search } from "lucide-react";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useTourDemand, type TourDemandRow } from "@/lib/tourDemand";
 import { plural } from "@/lib/tours";
 
-const t = ru.cabinet.organizer.home.demand;
+const t = staffTexts.organizer.home.demand;
 const MONTHS = Array.from({ length: 12 }, (_, i) =>
   new Intl.DateTimeFormat("ru-RU", { month: "long" }).format(new Date(Date.UTC(2026, i, 15))),
 );

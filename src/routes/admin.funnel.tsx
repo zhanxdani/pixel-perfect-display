@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Minus } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { AdminPageHeader, Tabs, table, TableMessage } from "@/components/admin/AdminUi";
+import { AdminPageHeader, table, TableMessage } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TrendChart, type TrendPoint } from "@/components/charts/TrendChart";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   change,
   FUNNEL_WEEKS,
@@ -16,13 +17,13 @@ import {
   type FunnelRow,
   type FunnelWeeks,
 } from "@/lib/funnel";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.funnel;
+const t = staffTexts.admin.funnel;
 
 export const Route = createFileRoute("/admin/funnel")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.funnel.title} — Tourricon`),
   component: FunnelPage,
 });
 
@@ -85,14 +86,14 @@ function FunnelPage() {
 
       <div className="mb-2 flex flex-wrap items-start gap-x-4">
         <div aria-label={t.period} role="group" className="min-w-0 max-w-full">
-          <Tabs
+          <SegmentedTabs
             value={String(weeks)}
             onChange={(v) => setWeeks(Number(v) as FunnelWeeks)}
             items={FUNNEL_WEEKS.map((w) => ({ value: String(w), label: fill(t.weeks, { n: w }) }))}
           />
         </div>
         <div aria-label={t.group} role="group" className="min-w-0 max-w-full">
-          <Tabs
+          <SegmentedTabs
             value={group}
             onChange={setGroup}
             items={GROUPS.map((g) => ({ value: g, label: t.groups[g] }))}

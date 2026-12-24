@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Tag } from "@/components/admin/AdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { formatPrice } from "@/lib/organizer";
 import {
@@ -16,7 +17,7 @@ import {
 } from "@/lib/tourDiff";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.tourDiff;
+const t = staffTexts.admin.tourDiff;
 const f = t.fields;
 
 type Section = { key: string; title: string; changed: boolean; body: ReactNode };

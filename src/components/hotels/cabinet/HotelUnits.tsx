@@ -23,6 +23,7 @@ import {
 } from "@/components/hotels/styles";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   HOTEL_LIMITS,
   HOTEL_MEALS,
@@ -50,7 +51,7 @@ import { cn } from "@/lib/utils";
  * button, apart from the property; its special prices — at once.
  */
 
-const t = ru.hotelCabinet.units;
+const t = staffTexts.hotelCabinet.units;
 
 /** The places of a property; `edit` opens one of them, or a new one (null). */
 export function HotelUnitList({
@@ -61,7 +62,7 @@ export function HotelUnitList({
   edit: (unit: string | null) => void;
 }) {
   return (
-    <Section title={ru.hotelCabinet.form.steps.units}>
+    <Section title={staffTexts.hotelCabinet.form.steps.units}>
       <p className="-mt-3 text-[15px] text-muted-foreground">{t.lead}</p>
       {hotel.units.length ? (
         <ul className="flex flex-col gap-3">
@@ -402,10 +403,10 @@ export function HotelUnitForm({
       <ConfirmDialog
         open={leaving}
         onOpenChange={setLeaving}
-        title={ru.hotelCabinet.form.leave.title}
-        text={ru.hotelCabinet.form.leave.text}
-        confirm={ru.hotelCabinet.form.leave.leave}
-        cancel={ru.hotelCabinet.form.leave.stay}
+        title={staffTexts.hotelCabinet.form.leave.title}
+        text={staffTexts.hotelCabinet.form.leave.text}
+        confirm={staffTexts.hotelCabinet.form.leave.leave}
+        cancel={staffTexts.hotelCabinet.form.leave.stay}
         onConfirm={onClose}
       />
     </div>

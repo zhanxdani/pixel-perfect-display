@@ -9,7 +9,7 @@
 #   PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-types.sh          # writes the file
 #   PG_ADMIN_URL=postgresql://postgres:postgres@127.0.0.1:5432/postgres scripts/gen-types.sh --check  # fails if the file is stale
 #
-# Needs psql, node >= 20, a local PostgreSQL superuser and, once,
+# Needs psql, node >= 22.12, a local PostgreSQL superuser and, once,
 # «npm ci» in scripts/gen-types. Never point it at production: the database
 # «tourricon_types» is dropped and created again.
 set -euo pipefail

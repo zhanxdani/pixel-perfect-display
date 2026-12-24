@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   partnerPayload,
@@ -38,13 +39,13 @@ import {
   type Partner,
 } from "@/lib/partners";
 import { cn } from "@/lib/utils";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 
-const t = ru.admin.partners;
+const t = staffTexts.admin.partners;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 export const Route = createFileRoute("/admin/partners")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.partners.title} — Tourricon`),
   component: PartnersAdminPage,
 });
 

@@ -33,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { whatsappLink } from "@/lib/booking";
 import {
   canHostCancel,
@@ -48,7 +49,7 @@ import {
 import { formatPrice } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.requests;
+const t = staffTexts.hotelCabinet.requests;
 
 const statusTone: Record<HotelRequestStatus, string> = {
   new: "bg-warning/15 text-foreground",

@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AdminPageHeader, dialogButton, Tabs, Tag } from "@/components/admin/AdminUi";
+import { AdminPageHeader, dialogButton, Tag } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import {
@@ -15,7 +16,8 @@ import {
 import { TableSkeleton } from "@/components/Skeletons";
 import { LeagueBadge } from "@/components/xp/LeagueBadge";
 import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import staffTexts from "@/i18n/staffTexts";
+import { staffHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import type { LangText } from "@/lib/xp";
 import {
@@ -45,12 +47,12 @@ import {
 
 type Tab = "rules" | "limits" | "leagues" | "achievements" | "regions";
 
-const t = ru.admin.xp;
+const t = staffTexts.admin.xp;
 const st = t.settings;
 const LANGS = ["ru", "en", "ky"] as const;
 
 export const Route = createFileRoute("/admin/xp/settings")({
-  head: () => ({ meta: [{ title: `${st.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.xp.settings.title} — Tourricon`),
   component: SettingsPage,
 });
 
@@ -71,7 +73,7 @@ function SettingsPage() {
     <div>
       <AdminPageHeader title={st.title} />
       <p className="-mt-3 mb-4 max-w-[760px] text-[14px] text-muted-foreground">{st.hint}</p>
-      <Tabs
+      <SegmentedTabs
         value={tab}
         onChange={switchTab}
         items={(Object.keys(st.tabs) as Tab[]).map((value) => ({ value, label: st.tabs[value] }))}

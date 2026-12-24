@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { FriendsPage } from "@/components/social/FriendsPage";
-import ky from "@/i18n/ky";
 import { noindex } from "@/lib/seo";
 
 // Friends and the feed (docs/social.md).
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/ky/account/friends")({
       ? { tab: search["tab"] }
       : {},
   head: () => ({
-    meta: [{ title: `${ky.social.friends.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ky").social.friends.title} — Tourricon` }, noindex()],
   }),
   component: FriendsPage,
 });
