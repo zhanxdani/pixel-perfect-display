@@ -34,7 +34,7 @@
     <string name="auth_reason_hike">Жортуулду белгилөө үчүн кириңиз.</string>
     <string name="profile_title">Профиль</string>
     <string name="profile_guest_title">Tourricon\'го кириңиз</string>
-    <string name="profile_guest_text">Турга өтүнмөлөр, уюштуруучулар менен кат алышуу, XP упайлары жана сынактар — бир аккаунтта.</string>
+    <string name="profile_guest_text">Турга өтүнмөлөр, уюштуруучулар менен кат алышуу жана сынактар — бир аккаунтта.</string>
     <string name="profile_guest_signIn">Кирүү</string>
     <string name="profile_noName">Саякатчы</string>
     <string name="profile_section_travel">Саякаттар</string>
@@ -478,8 +478,10 @@
     <string name="chats_feed_xp_claimApproved">Жөө жүрүш арызыңыз жактырылды: +{xp} XP</string>
     <string name="chats_feed_xp_claimRejected">Жөө жүрүш арызыңыз четке кагылды</string>
     <string name="chats_feed_xp_claimInfo">Модератор жөө жүрүш арызыңызды тактап берүүнү суранат</string>
+    <string name="chats_feed_xp_claimReopened">Жөө жүрүш арызыңыз кайрадан текшерилүүдө</string>
     <string name="chats_feed_xp_battlePlace">«{region}» баттлда {place}-орунга көтөрүлдү</string>
-    <string name="chats_feed_xp_battleEnding">Сезондун аягына чейин калган күндөр: {days}. «{region}» облусуна {points} упай жетишпейт</string>
+    <string name="chats_feed_xp_battleEnding">Сезондун аягына чейин калган күндөр: {days}. «{region}» — бир орун жогору көтөрүлүү үчүн жетишпеген упай: {points}</string>
+    <string name="chats_feed_xp_battleLeading">Сезондун аягына чейин калган күндөр: {days}. «{region}» биринчи орунда — аны сактап калыңыз!</string>
     <string name="chats_feed_xp_battleOther">Облустар баттлынын жаңылыктары</string>
     <string name="chats_feed_xp_seasonResult">Сезондун жыйынтыгы: «{region}» — {place}-орун</string>
     <string name="chats_push_offer_title">Уюштуруучу жооп бергенде билдирели?</string>
@@ -793,6 +795,7 @@
     <string name="battle_home_claims_refused">кабыл алынган жок: %1$s</string>
     <string name="battle_home_claims_waiting">тармакты күтүүдө: %1$s</string>
     <string name="battle_home_closed_next">Кийинки «%1$s» сезону %2$s башталат.</string>
+    <string name="battle_home_closed_soon">Кийинки сезонду ушул жерден жарыялайбыз.</string>
     <string name="battle_home_closed_text">Турлар жана жортуулдар үчүн тажрыйба адаттагыдай эсептелет. Кийинки сезонду ушул жерден жарыялайбыз.</string>
     <string name="battle_home_closed_title">Азыр сезон жүрбөй жатат</string>
     <string name="battle_home_contest_kicker">Фотоконкурс · %1$s</string>

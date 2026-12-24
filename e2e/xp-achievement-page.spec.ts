@@ -161,6 +161,28 @@ test("the server could not read the page: the browser asks again, for a guest to
   }
 });
 
+test("hidden from the battle's ranking: its badge has no page and is not shared as one", async ({
+  page,
+}) => {
+  privacy("everyone");
+  sql(`insert into public.battle_participants (user_id, battle_region, show_in_ranking, join_no)
+       values ('${uid}', 'naryn', true, 900001);
+       select public.xp_unlock_achievement('${uid}', 'battle_join', true)`);
+  const url = `${APP_URL}/u/${P.username}/a/battle_join`;
+  expect((await fetch(url)).status).toBe(200);
+  sql(`update public.battle_participants set show_in_ranking = false where user_id = '${uid}'`);
+  expect((await fetch(url)).status).toBe(404);
+
+  markXpSeen(P.email);
+  await signIn(page, P.email);
+  await open(page, "/account/xp");
+  await page.getByRole("button", { name: /^Поделиться: На поле боя$/ }).click();
+  await expect(page.getByRole("dialog").locator("input")).toHaveValue(
+    new RegExp(`/u/${P.username}\\?ref=1$`),
+  );
+  await signOut(page);
+});
+
 test("«только я», not unlocked, unknown: 404 with nothing of the person", async ({ page }) => {
   privacy("only_me");
   for (const path of [

@@ -1,7 +1,7 @@
 /* The «Профиль» tab (Features/Profile). */
 "profile.title" = "Profile";
 "profile.guest.title" = "Sign in to Tourricon";
-"profile.guest.text" = "Booking requests, chats with organizers, XP points and contests — in one account.";
+"profile.guest.text" = "Booking requests, chats with organizers and contests — in one account.";
 "profile.guest.signIn" = "Sign in";
 "profile.noName" = "Traveller";
 "profile.section.travel" = "Travel";

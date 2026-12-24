@@ -4226,8 +4226,11 @@ export const ru = {
       claimApproved: "Заявка на поход одобрена: +{xp} XP",
       claimRejected: "Заявка на поход отклонена",
       claimInfo: "Модератор просит уточнить заявку на поход",
-      battlePlace: "Область «{region}» поднялась на {place}-е место в батле",
-      battleEnding: "До конца сезона дней: {days}. Области «{region}» не хватает {points} очков",
+      claimReopened: "Заявка на поход снова на проверке",
+      battlePlace: "«{region}» теперь на {place}-м месте в батле",
+      battleEnding:
+        "До конца сезона дней: {days}. «{region}» — до места выше не хватает очков: {points}",
+      battleLeading: "До конца сезона дней: {days}. «{region}» на первом месте — удержите его!",
       battleOther: "Новости Батла областей",
       seasonResult: "Итоги сезона: «{region}» — {place}-е место",
     },

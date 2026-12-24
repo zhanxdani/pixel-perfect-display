@@ -167,7 +167,7 @@ fun BattleRoot() = Arena {
                                 Icons.Rounded.CloudOff, stringResource(R.string.battle_home_failed), battleErrorText(problem),
                                 stringResource(R.string.battle_action_retry),
                             ) { scope.launch { model.ask(force = true) } }
-                            Links(user != null, onSite = false)
+                            Links(user != null, isOpen = false)
                         }
                         return@Column
                     }
@@ -189,7 +189,7 @@ fun BattleRoot() = Arena {
                             Column(Modifier.weight(1f), Arrangement.spacedBy(Space.l)) {
                                 own()
                                 home.contest?.let { ContestBanner(it) }
-                                Links(user != null, onSite = home.battle.open)
+                                Links(user != null, isOpen = home.battle.open)
                             }
                             Column(Modifier.weight(1f), Arrangement.spacedBy(Space.l)) { race() }
                         }
@@ -197,7 +197,7 @@ fun BattleRoot() = Arena {
                         own()
                         race()
                         home.contest?.let { ContestBanner(it) }
-                        Links(user != null, onSite = home.battle.open)
+                        Links(user != null, isOpen = home.battle.open)
                     }
                 }
             }
@@ -270,6 +270,7 @@ private fun Mine(home: BattleHome, signedIn: Boolean, onJoin: () -> Unit) {
         }
         return
     }
+    if (!home.showsExperience) return
     val me = home.battle.me
     val xp = home.xp
     ArenaCard(highlighted = true, onClick = { navigator.push(Route.Xp) }) {
@@ -411,7 +412,7 @@ private fun Closed(battle: Battle) = ArenaCard {
         val next = battle.next
         Quiet(
             if (next == null) {
-                stringResource(R.string.battle_home_closed_text)
+                stringResource(if (battle.open) R.string.battle_home_closed_text else R.string.battle_home_closed_soon)
             } else {
                 stringResource(
                     R.string.battle_home_closed_next, next.names.text(format.language),
@@ -577,9 +578,9 @@ private fun ContestBanner(contest: ContestCard) {
     }
 }
 
-/** [onSite]: the site has no page of the battle while it is off. */
+/** [isOpen]: the site has no page of the battle and nothing of experience while it is off. */
 @Composable
-private fun Links(signedIn: Boolean, onSite: Boolean) {
+private fun Links(signedIn: Boolean, isOpen: Boolean) {
     val navigator = LocalNavigator.current
     val experience: @Composable () -> Unit = {
         ListRow(stringResource(R.string.battle_xp_title), Icons.Rounded.MilitaryTech) { navigator.push(Route.Xp) }
@@ -590,8 +591,8 @@ private fun Links(signedIn: Boolean, onSite: Boolean) {
     RowGroup(
         listOfNotNull(
             { ListRow(stringResource(R.string.battle_contests_title), Icons.Rounded.PhotoLibrary) { navigator.push(Route.Contests) } },
-            experience.takeIf { signedIn },
-            site.takeIf { onSite },
+            experience.takeIf { signedIn && isOpen },
+            site.takeIf { isOpen },
         ),
     )
 }

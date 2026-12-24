@@ -23,7 +23,9 @@ import {
   useDecideXpClaim,
   useStaffXpClaims,
   useTakeXpClaim,
+  useUndoXpClaim,
   XP_CLAIM_REJECT_REASONS,
+  XP_CLAIM_UNDO_MS,
   type StaffQueueStatus,
   type StaffXpClaim,
   type XpClaimDecision,
@@ -116,6 +118,11 @@ export function XpClaimsAdmin() {
                 claim={c}
                 pct={pct}
                 onDecided={(next) => setKept((prev) => ({ ...prev, [next.id]: next }))}
+                onUndone={(id) =>
+                  setKept((prev) =>
+                    Object.fromEntries(Object.entries(prev).filter(([k]) => k !== id)),
+                  )
+                }
               />
             </li>
           ))}
@@ -129,10 +136,12 @@ function ClaimRow({
   claim: c,
   pct,
   onDecided,
+  onUndone,
 }: {
   claim: StaffXpClaim;
   pct: number;
   onDecided: (claim: StaffXpClaim) => void;
+  onUndone: (id: string) => void;
 }) {
   const { user, profile } = useAuth();
   const me = user?.id ?? null;
@@ -141,6 +150,13 @@ function ClaimRow({
   const own = c.user_id === me;
   const takenByOther = !!c.claimed_by && c.claimed_by !== me;
   const canDecide = isOpen(c) && !own && (!takenByOther || admin);
+  // staff_undo_xp_claim: a moderator — their own decision within a day, the admin — any.
+  const canUndo =
+    !own &&
+    (admin ||
+      (c.decided_by === me &&
+        !!c.decided_at &&
+        Date.now() - Date.parse(c.decided_at) < XP_CLAIM_UNDO_MS));
   const place = claimPlace(c);
 
   const onTake = () =>
@@ -240,7 +256,7 @@ function ClaimRow({
       {canDecide ? (
         <DecisionPanel claim={c} pct={pct} onDecided={onDecided} />
       ) : isOpen(c) ? null : (
-        <Decided claim={c} />
+        <Decided claim={c} canUndo={canUndo} onUndone={onUndone} />
       )}
     </article>
   );
@@ -517,7 +533,15 @@ function DecisionPanel({
   );
 }
 
-function Decided({ claim: c }: { claim: StaffXpClaim }) {
+function Decided({
+  claim: c,
+  canUndo,
+  onUndone,
+}: {
+  claim: StaffXpClaim;
+  canUndo: boolean;
+  onUndone: (id: string) => void;
+}) {
   return (
     <div className="mt-4 flex flex-col gap-1 border-t border-border pt-3 text-[14px] text-muted-foreground">
       <p>
@@ -531,6 +555,91 @@ function Decided({ claim: c }: { claim: StaffXpClaim }) {
       ) : null}
       {c.status === "rejected" && c.reason_code ? <p>{t.reasons[c.reason_code]}</p> : null}
       {c.staff_comment ? <p>{fill(t.staffComment, { text: c.staff_comment })}</p> : null}
+      {canUndo ? <UndoDecision claim={c} onUndone={onUndone} /> : null}
+    </div>
+  );
+}
+
+/** «Отменить решение»: says what it takes back, then asks once more (docs/xp-claims.md, «Отмена решения»). */
+function UndoDecision({
+  claim: c,
+  onUndone,
+}: {
+  claim: StaffXpClaim;
+  onUndone: (id: string) => void;
+}) {
+  const undo = useUndoXpClaim();
+  const [asking, setAsking] = useState(false);
+  const [comment, setComment] = useState("");
+  const id = `claim-${c.id}-undo`;
+
+  // mutateAsync: the row may leave the tab before the callbacks of mutate() would run.
+  const run = async () => {
+    try {
+      await undo.mutateAsync({ claimId: c.id, comment });
+      toast.success(t.undone);
+      onUndone(c.id);
+    } catch (e) {
+      toast.error(claimErrorText(e, t.errors));
+    }
+  };
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className={cn(
+          dialogButton,
+          "mt-2 self-start border border-border bg-card text-foreground hover:bg-secondary",
+        )}
+      >
+        {t.undo}
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex max-w-xl flex-col gap-2 rounded-[10px] bg-muted p-3">
+      <p className="text-foreground">{c.status === "approved" ? t.undoApproved : t.undoRejected}</p>
+      <label htmlFor={id} className="font-semibold text-foreground">
+        {t.undoComment}
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={1000}
+        value={comment}
+        onChange={(e) => setComment(e.target.value)}
+        aria-describedby={`${id}-hint`}
+        className={dialogField}
+      />
+      <p id={`${id}-hint`} className="text-[12px]">
+        {t.commentHint}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={undo.isPending}
+          onClick={() => void run()}
+          className={cn(
+            dialogButton,
+            "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          )}
+        >
+          {t.undo}
+        </button>
+        <button
+          type="button"
+          disabled={undo.isPending}
+          onClick={() => setAsking(false)}
+          className={cn(
+            dialogButton,
+            "border border-border bg-card text-foreground hover:bg-secondary",
+          )}
+        >
+          {t.undoKeep}
+        </button>
+      </div>
     </div>
   );
 }

@@ -36,7 +36,13 @@ data class BattleHome(
     val claimsOpen: Boolean = false,
     /** The photo contest of the moment. */
     val contest: ContestCard? = null,
-)
+) {
+    /**
+     * Experience and leagues are here where the battle is open to this person, as on the site
+     * (docs/xp.md, «Что видит путешественник»): until then it is counted and not shown.
+     */
+    val showsExperience: Boolean get() = battle.open
+}
 
 /** The places of the site and the rules of a claim: the form works in the mountains, where there is no network. */
 @Serializable

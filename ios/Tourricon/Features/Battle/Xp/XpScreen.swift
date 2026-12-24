@@ -9,11 +9,16 @@ struct XpScreen: View {
     @Environment(SessionStore.self) private var session
     @State private var data: Loadable<(MyXp, XpCatalog)> = .loading
     @State private var claimsOpen = false
+    /// Until the battle is open to the person the site has no such page
+    /// (docs/xp.md, «Что видит путешественник»).
+    @State private var isClosed = false
     @State private var profile = ProfileModel()
 
     var body: some View {
         ScrollView {
             switch data {
+            case _ where isClosed:
+                BattleNotice(symbol: "mountain.2", title: BT.s("home.closed.title"), text: BT.s("home.closed.soon"))
             case .loading:
                 BattleLoading()
             case .failed(let text):
@@ -36,6 +41,9 @@ struct XpScreen: View {
             async let xp = rpc(GetMyXp())
             async let catalog = rpc(GetXpCatalog())
             async let open = BattleFlags.claimsOpen(signedIn: session.isSignedIn)
+            async let battle = rpc(GetBattle())
+            isClosed = try await battle?.open != true
+            guard !isClosed else { return }
             guard let mine = try await xp, let all = try await catalog else {
                 data = .failed(BT.s("error.generic"))
                 return

@@ -273,6 +273,7 @@
 "home.claims.refused" = "not accepted: %@";
 "home.claims.waiting" = "waiting: %@";
 "home.closed.next" = "The next season, “%1$@”, starts on %2$@.";
+"home.closed.soon" = "The next season will be announced here.";
 "home.closed.text" = "Experience for tours and hikes is counted as usual. The next season will be announced here.";
 "home.closed.title" = "No season is running now";
 "home.contest.kicker" = "Photo contest · %@";

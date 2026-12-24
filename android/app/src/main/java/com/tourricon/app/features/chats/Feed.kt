@@ -71,11 +71,15 @@ private fun Context.xpText(data: JsonElement?): String {
         "claim_decided" -> when (data.at("status").text) {
             "approved" -> words(R.string.chats_feed_xp_claimApproved, "xp" to number("xp"))
             "info_requested" -> getString(R.string.chats_feed_xp_claimInfo)
+            // The moderator's decision was undone (docs/xp-claims.md).
+            "pending" -> getString(R.string.chats_feed_xp_claimReopened)
             else -> getString(R.string.chats_feed_xp_claimRejected)
         }
         "battle_region_place" -> words(R.string.chats_feed_xp_battlePlace, region, "place" to number("place"))
         "battle_season_ending" -> words(
-            R.string.chats_feed_xp_battleEnding, region, "days" to number("days_left"), "points" to number("points_needed"),
+            // Nothing to catch up: the region leads.
+            if (number("points_needed") == 0) R.string.chats_feed_xp_battleLeading else R.string.chats_feed_xp_battleEnding,
+            region, "days" to number("days_left"), "points" to number("points_needed"),
         )
         "season_result" -> words(R.string.chats_feed_xp_seasonResult, region, "place" to number("place"))
         else -> getString(R.string.chats_feed_xp_battleOther)

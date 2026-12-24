@@ -417,8 +417,15 @@ function LeaguesTab({
       return {
         code: x.code,
         ...(x.threshold !== before?.threshold ? { threshold: x.threshold } : {}),
-        ...(!same(x.names, before?.names) ? { names: x.names } : {}),
-        ...(!same(x.perks, before?.perks) ? { perks: x.perks } : {}),
+        ...(x.perks.esim_percent !== before?.perks.esim_percent ||
+        x.perks.organizer_discounts !== before?.perks.organizer_discounts
+          ? {
+              perks: {
+                esim_percent: x.perks.esim_percent,
+                organizer_discounts: x.perks.organizer_discounts,
+              },
+            }
+          : {}),
       };
     });
   const commit = () => save.mutate(items(), { onSuccess: state.done, onError: state.fail });
@@ -427,7 +434,7 @@ function LeaguesTab({
   // first sees how many (and who would get the legend achievement for good).
   const onSave = () => {
     state.start();
-    if (!changed.some((x, i) => x.threshold !== saved[i]?.threshold)) return commit();
+    if (!items().some((x) => x.threshold !== undefined)) return commit();
     preview.mutate(items(), { onSuccess: setConfirm, onError: state.fail });
   };
 
@@ -445,25 +452,9 @@ function LeaguesTab({
             data-league={x.code}
             className="flex flex-col gap-3 rounded-[12px] border border-border bg-card p-4 shadow-[var(--shadow-card)]"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div>
               <LeagueBadge league={x.code} name={x.names.ru || x.code} />
-              <span
-                title={l.colorHint}
-                className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground"
-              >
-                <span
-                  className="h-4 w-4 rounded-full border border-border"
-                  style={{ background: `var(${x.color_token})` }}
-                />
-                {x.color_token}
-              </span>
             </div>
-            <LangInputs
-              label={l.name}
-              max={60}
-              value={x.names}
-              onChange={(names) => patch(i, { names })}
-            />
             <div className="flex flex-wrap gap-4">
               <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
                 {l.threshold}
@@ -498,29 +489,20 @@ function LeaguesTab({
                 />
               </label>
             </div>
-            <div className="flex flex-wrap gap-4 text-[14px] text-muted-foreground">
-              {(
-                [
-                  ["organizer_discounts", l.organizerDiscounts],
-                  ["experienced_badge", l.experiencedBadge],
-                  ["special_frame", l.specialFrame],
-                ] as const
-              ).map(([k, label]) => (
-                <label key={k} className="inline-flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={x.perks[k]}
-                    onChange={(e) => patch(i, { perks: { ...x.perks, [k]: e.target.checked } })}
-                    className="h-4 w-4"
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
+            <label className="inline-flex items-center gap-2 text-[14px] text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={x.perks.organizer_discounts}
+                onChange={(e) =>
+                  patch(i, { perks: { ...x.perks, organizer_discounts: e.target.checked } })
+                }
+                className="h-4 w-4"
+              />
+              {l.organizerDiscounts}
+            </label>
           </section>
         ))}
       </div>
-      <p className="mt-3 text-[12px] text-muted-foreground">{l.colorHint}</p>
       <SaveBar
         pending={save.isPending || preview.isPending}
         dirty={changed.length > 0}

@@ -8,6 +8,7 @@ import { forgetLanguage, open, PASSWORD, rpcAs, signIn, sql, setFlag } from "./s
 // and approves it — the traveller gets the experience and a claim_decided
 // event; a rejection shows the reason from the list without the moderator's
 // internal comment; two moderators deciding one claim at once — one decision;
+// a decision undone — the claim in the queue again, the experience taken back;
 // the flag off — no form, no menu item. The form runs on iPhones and in
 // Telegram: e2e/webkit-specs.txt.
 
@@ -313,7 +314,68 @@ test.describe("Hike claims", () => {
     else expect(gained).toBe(0);
   });
 
-  test("4) English pages; the flag off — no form, no menu item", async ({ page }) => {
+  test("4) a decision undone: the claim waits again, the experience is taken back", async ({
+    page,
+    browser,
+  }) => {
+    const claimId = await claimAs("Пик Отменный", 2500);
+    const before = totalOf(TRAVELLER.id);
+    const modContext = await browser.newContext();
+    const mod = await modContext.newPage();
+    await signIn(mod, MOD_A.email);
+    await open(mod, "/admin/xp/claims");
+    // By the heading: the other claims' cards name this place among «Другие заявки туриста».
+    const row = mod
+      .getByRole("article")
+      .filter({ has: mod.getByRole("heading", { name: "Пик Отменный" }) });
+    await row.getByRole("button", { name: "Одобрить" }).click();
+    await expect(row.getByText("Одобрена", { exact: true })).toBeVisible();
+    // By the season a hike gives more: 40 for winter and the winter badge with its
+    // bonus. The exact sums are in cc_xp_decisions_test.sql; here all of it goes back.
+    const awarded = Number(sql(`select xp_awarded from public.xp_claims where id = '${claimId}'`));
+    expect(awarded).toBeGreaterThanOrEqual(40);
+    expect(totalOf(TRAVELLER.id)).toBeGreaterThanOrEqual(before + awarded);
+
+    // «Не отменять» changes nothing; «Отменить решение» says what it does first.
+    await row.getByRole("button", { name: "Отменить решение" }).click();
+    await expect(row.getByText(/Опыт, достижения и бонусы за неё будут сняты/)).toBeVisible();
+    await row.getByRole("button", { name: "Не отменять" }).click();
+    expect(statusOf(claimId)).toBe("approved");
+    await row.getByRole("button", { name: "Отменить решение" }).click();
+    await row.getByLabel("Комментарий к отмене").fill("Нажали не туда");
+    await row.getByRole("button", { name: "Отменить решение" }).click();
+    await expect(mod.getByText("Решение отменено, заявка снова ждёт решения")).toBeVisible();
+    // The same row, to be decided anew.
+    await expect(row.getByText("Ждёт решения", { exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Одобрить" })).toBeVisible();
+    expect(statusOf(claimId)).toBe("pending");
+    expect(totalOf(TRAVELLER.id)).toBe(before);
+    expect(
+      sql(`select new_value ->> 'comment' from public.admin_audit_log
+           where action = 'xp.claim_undo' and entity_id::text = '${claimId}'`),
+    ).toBe("Нажали не туда");
+
+    await signIn(page, TRAVELLER.email);
+    await open(page, "/account/xp/claims");
+    await expect(claimCard(page, "Пик Отменный").getByText("На проверке")).toBeVisible();
+
+    // A rejection is undone from its tab; a decision older than a day is the admin's to undo.
+    await row.getByLabel("Причина отказа").selectOption("other");
+    await row.getByRole("button", { name: "Отклонить" }).click();
+    await expect(row.getByText("Отклонена", { exact: true })).toBeVisible();
+    await mod.getByRole("tab", { name: "Отклонены" }).click();
+    await expect(row.getByRole("button", { name: "Отменить решение" })).toBeVisible();
+    sql(
+      `update public.xp_claims set decided_at = now() - interval '25 hours' where id = '${claimId}'`,
+    );
+    await open(mod, "/admin/xp/claims");
+    await mod.getByRole("tab", { name: "Отклонены" }).click();
+    await expect(row.getByText("Отклонена", { exact: true })).toBeVisible();
+    await expect(row.getByRole("button", { name: "Отменить решение" })).toHaveCount(0);
+    await modContext.close();
+  });
+
+  test("5) English pages; the flag off — no form, no menu item", async ({ page }) => {
     await signIn(page, TRAVELLER.email);
     await open(page, "/en/account/xp/claims");
     await expect(page.getByRole("heading", { level: 1, name: "My hike claims" })).toBeVisible();

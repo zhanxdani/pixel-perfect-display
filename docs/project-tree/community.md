@@ -209,7 +209,7 @@
 - **Функции базы:** `xp_award`, `xp_reverse`, `_xp_sync_user`, `xp_award_due`, `xp_backfill`, `get_my_xp`, `get_traveller_xp`, `get_xp_catalog`, `get_xp_leagues`, `get_review_leagues`, `organizer_booking_leagues`, `organizer_xp_marks`, `organizer_xp_dispute`
 - **Edge-функции:** `booking-emails`, `telegram-notify`
 - **Флаг:** battle
-- **Приложения:** iOS: свой экран «Опыт и награды» во вкладке «Батл». Android: такой же свой экран.
+- **Приложения:** iOS: свой экран «Опыт и награды» во вкладке «Батл». Android: такой же свой экран. В обоих опыт, лига и поздравления скрыты, пока батл не открыт человеку, как на сайте.
 - **Подробно:** `docs/xp.md`, `docs/xp-components.md`, `docs/flags.md`
 - **Тесты:** `supabase/tests/cc_xp_core_test.sql`, `supabase/tests/cc_xp_auto_test.sql`, `supabase/tests/cc_xp_profile_test.sql`, `supabase/tests/cc_xp_audit_fixes_test.sql`, `e2e/xp-traveller.spec.ts`, `e2e/xp-auto.spec.ts`, `e2e/xp-components.spec.ts`
 
@@ -223,6 +223,7 @@
 - Достижения, выданные сверкой, сверка может забрать; если тот же значок подтвердила заявка на поход, он остаётся.
 - «Поделиться» на сайте ведёт на страницу достижения, пока её может открыть любой, иначе на профиль. Приложения ведут на профиль.
 - Поздравление показывается при следующем визите, а не в момент получения. Визит — сессия вкладки; он кончается и после 4 часов без касаний. Тихие начисления поздравлений не дают.
+- Кто скрыл себя в рейтинге батла, у того другие не видят и значков батла; страница такого достижения — 404.
 - Значки сезона батла тоже выдаются один раз за всё время: второй раз чемпион сезона бонуса не получит.
 
 - **Адреса:** `/u/$username/a/$code`, `/en/u/$username/a/$code`, `/ky/u/$username/a/$code`
@@ -242,13 +243,14 @@
 - Лимиты: 3 заявки на проверке, 5 за семь дней, одно место раз в 365 дней, поход не старше 730 дней, аккаунт не моложе 7 дней с подтверждённой почтой или Telegram.
 - Фото от 1 до 5, в закрытом бакете xp-claim-photos, только JPEG. Отпечаток sha256 считает браузер: это защита от повтора файла, а не от подделки.
 - Модератор берёт заявку в работу на 30 минут. Решение одно: второй получает `xp_claim_already_decided`. Свою заявку не решает никто.
+- Решение можно отменить (`staff_undo_xp_claim`): заявка снова ждёт, опыт, достижения и бонусы за неё снимаются. Модератор отменяет своё и не позже 24 часов, если администратор ничего по ней не снял вручную; администратор — любое.
 - Туристу не отдаются внутренний комментарий и имя решившего.
 - При выключенном флаге подать заявку нельзя, но уже поданные сотрудники могут решить.
 
 - **Адреса:** `/account/xp/claims`, `/account/xp/claim`, `/admin/xp/claims`
-- **Код:** `src/lib/xpClaims.ts`, `src/components/account/pages/XpClaimFormPage.tsx`, `src/components/account/pages/MyXpClaimsPage.tsx`, `src/components/admin/xpClaims/XpClaimsAdmin.tsx`, `src/lib/exif.ts`, `supabase/migrations/20261207140000_cc_xp_claims.sql`
+- **Код:** `src/lib/xpClaims.ts`, `src/components/account/pages/XpClaimFormPage.tsx`, `src/components/account/pages/MyXpClaimsPage.tsx`, `src/components/admin/xpClaims/XpClaimsAdmin.tsx`, `src/lib/exif.ts`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/migrations/20261225100000_cc_xp_decisions.sql`
 - **Таблицы:** `xp_claims`, `xp_claim_photos`, `xp_restrictions`
-- **Функции базы:** `submit_xp_claim`, `add_xp_claim_info`, `my_xp_claims`, `staff_xp_claims_queue`, `staff_claim_xp_claim`, `staff_decide_xp_claim`
+- **Функции базы:** `submit_xp_claim`, `add_xp_claim_info`, `my_xp_claims`, `staff_xp_claims_queue`, `staff_claim_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`
 - **Флаг:** xp_claims
 - **Приложения:** iOS: свой путь «Отметить поход» — камера, координаты, форма, отправка без сети. Android: такой же свой путь.
 - **Подробно:** `docs/xp-claims.md`, `docs/ios-battle.md`
@@ -301,18 +303,19 @@
 - Если флаг battle закрыт для человека, событие помечается skipped и позже не придёт.
 - События `battle_*` доходят не чаще раза в сутки. Лиги, достижения, заявки и итоги сезона не ограничены.
 - В уведомление попадают только разрешённые ключи payload (`_xp_event_data`). Новый ключ требует правки этой функции.
-- Сейчас базой создаются `league_up`, `league_down`, `achievement_unlocked`, `claim_decided` и `season_result`. Для `battle_region_place` и `battle_season_ending` тексты есть, но их никто не создаёт.
+- `battle_region_place` («область поднялась») пишет `battle_track_places`, `battle_season_ending` («до конца сезона») — `battle_season_ending()` раз за сезон, за 3 дня до конца; получают только участники.
+- Отменили решение по заявке, о котором человек уже знает, — он узнаёт, что заявка снова на проверке.
 - У push об опыте и о батле на телефонах свои выключатели `app_push_xp` и `app_push_battle`, оба по умолчанию выключены; общий «Батл и опыт» (`notify_xp`) стоит над ними.
 
 - **Адреса:** `/account/profile`, `/admin/health`
 - **Код:** `src/lib/xpSocial.ts`, `supabase/functions/_shared/xp-texts.ts`, `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`, `supabase/migrations/20261207200000_cc_xp_audit_fixes.sql`, `src/components/account/pages/ProfilePage.tsx`
 - **Таблицы:** `xp_events`, `social_notifications`, `telegram_social_notifications`, `push_notifications`
-- **Функции базы:** `xp_events_deliver`, `set_xp_notify`
+- **Функции базы:** `xp_events_deliver`, `set_xp_notify`, `battle_track_places`, `battle_season_ending`
 - **Edge-функции:** `telegram-notify`, `push-notify`
 - **Флаг:** battle
 - **Приложения:** iOS и Android: видны в своей ленте уведомлений; push об опыте и батле на iPhone по умолчанию выключен.
 - **Подробно:** `docs/xp.md`, `docs/push.md`
-- **Тесты:** `supabase/tests/cc_xp_invites_notify_test.sql`, `supabase/tests/cc_xp_audit_fixes_test.sql`, `e2e/xp-notify.spec.ts`
+- **Тесты:** `supabase/tests/cc_xp_invites_notify_test.sql`, `supabase/tests/cc_xp_audit_fixes_test.sql`, `supabase/tests/cc_xp_decisions_test.sql`, `e2e/xp-notify.spec.ts`
 
 ### Картинки «Поделиться»
 
@@ -340,6 +343,7 @@
 - Доступ к батлу и к заявкам закрывается отдельно, модератором — до 30 дней.
 - Изменение правил не пересчитывает прошлые начисления. Изменение порогов лиг пересчитывает лиги людей без уведомлений.
 - Перед сохранением порогов админка показывает, у скольких людей сменится лига.
+- У лиги меняются порог, скидка на eSIM и скидки организаторов. Цвет, рамка и «Опытный турист» — в коде сайта и приложений; название лежит и в базе, и в коде, из админки его не меняют.
 
 - **Адреса:** `/admin/xp`, `/admin/xp/ledger`, `/admin/xp/settings`, `/admin/xp/seasons`, `/admin/xp/claims`
 - **Код:** `src/lib/xpAdmin.ts`, `src/routes/admin.xp.index.tsx`, `src/routes/admin.xp.ledger.tsx`, `src/routes/admin.xp.settings.tsx`, `src/components/admin/xp/XpStaff.tsx`, `supabase/migrations/20261207120000_cc_xp_admin.sql`
@@ -364,7 +368,7 @@
 - **Адреса:** `/battle`, `/en/battle`, `/ky/battle`, `/admin/xp/seasons`
 - **Код:** `src/components/battle/BattlePage.tsx`, `src/lib/battle.ts`, `src/lib/battleFeed.ts`, `src/lib/battlePoints.ts`, `src/components/home/HomeBattleSection.tsx`, `src/components/battle/BattleNav.tsx`, `src/components/admin/BattleSeasonsAdmin.tsx`, `supabase/migrations/20261207160000_cc_battle.sql`
 - **Таблицы:** `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_results`, `battle_season_members`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`
-- **Функции базы:** `get_battle`, `get_battle_feed`, `my_battle_region`, `battle_join`, `battle_change_region`, `battle_leave`, `battle_update_visibility`, `battle_close_seasons`, `battle_track_places`, `admin_battle_save_season`, `admin_battle_recalc_season`
+- **Функции базы:** `get_battle`, `get_battle_feed`, `my_battle_region`, `battle_join`, `battle_change_region`, `battle_leave`, `battle_update_visibility`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`, `admin_battle_save_season`, `admin_battle_recalc_season`
 - **Флаг:** battle
 - **Приложения:** iOS: вкладка «Батл» со своими экранами; смена области, выход и карта — страница сайта. Android: так же.
 - **Подробно:** `docs/battle.md`, `docs/ios-battle.md`, `docs/flags.md`
@@ -497,7 +501,7 @@
 
 1. Форма `/account/xp/claim` читает EXIF и отпечаток исходного файла, сжимает фото до 2048 px и загружает в xp-claim-photos.
 2. `submit_xp_claim` проверяет флаг, запрет, возраст аккаунта, дату, лимиты и повтор места.
-3. Модератор берёт заявку в `/admin/xp/claims` (`staff_claim_xp_claim`) и решает (`staff_decide_xp_claim`).
+3. Модератор берёт заявку в `/admin/xp/claims` (`staff_claim_xp_claim`) и решает (`staff_decide_xp_claim`); отменить решение — `staff_undo_xp_claim`.
 4. Одобрение вызывает `xp_award` с источником claim и выдаёт достижения по высоте, месту и типу.
 5. Событие `claim_decided` уходит в колокольчик, Telegram и push без причины и места.
 
@@ -505,7 +509,7 @@
 
 1. Администратор создаёт сезон в `/admin/xp/seasons`; сезоны не пересекаются и не начинаются в прошлом.
 2. Путешественник выходит на батл: `battle_join` проверяет флаг, ник и запрет, выдаёт `battle_join` и первым ста — pioneer.
-3. Опыт превращается в очки через `battle_point_rows` и `battle_season_points`; `battle_track_places` раз в минуту ищет обгоны.
+3. Опыт превращается в очки через `battle_point_rows` и `battle_season_points`; `battle_track_places` раз в минуту ищет обгоны и говорит о них участникам поднявшейся области. За 3 дня до конца участников предупреждает `battle_season_ending`.
 4. `battle_close_seasons` раз в час закрывает закончившийся сезон: запоминает участников, пишет итоги, выдаёт значки и событие `season_result`.
 5. Семь дней после конца снятия и отмены ещё меняют очки сезона; администратор пересчитывает итоги `admin_battle_recalc_season`.
 

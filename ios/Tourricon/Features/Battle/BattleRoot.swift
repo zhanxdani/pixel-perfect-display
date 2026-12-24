@@ -42,6 +42,7 @@ struct BattleRoot: View {
         .sensoryFeedback(.success, trigger: leagueUps)
         .onChange(of: model.xp) { _, _ in checkLeague() }
         .onChange(of: model.catalog) { _, _ in checkLeague() }
+        .onChange(of: model.showsExperience) { _, _ in checkLeague() }
         .fullScreenCover(isPresented: $checkin) { CheckinFlow() }
         .sheet(isPresented: $joining) {
             JoinBattleSheet(onNick: { navigator.open(.account(.details)) }) {
@@ -63,7 +64,7 @@ struct BattleRoot: View {
 
     /// Cheers once when the league is higher than the one this phone saw last.
     private func checkLeague() {
-        guard let account = session.user?.id.uuidString, let xp = model.xp, let catalog = model.catalog else { return }
+        guard model.showsExperience, let account = session.user?.id.uuidString, let xp = model.xp, let catalog = model.catalog else { return }
         guard LeagueUp.check(account: account, current: xp.league, leagues: catalog.leagues), LeagueUp.isNew(xp) else { return }
         leagueUps += 1
         let seen = LeagueUp.seen(xp)
@@ -152,7 +153,7 @@ struct BattleHomeView: View {
                     Text(BT.f("home.closed.next", next.names.text(), BT.date(next.starts_at)))
                         .font(.callout).foregroundStyle(BattleTheme.secondaryText)
                 } else {
-                    Text(BT.s("home.closed.text")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
+                    Text(BT.s(battle.open ? "home.closed.text" : "home.closed.soon")).font(.callout).foregroundStyle(BattleTheme.secondaryText)
                 }
             }
         }
@@ -172,7 +173,7 @@ struct BattleHomeView: View {
                     }
                 }
             }
-        } else {
+        } else if model.showsExperience {
             NavigationLink {
                 XpScreen()
             } label: {
@@ -363,7 +364,7 @@ struct BattleHomeView: View {
                 NavigationLink { ContestListScreen() } label: {
                     BattleLinkRow(symbol: "photo.on.rectangle.angled", title: BT.s("contests.title"))
                 }
-                if signedIn {
+                if signedIn, model.showsExperience {
                     NavigationLink { XpScreen() } label: {
                         BattleLinkRow(symbol: "star.circle", title: BT.s("xp.title"))
                     }

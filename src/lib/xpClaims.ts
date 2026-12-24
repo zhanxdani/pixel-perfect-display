@@ -431,6 +431,26 @@ export function useDecideXpClaim() {
   });
 }
 
+/** How long a moderator may undo a decision of their own (staff_undo_xp_claim); the admin — always. */
+export const XP_CLAIM_UNDO_MS = 24 * 60 * 60 * 1000;
+
+/** «Отменить решение»: the claim waits again, what its approval gave is taken back. */
+export function useUndoXpClaim() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { claimId: string; comment: string }) =>
+      rpc<null>("staff_undo_xp_claim", {
+        p_claim: v.claimId,
+        p_comment: v.comment.trim() || null,
+      }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["admin"] });
+      // Waited for: the row is shown as it is in the queue now.
+      return qc.invalidateQueries({ queryKey: ["xp-claims", "staff"] });
+    },
+  });
+}
+
 /** The text of a claim error in a dictionary of codes, or the generic one. */
 export function claimErrorText(
   error: unknown,

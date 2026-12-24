@@ -1,7 +1,7 @@
 /* The «Профиль» tab (Features/Profile). */
 "profile.title" = "Профиль";
 "profile.guest.title" = "Tourricon'го кириңиз";
-"profile.guest.text" = "Турга өтүнмөлөр, уюштуруучулар менен кат алышуу, XP упайлары жана сынактар — бир аккаунтта.";
+"profile.guest.text" = "Турга өтүнмөлөр, уюштуруучулар менен кат алышуу жана сынактар — бир аккаунтта.";
 "profile.guest.signIn" = "Кирүү";
 "profile.noName" = "Саякатчы";
 "profile.section.travel" = "Саякаттар";

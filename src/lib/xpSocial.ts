@@ -83,12 +83,19 @@ export function xpBellText(d: XpBellData, t: BellTexts, lang: SiteLang): string 
     case "claim_decided":
       if (d.status === "approved") return put(t.claimApproved, "xp", n(d.xp));
       if (d.status === "info_requested") return t.claimInfo;
+      // The decision was undone: the claim waits again (docs/xp-claims.md, «Отмена решения»).
+      if (d.status === "pending") return t.claimReopened;
       return t.claimRejected;
     case "battle_region_place":
       return put(put(t.battlePlace, "region", pick(d.region_names)), "place", n(d.place));
     case "battle_season_ending":
+      // No points to catch up with: the region leads.
       return put(
-        put(put(t.battleEnding, "days", n(d.days_left)), "points", n(d.points_needed)),
+        put(
+          put(d.points_needed ? t.battleEnding : t.battleLeading, "days", n(d.days_left)),
+          "points",
+          n(d.points_needed),
+        ),
         "region",
         pick(d.region_names),
       );

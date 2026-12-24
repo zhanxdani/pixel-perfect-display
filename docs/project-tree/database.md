@@ -79,7 +79,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - Каждую минуту: booking-emails-kick, telegram-notify-kick, esim-worker-kick, push-notify-kick, contest-emails, battle-track-places.
 - Каждые 5 минут: contests-advance-stages, ops-check, xp-events-deliver, apple-revoke-kick.
-- Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), xp-award-due (23 минуты). С 8 до 24 по Бишкеку раз в час: hotels-expire (02 минуты), hotels-remind (32 минуты).
+- Каждый час: booking-nudges (05 минут), battle-close-seasons (07 минут), battle-season-ending (17 минут), xp-award-due (23 минуты). С 8 до 24 по Бишкеку раз в час: hotels-expire (02 минуты), hotels-remind (32 минуты).
 - Раз в день по UTC: trash-daily 04:20, app-errors-purge 04:40, telegram-trip-reminders 13:00, push-trip-reminders 13:00.
 - Как считали: выписали имена из всех вызовов cron.schedule в обеих папках миграций и убрали повторы. Действительный список рабочей базы показывает select `*` from cron.job или страница `/admin/health`.
 - Задание создаётся, только если в базе есть `pg_cron`, а для заданий с вызовом функций ещё и `pg_net`. В тестовых базах расширений нет, миграция пишет сообщение и идёт дальше.
@@ -386,7 +386,7 @@ Supabase открывает каждую новую таблицу и функц
 
 - **Код:** `supabase/migrations/20261206100000_cc_xp_core.sql`, `supabase/migrations/20261207130000_cc_xp_auto.sql`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/migrations/20261207160000_cc_battle.sql`, `supabase/migrations/20261207210000_cc_battle_feed.sql`, `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`, `src/lib/xp.ts`, `src/lib/battle.ts`
 - **Таблицы:** `traveller_xp`, `xp_ledger`, `xp_rules`, `xp_leagues`, `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_booking_completions`, `xp_claims`, `xp_claim_photos`, `xp_events`, `xp_place_tags`, `xp_restrictions`, `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_members`, `battle_season_results`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`
-- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`
+- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`
 - **Edge-функции:** `telegram-notify`, `push-notify`
 - **Флаг:** battle, battle_nav, xp_claims, league_discounts
 - **Приложения:** Батл, опыт и заявки на походы родные на iPhone и Android.

@@ -237,7 +237,7 @@
 - Измеренные камерой точность и высота и пометка «Tourricon iOS» передаются внутри exif.camera: для точности и пометки отдельных полей в базе нет. Высота ещё подставляется в поле формы и уходит как `p_altitude`, его человек может поправить.
 - Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи (корзина contest-entries, до 15 МБ). На экране сказано, что Apple в конкурсе не участвует: этого требует App Store.
 - Скидок и eSIM за лиги нет. Смена области и выход из батла — страница сайта. Карты на экране «Батла» нет, туда ведёт ссылка на `/battle`; свою карту мест областей в сезоне показывает «Паспорт», режим «Сезон».
-- Пока батл закрыт флагом, сезона нет или он уже закончился, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать (`Battle.running`).
+- Пока сезона нет или он уже закончился, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать (`Battle.running`). Пока батл закрыт флагом, нет и опыта (`Battle.open`).
 
 - **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
 - **Код:** `ios/Tourricon/Features/Battle/BattleRoot.swift`, `ios/Tourricon/Features/Battle/Data/BattleAPI.swift`, `ios/Tourricon/Features/Battle/Claim/CaptureScreen.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Battle/Claim/HikeLocation.swift`, `ios/Tourricon/Features/Battle/Contests/ContestAPI.swift`, `ios/Tourricon/Features/Battle/Contests/ContestScreen.swift`, `ios/Tourricon/Features/Battle/Xp/XpScreen.swift`

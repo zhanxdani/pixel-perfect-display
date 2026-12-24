@@ -34,7 +34,7 @@
     <string name="auth_reason_hike">Войдите, чтобы отметить поход.</string>
     <string name="profile_title">Профиль</string>
     <string name="profile_guest_title">Войдите в Tourricon</string>
-    <string name="profile_guest_text">Заявки на туры, переписка с организаторами, очки XP и конкурсы — в одном аккаунте.</string>
+    <string name="profile_guest_text">Заявки на туры, переписка с организаторами и конкурсы — в одном аккаунте.</string>
     <string name="profile_guest_signIn">Войти</string>
     <string name="profile_noName">Путешественник</string>
     <string name="profile_section_travel">Путешествия</string>
@@ -478,8 +478,10 @@
     <string name="chats_feed_xp_claimApproved">Заявка на поход одобрена: +{xp} XP</string>
     <string name="chats_feed_xp_claimRejected">Заявка на поход отклонена</string>
     <string name="chats_feed_xp_claimInfo">Модератор просит уточнить заявку на поход</string>
-    <string name="chats_feed_xp_battlePlace">Область «{region}» поднялась на {place}-е место в батле</string>
-    <string name="chats_feed_xp_battleEnding">До конца сезона дней: {days}. Области «{region}» не хватает {points} очков</string>
+    <string name="chats_feed_xp_claimReopened">Заявка на поход снова на проверке</string>
+    <string name="chats_feed_xp_battlePlace">«{region}» теперь на {place}-м месте в батле</string>
+    <string name="chats_feed_xp_battleEnding">До конца сезона дней: {days}. «{region}» — до места выше не хватает очков: {points}</string>
+    <string name="chats_feed_xp_battleLeading">До конца сезона дней: {days}. «{region}» на первом месте — удержите его!</string>
     <string name="chats_feed_xp_battleOther">Новости Батла областей</string>
     <string name="chats_feed_xp_seasonResult">Итоги сезона: «{region}» — {place}-е место</string>
     <string name="chats_push_offer_title">Сообщить, когда организатор ответит?</string>
@@ -754,6 +756,7 @@
     <string name="battle_home_claims_refused">не принято: %1$s</string>
     <string name="battle_home_claims_waiting">ждёт сети: %1$s</string>
     <string name="battle_home_closed_next">Следующий сезон «%1$s» начнётся %2$s.</string>
+    <string name="battle_home_closed_soon">Следующий сезон объявим здесь.</string>
     <string name="battle_home_closed_text">Опыт за туры и походы начисляется как обычно. Следующий сезон объявим здесь.</string>
     <string name="battle_home_closed_title">Сейчас сезон не идёт</string>
     <string name="battle_home_contest_kicker">Фотоконкурс · %1$s</string>

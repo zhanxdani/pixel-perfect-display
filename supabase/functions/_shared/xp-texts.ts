@@ -35,8 +35,12 @@ type Texts = {
   claimApproved: (xp: number) => [string, string];
   claimRejected: () => [string, string];
   claimInfo: () => [string, string];
+  /** The decision was undone: the claim waits again (docs/xp-claims.md). */
+  claimReopened: () => [string, string];
   battlePlace: (region: string, place: number) => [string, string];
   battleEnding: (region: string, days: number, points: number) => [string, string];
+  /** The same for the region in first place: nothing to catch up with. */
+  battleLeading: (region: string, days: number) => [string, string];
   seasonResult: (region: string, place: number) => [string, string];
   battleOther: () => [string, string];
   open: string;
@@ -56,13 +60,18 @@ const T: Record<XpLang, Texts> = {
       "Нужно уточнить заявку на поход",
       "Модератор просит дополнить заявку — это можно сделать один раз.",
     ],
-    battlePlace: (region, place) => [
-      "Батл областей",
-      `Область «${region}» поднялась на ${place}-е место!`,
+    claimReopened: () => [
+      "Заявка на поход снова на проверке",
+      "Решение отменено, модератор посмотрит заявку ещё раз.",
     ],
+    battlePlace: (region, place) => ["Батл областей", `«${region}» теперь на ${place}-м месте!`],
     battleEnding: (region, days, points) => [
       "Батл областей",
-      `До конца сезона дней: ${days}. Области «${region}» не хватает ${points} очков.`,
+      `До конца сезона дней: ${days}. «${region}» — до места выше не хватает очков: ${points}.`,
+    ],
+    battleLeading: (region, days) => [
+      "Батл областей",
+      `До конца сезона дней: ${days}. «${region}» на первом месте — удержите его!`,
     ],
     seasonResult: (region, place) => ["Итоги сезона", `«${region}» — ${place}-е место в батле.`],
     battleOther: () => ["Батл областей", "Новости вашей области в батле."],
@@ -81,10 +90,18 @@ const T: Record<XpLang, Texts> = {
       "Your hike claim needs details",
       "A moderator asks you to add to your claim — you can do it once.",
     ],
+    claimReopened: () => [
+      "Your hike claim is under review again",
+      "The decision was undone, a moderator will look at your claim again.",
+    ],
     battlePlace: (region, place) => ["Battle of Regions", `${region} rose to place ${place}!`],
     battleEnding: (region, days, points) => [
       "Battle of Regions",
-      `Days left in the season: ${days}. ${region} needs ${points} more points.`,
+      `Days left in the season: ${days}. Points ${region} needs to go one place up: ${points}.`,
+    ],
+    battleLeading: (region, days) => [
+      "Battle of Regions",
+      `Days left in the season: ${days}. ${region} is in first place — keep it!`,
     ],
     seasonResult: (region, place) => [
       "Season results",
@@ -109,10 +126,18 @@ const T: Record<XpLang, Texts> = {
       "Жөө жүрүш арызын тактоо керек",
       "Модератор арызды толуктоону суранат — муну бир жолу жасаса болот.",
     ],
+    claimReopened: () => [
+      "Жөө жүрүш арызы кайрадан текшерилүүдө",
+      "Чечим жокко чыгарылды, модератор арызды дагы бир жолу карайт.",
+    ],
     battlePlace: (region, place) => ["Облустар баттлы", `«${region}» ${place}-орунга көтөрүлдү!`],
     battleEnding: (region, days, points) => [
       "Облустар баттлы",
-      `Сезондун аягына чейин калган күндөр: ${days}. «${region}» облусуна ${points} упай жетишпейт.`,
+      `Сезондун аягына чейин калган күндөр: ${days}. «${region}» — бир орун жогору көтөрүлүү үчүн жетишпеген упай: ${points}.`,
+    ],
+    battleLeading: (region, days) => [
+      "Облустар баттлы",
+      `Сезондун аягына чейин калган күндөр: ${days}. «${region}» биринчи орунда — аны сактап калыңыз!`,
     ],
     seasonResult: (region, place) => ["Сезондун жыйынтыгы", `«${region}» — баттлда ${place}-орун.`],
     battleOther: () => ["Облустар баттлы", "Облусуңуздун баттлдагы жаңылыктары."],
@@ -139,11 +164,14 @@ export function xpEventText(d: XpEventData, lang: XpLang): [string, string] {
     case "claim_decided":
       if (d.status === "approved") return t.claimApproved(d.xp ?? 0);
       if (d.status === "info_requested") return t.claimInfo();
+      if (d.status === "pending") return t.claimReopened();
       return t.claimRejected();
     case "battle_region_place":
       return t.battlePlace(region, d.place ?? 0);
     case "battle_season_ending":
-      return t.battleEnding(region, d.days_left ?? 0, d.points_needed ?? 0);
+      return d.points_needed
+        ? t.battleEnding(region, d.days_left ?? 0, d.points_needed)
+        : t.battleLeading(region, d.days_left ?? 0);
     case "season_result":
       return t.seasonResult(region, d.place ?? 0);
     default:
