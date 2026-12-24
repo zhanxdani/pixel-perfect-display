@@ -60,6 +60,11 @@ export function isStandalone(): boolean {
   );
 }
 
+/** A browser on an Android phone: it can install the app from the site (docs/android-app.md). */
+export function isAndroid(): boolean {
+  return isBrowser && /\bAndroid\b/.test(navigator.userAgent);
+}
+
 /** iPhone / iPad Safari (other iOS browsers have no «На экран „Домой“» of their own). */
 export function isIosSafari(): boolean {
   if (!isBrowser) return false;

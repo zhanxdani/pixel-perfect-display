@@ -46,6 +46,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,10 +55,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.tourricon.app.R
 import com.tourricon.app.app.LocalGraph
+import com.tourricon.app.app.Route
+import com.tourricon.app.app.routeBeside
 import com.tourricon.app.core.design.ErrorState
 import com.tourricon.app.core.design.Pill
 import com.tourricon.app.core.design.Space
 import com.tourricon.app.core.design.Tone
+import com.tourricon.app.core.design.openBorder
 import com.tourricon.app.core.design.sharedPhoto
 import com.tourricon.app.core.tell
 import kotlin.math.PI
@@ -165,12 +170,14 @@ fun TourCardFrame(
     promoted: Boolean = false,
     words: @Composable () -> Unit,
 ) {
+    val isBeside = (routeBeside() as? Route.Tour)?.slug == slug
     Box(modifier) {
         Surface(
-            onOpen, Modifier.fillMaxWidth(),
+            onOpen, Modifier.fillMaxWidth().semantics { if (isBeside) selected = true },
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             shadowElevation = 1.dp,
+            border = openBorder(isBeside),
         ) {
             Column {
                 Box {

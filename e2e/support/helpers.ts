@@ -581,7 +581,8 @@ export async function expectNoSideScroll(page: Page, path: string) {
     const contained = (el: Element) => {
       for (let a: Element | null = el; a && a !== main; a = a.parentElement) {
         const css = getComputedStyle(a);
-        if (["auto", "scroll", "hidden", "clip"].includes(css.overflowX)) return a !== el;
+        // A picture clips itself: what counts is the box it stands in.
+        if (a !== el && ["auto", "scroll", "hidden", "clip"].includes(css.overflowX)) return true;
         if (css.clipPath !== "none" || css.position === "fixed") return true;
       }
       return false;

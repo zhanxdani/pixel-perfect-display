@@ -8,20 +8,21 @@
 
 ### Приложение Android
 
-Родное приложение com.tourricon.app для туриста: пять вкладок, свои экраны туров, батла, поездок и чатов, виджеты. Готовы шаги 1–5 плана. Для людей оно ещё не выпущено: собирается только пробная версия «Tourricon тест». Экран, которого нет на Kotlin, открывается страницей сайта внутри приложения.
+Родное приложение com.tourricon.app для туриста: пять вкладок, свои экраны туров, батла, поездок и чатов, виджеты. Готовы шаги 1–6 плана. Для людей оно ещё не выпущено: первый выпуск ждёт ключ владельца. Экран, которого нет на Kotlin, открывается страницей сайта внутри приложения.
 
 - Вкладки: «Туры», «Батл», «В походе», «Чаты», «Профиль». Их список и адреса сайта, которым они отвечают, — в app/Routes.kt.
 - Какой экран свой, а какой — страница сайта, решает одна функция Screen() в app/Screens.kt. Свои: каталог, страница тура, заявка, «Мои заявки», сохранённые туры, «Батл» с опытом, отметками и конкурсами, паспорт, «В походе», билет, статья, список чатов, переписка, колокольчик, настройки уведомлений, «Профиль». Всё остальное попадает в ветку else и открывается через WebScreen.
 - Страницей сайта открываются: весь кабинет организатора (`/organizer`…), отзывы, друзья, личные данные, настройки, поездки вместе, страница организатора.
 - Магазина, жилья и eSIM среди своих экранов нет. Ссылки на них открываются только как страницы сайта внутри приложения.
-- Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Единственная его миграция — `20261222100000_cc_push_android.sql` для уведомлений.
+- Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Его миграций две: `20261222100000_cc_push_android.sql` для уведомлений и `20261224130000_cc_android_app.sql` для страницы `/app` и хранилища выпусков.
+- На планшете и раскрытом складном список остаётся слева, а открытое из него встаёт справа. Какой экран — список, говорит `Screen.pane` в `Panes.kt`.
 - От Android 8.0 (`minSdk` 26), целевая версия — Android 16 (`targetSdk` 36), `versionCode` 1, `versionName` 1.0.0.
 - Адрес базы, публичный ключ и Google Client ID сборка берёт из `ios/Config/Base.xcconfig`, общего с iPhone.
 
-- **Код:** `android/app/src/main/java/com/tourricon/app/app/Routes.kt`, `android/app/src/main/java/com/tourricon/app/app/Screens.kt`, `android/app/src/main/java/com/tourricon/app/app/Navigator.kt`, `android/app/src/main/java/com/tourricon/app/app/RootView.kt`, `android/app/src/main/java/com/tourricon/app/app/TourriconApplication.kt`, `android/app/src/main/java/com/tourricon/app/core/AppConfig.kt`, `android/app/build.gradle.kts`
+- **Код:** `android/app/src/main/java/com/tourricon/app/app/Routes.kt`, `android/app/src/main/java/com/tourricon/app/app/Screens.kt`, `android/app/src/main/java/com/tourricon/app/app/Navigator.kt`, `android/app/src/main/java/com/tourricon/app/app/Panes.kt`, `android/app/src/main/java/com/tourricon/app/app/RootView.kt`, `android/app/src/main/java/com/tourricon/app/app/TourriconApplication.kt`, `android/app/src/main/java/com/tourricon/app/core/AppConfig.kt`, `android/app/build.gradle.kts`
 - **Приложения:** Это и есть приложение Android. Приложение iPhone — отдельный код в ios/.
 - **Подробно:** `docs/android-app.md`, `docs/android-native-plan.md`
-- **Тесты:** `android/app/src/test/java/com/tourricon/app/app/RouteParserTest.kt`, `android/app/src/test/java/com/tourricon/app/app/NavigatorTest.kt`, `android/app/src/test/java/com/tourricon/app/AppStartTest.kt`, `android/app/src/test/java/com/tourricon/app/ScreenshotTest.kt`, `e2e/android-app.spec.ts`
+- **Тесты:** `android/app/src/test/java/com/tourricon/app/app/RouteParserTest.kt`, `android/app/src/test/java/com/tourricon/app/app/NavigatorTest.kt`, `android/app/src/test/java/com/tourricon/app/app/PanesTest.kt`, `android/app/src/test/java/com/tourricon/app/AppStartTest.kt`, `android/app/src/test/java/com/tourricon/app/ScreenshotTest.kt`, `e2e/android-app.spec.ts`
 
 ### Android: «Туры» и заявка
 
@@ -179,28 +180,45 @@
 
 ### Android: сборка и выпуск
 
-GitHub Actions сверяет тексты, гоняет тесты и собирает «Tourricon тест». Сборка для людей появится, когда владелец положит ключ подписи в секреты GitHub. Карточка для Google Play подготовлена, приложение не опубликовано.
+GitHub Actions сверяет тексты, гоняет тесты и собирает «Tourricon тест». Сборку для людей делает отдельный «Android release»: вручную, с ветки `main` и только с ключом владельца в секретах GitHub. Карточка для Google Play подготовлена, приложение не опубликовано.
 
-- Три вида сборки: release (com.tourricon.app), preview и debug (оба com.tourricon.app.preview, «Tourricon тест»).
+- Четыре вида сборки: release (com.tourricon.app, для сайта), play (она же для Google Play, без обновлений с сайта), preview и debug (оба com.tourricon.app.preview, «Tourricon тест»).
 - APK и снимки экранов лежат в Artifacts запуска 30 дней. В репозиторий APK и ключи не кладут.
 - Тексты берутся из таблиц iPhone (`ios/Tourricon/*.lproj`) и `android/strings.json` скриптом `android-strings.mjs`. Файлы `strings_shared`.xml руками не правят.
-- Подписанный выпуск собирается, только если задан секрет `ANDROID_UPLOAD_KEYSTORE_BASE64`. Без него release пропускается.
+- Ключ создаёт владелец на своём компьютере: `scripts/android-key.sh`. Без секрета `ANDROID_UPLOAD_KEYSTORE_BASE64` выпуск останавливается.
+- `scripts/android-release.mjs` кладёт файл и `android.json` в открытое хранилище `app`. До этого он сверяет подпись с `assetlinks.json`, номер версии и «Что нового» на трёх языках.
 - В `assetlinks.json` сейчас одна запись — пробная сборка com.tourricon.app.preview. Записи для com.tourricon.app нет.
 - Pull request, который трогает только android/, не запускает e2e сайта в `checks.yml`.
 
 - **Адреса:** `/delete-account`
-- **Код:** `.github/workflows/android.yml`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `android/strings.json`, `scripts/android-strings.mjs`, `android/store/listing.md`, `scripts/play-store-assets.mjs`, `public/.well-known/assetlinks.json`
+- **Код:** `.github/workflows/android.yml`, `.github/workflows/android-release.yml`, `scripts/android-release.mjs`, `scripts/android-key.sh`, `android/whats-new.json`, `android/app/build.gradle.kts`, `android/gradle/libs.versions.toml`, `android/strings.json`, `scripts/android-strings.mjs`, `android/store/listing.md`, `scripts/play-store-assets.mjs`, `public/.well-known/assetlinks.json`
 - **Приложения:** Пробный APK из GitHub Actions. В Google Play приложения нет.
 - **Подробно:** `docs/android-app.md`, `docs/android-native-plan.md`
-- **Тесты:** `scripts/android-strings.test.mjs`, `e2e/android-app.spec.ts`
+- **Тесты:** `scripts/android-strings.test.mjs`, `scripts/android-release.test.mjs`, `e2e/android-app.spec.ts`
+
+### Android: страница /app и обновления
+
+Отсюда люди скачивают приложение, и отсюда же установленное приложение узнаёт о новой версии. Страница закрыта флагом `android_app`.
+
+- И страница, и приложение читают один файл `android.json` в хранилище `app`: номер, размер, контрольная сумма, что нового. Без него страница говорит «скоро».
+- На компьютере рядом с кнопкой QR-код, на iPhone — «Файл для Android», внутри приложения — «Вы уже в приложении».
+- Ведут на страницу подвал сайта, «Настройки» и карточка «Установить» на телефонах с Android. В приложении для iPhone эти ссылки спрятаны стилями.
+- Приложение спрашивает о новой версии раз в день, сверяет скачанный файл с суммой и открывает системную установку.
+- Картинки экранов на странице рисуют тесты `SitePicturesTest`, на трёх языках.
+
+- **Адреса:** `/app`
+- **Код:** `src/components/androidApp/AndroidAppPage.tsx`, `src/lib/androidApp.ts`, `src/routes/app.tsx`, `src/components/app-shell/InstallPrompt.tsx`, `android/app/src/main/java/com/tourricon/app/features/updates/Updates.kt`, `android/app/src/main/java/com/tourricon/app/features/updates/UpdateViews.kt`, `supabase/migrations/20261224130000_cc_android_app.sql`
+- **Флаг:** android_app
+- **Приложения:** Android: обновления. iPhone: ссылок на страницу нет.
+- **Подробно:** `docs/android-app.md`, `docs/flags.md`
+- **Тесты:** `e2e/android-app.spec.ts`, `android/app/src/test/java/com/tourricon/app/features/updates/UpdatesTest.kt`, `android/app/src/test/java/com/tourricon/app/SitePicturesTest.kt`, `supabase/tests/cc_android_app_test.sql`
 
 ### Android: что осталось
 
-План состоит из семи шагов, готовы пять. Дальше — первый выпуск для людей и кабинет организатора.
+План состоит из семи шагов, готовы шесть. Дальше — первый выпуск для людей и кабинет организатора.
 
-- Шаг 6: планшеты и складные, страница сайта `/app` со скачиванием, самообновление, ключ владельца. Это первый выпуск для людей.
+- Первый выпуск ждёт владельца: ключ, миграция шага 6, запуск «Android release», флаг `android_app`. По порядку — в `docs/android-app.md`.
 - Шаг 7: кабинет организатора и сканер билетов без сети. До него кабинет открывается страницей сайта.
-- Маршрута `/app` на сайте нет, проверки новой версии в приложении тоже нет.
 - Решение владельца: в приложении нет eSIM, магазина, скидок и тарифов. Жильё в плане не упомянуто.
 - У iPhone уже есть квиз, друзья, отзывы, рассказ о поездке и карта туров. Среди работ Android квиз, друзья, отзывы и рассказ отдельно не названы, а карта названа «в шаги не вошла».
 - От владельца нужны проект Firebase, ключ подписи в секретах GitHub и до 2027 года — проверенный аккаунт разработчика Google.
@@ -407,7 +425,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - У магазина своей вкладки нет: в него ведут «Профиль», меню и каталог.
 - Сервис-воркер хранит только оболочку и файлы `/assets`. Страницы и запросы к базе всегда идут из сети.
 - После новой сборки сайт сам замечает её и показывает сверху «Доступно обновление».
-- Карточка «Установите» показывается сразу после регистрации или с третьего визита и прячется на 14 дней.
+- Карточка «Установите» показывается сразу после регистрации или с третьего визита и прячется на 14 дней. На Android с включённым флагом `android_app` она ведёт на страницу приложения `/app`.
 - Гостю на экране уже 768 px внизу показывается карточка «Войти / Регистрация» вместо панели. Её нет в каталоге и на страницах туров, на страницах входа, в кабинетах и внутри Telegram.
 - Всё, что прибито к низу, ставится на bottom: var(--tabbar-offset).
 
@@ -546,6 +564,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Текст со словами iPhone, Apple, Wallet или App Store скрипт в Android не пропустит. Ему нужна своя версия в `android/strings.json` (`scripts/android-strings.mjs`).
 - Сборка Android берёт адрес базы и ключи из `ios/Config/Base.xcconfig`. Переименовали поле там — сломалась сборка Android (`android/app/build.gradle.kts`).
 - Вход через Google и открытие ссылок в приложении работают, только если отпечаток ключа сборки есть в `assetlinks.json` на живом сайте. Для com.tourricon.app записи ещё нет (`public/.well-known/assetlinks.json`).
+- `/app` на сайте — страница приложения для Android, а не «сайт как приложение»: тот живёт в `src/lib/pwa.ts` (`src/routes/app.tsx`).
 - Обновление Android ставится, только если подписано тем же ключом. Потерянный ключ означает переустановку у всех (`docs/android-native-plan.md`).
 - `push_notifications_ping()` отвечает «нет», пока флаг `web_push` выключен. Тогда сайт и приложения не могут запустить push-notify сразу, «Проверить» и сообщения чата ждут задания раз в минуту (`supabase/migrations/20261202110000_cc_web_push.sql`).
 - Флаг `web_push` не выключает push в приложениях: телефону достаточно регистрации (`supabase/migrations/20261222100000_cc_push_android.sql`, `_push_enqueue`).

@@ -48,7 +48,8 @@ class BattleSection(
     backend: Backend,
     private val sessions: SessionStore,
     outbox: Outbox,
-    private val scope: CoroutineScope,
+    /** The app's own: what is sent in it goes on when a screen is left. */
+    val scope: CoroutineScope,
     val now: () -> Instant,
 ) {
     val api = BattleApi(backend)

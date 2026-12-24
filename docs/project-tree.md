@@ -28,7 +28,7 @@
 
 ### Что открыто людям на 22 декабря 2026
 
-Состояние живёт в базе. Флаги и «Снаряжение» включают в `/admin/switches`, прокат — в `/admin/shop`, продажу eSIM — в `/admin/esim`. То, что выключено в сборке, кнопкой не включить: нужен ключ и новая выкладка. По коду состояние не узнать: в миграциях все 12 флагов выключены.
+Состояние живёт в базе. Флаги и «Снаряжение» включают в `/admin/switches`, прокат — в `/admin/shop`, продажу eSIM — в `/admin/esim`. То, что выключено в сборке, кнопкой не включить: нужен ключ и новая выкладка. По коду состояние не узнать: в миграциях все 13 флагов выключены.
 
 | Состояние                | Что                                                                                                                                                                          |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -227,7 +227,7 @@ flowchart LR
   - [Модерация](project-tree/accounts.md#модерация) — туры, отзывы, жалобы, люди · `/admin/moderation`
   - [Карточка пользователя](project-tree/accounts.md#карточка-пользователя) — история человека для команды · `/admin/users`
   - [Журнал действий](project-tree/accounts.md#журнал-действий) — кто что изменил · `/admin/log`
-  - [Выключатели и флаги](project-tree/accounts.md#выключатели-и-флаги) — 4 выключателя, 12 флагов · `/admin/switches`
+  - [Выключатели и флаги](project-tree/accounts.md#выключатели-и-флаги) — 4 выключателя, 13 флагов · `/admin/switches`
 - **Работа системы**
   - [Здоровье системы](project-tree/accounts.md#здоровье-системы) — очереди, воркеры, ошибки · `/admin/health`
   - [Журнал ошибок сайта](project-tree/accounts.md#журнал-ошибок-сайта) — своя таблица, без Sentry
@@ -261,7 +261,7 @@ flowchart LR
   - [Вход сервера](project-tree/site.md#вход-сервера) — `src/server.ts`
   - [Память сервера](project-tree/site.md#память-сервера) — чтения до 60 секунд
   - [Адреса для программ](project-tree/site.md#адреса-для-программ) — `/api`/`*`
-  - [Выключатели и выкатка функций](project-tree/site.md#выключатели-и-выкатка-функций) — 4 выключателя, 12 флагов · `/admin/switches`
+  - [Выключатели и выкатка функций](project-tree/site.md#выключатели-и-выкатка-функций) — 4 выключателя, 13 флагов · `/admin/switches`
   - [Ошибки страниц и старые вкладки](project-tree/site.md#ошибки-страниц-и-старые-вкладки) — после выкладки
   - [Переменные и секреты](project-tree/site.md#переменные-и-секреты) — сборка, воркер, функции
 - **Сборка, проверки, выкладка**
@@ -363,7 +363,8 @@ flowchart LR
   - [Android: вход и «Профиль»](project-tree/android-telegram.md#android-вход-и-профиль) — почта и Google — свои · `/login`
   - [Android: страницы сайта внутри](project-tree/android-telegram.md#android-страницы-сайта-внутри) — WebScreen и общая сессия
   - [Android: сборка и выпуск](project-tree/android-telegram.md#android-сборка-и-выпуск) — GitHub Actions, ключ, магазин · `/delete-account`
-  - [Android: что осталось](project-tree/android-telegram.md#android-что-осталось) — шаги 6–7 плана
+  - [Android: страница /app и обновления](project-tree/android-telegram.md#android-страница-app-и-обновления) — файл с сайта, флаг `android_app` · `/app`
+  - [Android: что осталось](project-tree/android-telegram.md#android-что-осталось) — первый выпуск и шаг 7
 - **Telegram**
   - [Telegram Mini App](project-tree/android-telegram.md#telegram-mini-app) — сайт внутри Telegram
   - [Telegram-бот](project-tree/android-telegram.md#telegram-бот) — команды, кнопки, подключение
@@ -477,13 +478,13 @@ node scripts/mindmap.mjs            # перерисовать карты
 
 ## Что впереди
 
-| Работа                                                     | Где описана                                                                                      |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| «Отели»: запуск (дела владельца)                           | [hotels.md](hotels.md#как-открыть-раздел), [hotels-plan.md](hotels-plan.md)                      |
-| iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди) |
-| Android: шаги 6–7                                          | [android-native-plan.md](android-native-plan.md)                                                 |
-| План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                   |
-| Проверки дешевле (открыт PR №278)                          | [deploy.md](deploy.md)                                                                           |
+| Работа                                                     | Где описана                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| «Отели»: запуск (дела владельца)                           | [hotels.md](hotels.md#как-открыть-раздел), [hotels-plan.md](hotels-plan.md)                       |
+| iPhone: выпуск в App Store, остались дела владельца        | [ios-app-store.md](ios-app-store.md), [что осталось](project-tree/ios.md#чего-нет-и-что-впереди)  |
+| Android: первый выпуск (дела владельца) и шаг 7            | [android-app.md](android-app.md#выпуск-на-сайт), [android-native-plan.md](android-native-plan.md) |
+| План улучшений: этапы 1–5 сделаны, остались дела владельца | [improvement-status.md](improvement-status.md)                                                    |
+| Проверки дешевле (открыт PR №278)                          | [deploy.md](deploy.md)                                                                            |
 
 ## Как держать дерево верным
 

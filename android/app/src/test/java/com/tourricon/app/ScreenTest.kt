@@ -52,7 +52,7 @@ abstract class ScreenTest {
     protected val server = MockWebServer()
     protected val navigator = Navigator(SavedStateHandle())
 
-    private val address by lazy { server.url("/").toString().trimEnd('/') }
+    protected val address by lazy { server.url("/").toString().trimEnd('/') }
 
     /** The answers by path; the rest is 204. */
     protected val answers = ConcurrentHashMap<String, MockResponse>()
@@ -114,12 +114,13 @@ abstract class ScreenTest {
     /** What the app takes for the present moment. */
     protected var now: () -> Instant = Instant::now
 
-    protected fun graph(session: Session? = null) = AppGraph(compose.activity, MemoryVault(session), address, address) { now() }
+    protected fun graph(session: Session? = null, updates: String = "") =
+        AppGraph(compose.activity, MemoryVault(session), address, address, updates) { now() }
 
-    protected fun app(session: Session? = null, look: Appearance = Appearance.LIGHT): AppGraph {
-        val graph = graph(session)
+    protected fun app(session: Session? = null, look: Appearance = Appearance.LIGHT, updates: String = ""): AppGraph {
+        val graph = graph(session, updates)
         graph.appearance.choose(look)
-        show(graph) { RootView() }
+        show(graph) { RootView(navigator) }
         return graph
     }
 

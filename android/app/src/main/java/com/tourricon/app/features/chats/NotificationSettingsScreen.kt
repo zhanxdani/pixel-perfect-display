@@ -64,7 +64,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun NotificationSettingsScreen(onBack: () -> Unit) {
     val push = LocalGraph.current.push
-    val scope = rememberCoroutineScope()
+    // The app's own: a switch turned right before leaving is still sent.
+    val scope = LocalGraph.current.scope
     val access = rememberNotificationAccess()
     var problem by remember { mutableStateOf<Int?>(null) }
     var note by remember { mutableStateOf<Int?>(null) }

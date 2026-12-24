@@ -40,8 +40,9 @@ html.is-standalone {
   --tabbar-gap: 8px;
 }
 /* The iPhone app has no eSIM and no shop (docs/ios-native-plan.md): its pages of
-   the site lead to neither. The class is set by src/lib/pwa.ts. */
-html.is-iphone-app :is(a[href$="/esim"], a[href$="/shop"]) {
+   the site lead to neither, nor to the page of the Android app: Apple does not
+   take apps that name another platform. The class is set by src/lib/pwa.ts. */
+html.is-iphone-app :is(a[href$="/esim"], a[href$="/shop"], a[href$="/app"]) {
   display: none;
 }
 /* The Telegram Mini App (docs/telegram-mini-app.md; the class is set by

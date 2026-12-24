@@ -400,7 +400,7 @@
 Новую функцию выпускают выключенной и включают по частям без выкладки сайта: сотрудникам, доле посетителей, всем. Старые разделы можно скрыть одним переключателем.
 
 - Выключатели «да/нет»: shop, `agents_credit` (в `/admin/switches`), `investors_link` (в `/admin/about`), `shop_rent` (в `/admin/shop`, доступен и модератору).
-- Флаги: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`. При создании все выключены; что включено сейчас, видно только в `/admin/switches`.
+- Флаги: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`, `android_app`. При создании все выключены; что включено сейчас, видно только в `/admin/switches`.
 - Аудитории: off, staff, percent, all; можно ограничить языками страницы. Сотрудники входят в любую долю.
 - Пока ответа базы нет, флаг считается выключенным, а выключатель — включённым.
 - Флаг, который проверяет ещё и база, долю посетителей не знает: percent для неё значит «всем».

@@ -1,9 +1,10 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { APP_URL, open, signIn } from "./support/helpers";
+import { APP_URL, expectNoSideScroll, open, signIn, sql, SUPABASE_URL } from "./support/helpers";
 
 // The Android app (docs/android-app.md): the site's side of it — the Digital
 // Asset Links file that lets the app show tourricon.com without the browser's
-// address bar, and «Удаление аккаунта», the page Google Play links to.
+// address bar, «Удаление аккаунта», the page Google Play links to, and /app,
+// where people take the app from, with the ways to it.
 
 const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
 const SHOTS = process.env["E2E_SHOTS"];
@@ -110,5 +111,151 @@ test.describe("phone", () => {
     await expect(page).toHaveURL(/\/account\/profile#delete-account$/);
     const section = page.locator("#delete-account");
     await expect(section.getByRole("button", { name: "Удалить аккаунт" })).toBeInViewport();
+  });
+});
+
+/* «Tourricon для Android» (/app): behind the flag «android_app», with the file from the storage. */
+test.describe("the app's page", () => {
+  test.describe.configure({ mode: "serial" });
+
+  const RELEASE = {
+    versionCode: 3,
+    versionName: "1.2.0",
+    minSdk: 26,
+    file: "tourricon-1.2.0.apk",
+    size: 4_160_730,
+    sha256: "ab".repeat(32),
+    date: "2027-01-10",
+    oldestGood: 0,
+    notes: { ru: ["Новое для туристов"], en: ["New for travellers"], ky: ["Саякатчыларга жаңы"] },
+  };
+  const flag = (audience: "off" | "all") =>
+    sql(
+      `update public.site_flags set audience = '${audience}', percent = null, langs = null where key = 'android_app'`,
+    );
+  const storage = (method: "POST" | "DELETE") =>
+    fetch(`${SUPABASE_URL}/storage/v1/object/app/android.json`, {
+      method,
+      headers: { "content-type": "application/json" },
+      ...(method === "POST" ? { body: JSON.stringify(RELEASE) } : {}),
+    });
+  const footer = (page: Page) =>
+    page.locator("footer").getByRole("link", { name: "Приложение для Android" });
+
+  test.afterAll(async () => {
+    flag("off");
+    sql("delete from storage.objects where bucket_id = 'app'");
+  });
+
+  test("closed: no page, no link; opened before the first version: «скоро»", async ({ page }) => {
+    await open(page, "/app");
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Tourricon для Android");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");
+    await expect(footer(page)).toHaveCount(0);
+
+    flag("all");
+    await open(page, "/");
+    await footer(page).click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tourricon для Android");
+    await expect(
+      page.getByRole("heading", { name: "Приложение скоро появится здесь" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /Скачать приложение/ })).toHaveCount(0);
+  });
+
+  test("a computer: the file, its version and a code for the phone, in three languages", async ({
+    page,
+  }) => {
+    expect((await storage("POST")).status).toBe(200);
+    await open(page, "/app");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "index,follow,max-image-preview:large",
+    );
+    const download = page.getByRole("link", { name: "Скачать приложение 4,2 МБ" });
+    await expect(download).toHaveAttribute(
+      "href",
+      `${SUPABASE_URL}/storage/v1/object/public/app/tourricon-1.2.0.apk`,
+    );
+    await expect(
+      page.getByText("Бесплатно · Android 8.0 и новее · Версия 1.2.0 от 10 января 2027"),
+    ).toBeVisible();
+    await expect(page.getByTestId("app-qr")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Что нового в версии 1.2.0" })).toContainText(
+      "Новое для туристов",
+    );
+    await expect(
+      page.getByRole("region", { name: "Как установить" }).getByRole("listitem"),
+    ).toHaveCount(3);
+    await shot(page, "app-page");
+    await page.getByRole("button", { name: "Это безопасно?" }).click();
+    await expect(page.getByText("Он подписан ключом Tourricon")).toBeVisible();
+    await expect(page.getByText(RELEASE.sha256)).toBeVisible();
+
+    await open(page, "/en/app");
+    await expect(page.getByRole("link", { name: "Download the app 4.2 MB" })).toBeVisible();
+    await expect(page.getByText("New for travellers")).toBeVisible();
+    await expect(page.getByAltText("App screen: the list of tours").first()).toHaveAttribute(
+      "src",
+      "/media/app/tours-en.webp",
+    );
+    await open(page, "/ky/app");
+    await expect(page.getByRole("link", { name: "Тиркемени жүктөп алуу 4,2 МБ" })).toBeVisible();
+    await shot(page, "app-page-ky");
+
+    const sitemap = await (await page.request.get(`${APP_URL}/sitemap-pages.xml`)).text();
+    for (const path of ["/app", "/en/app", "/ky/app"]) expect(sitemap).toContain(`${path}</loc>`);
+  });
+
+  test.describe("an Android phone", () => {
+    const { defaultBrowserType: _browser, ...PIXEL } = devices["Pixel 7"];
+    test.use(PIXEL);
+
+    test("the card and the settings lead to the page; no code for a camera", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("tourricon:visits", "5"));
+      await signIn(page, "nurbek@e2e.kg");
+      await open(page, "/tours");
+      const card = page.getByRole("region", { name: /Tourricon теперь и приложением/ });
+      await shot(page, "app-card");
+      await card.getByRole("link", { name: "Подробнее" }).click();
+      await expect(page.getByRole("link", { name: /Скачать приложение/ })).toBeVisible();
+      await expect(page.getByTestId("app-qr")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "У вас iPhone?" })).toHaveCount(0);
+      // Opened anew: coming by a link, the page still slides in.
+      await open(page, "/app");
+      await expectNoSideScroll(page, "/app");
+      await shot(page, "app-page-phone");
+      // Seen once: the card does not come back on the next page.
+      await open(page, "/tours");
+      await expect(card).toHaveCount(0);
+
+      await open(page, "/account/settings");
+      await page.getByRole("main").getByRole("link", { name: "Приложение для Android" }).click();
+      await expect(page).toHaveURL(/\/app$/);
+    });
+  });
+
+  test.describe("an iPhone", () => {
+    const { defaultBrowserType: _browser, ...IPHONE } = devices["iPhone 13"];
+    test.use(IPHONE);
+
+    test("says that the file is not for it", async ({ page }) => {
+      await open(page, "/app");
+      await expect(page.getByRole("heading", { name: "У вас iPhone?" })).toBeVisible();
+      await expect(page.getByTestId("app-qr")).toHaveCount(0);
+    });
+  });
+
+  test.describe("inside the app", () => {
+    const { defaultBrowserType: _browser, ...PIXEL } = devices["Pixel 7"];
+    test.use({ ...PIXEL, userAgent: `${PIXEL.userAgent} TourriconApp/1.2.0 NativeTabs/1` });
+
+    test("has nothing to download", async ({ page }) => {
+      await open(page, "/app");
+      await expect(page.getByRole("heading", { name: "Вы уже в приложении" })).toBeVisible();
+      await expect(page.getByRole("link", { name: /Скачать приложение/ })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Как установить" })).toHaveCount(0);
+    });
   });
 });

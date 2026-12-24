@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -61,6 +62,7 @@ import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.Route
+import com.tourricon.app.app.routeBeside
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.AppSheet
@@ -78,6 +80,7 @@ import com.tourricon.app.core.design.RowGroup
 import com.tourricon.app.core.design.SectionHeader
 import com.tourricon.app.core.design.SheetTitle
 import com.tourricon.app.core.design.Space
+import com.tourricon.app.core.design.openBorder
 import com.tourricon.app.core.openOutside
 import com.tourricon.app.core.tell
 import com.tourricon.app.features.hike.TicketButton
@@ -202,11 +205,13 @@ private fun Statuses(bookings: List<TouristBooking>, chosen: String?, onChoose: 
 @Composable
 private fun BookingRow(booking: TouristBooking, modifier: Modifier = Modifier, onOpen: (() -> Unit)?) {
     val format = rememberFormat()
+    val isBeside = routeBeside() == Route.Booking(booking.id)
     Surface(
-        onOpen ?: {}, modifier.fillMaxWidth(),
+        onOpen ?: {}, modifier.fillMaxWidth().semantics { if (isBeside) selected = true },
         enabled = onOpen != null,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = openBorder(isBeside),
     ) {
         Row(Modifier.padding(Space.m), Arrangement.spacedBy(Space.m)) {
             TourPhoto(
