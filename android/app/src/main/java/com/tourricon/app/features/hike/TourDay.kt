@@ -72,6 +72,16 @@ class TourDay(
         prefs.edit { putString(DISMISSED, bookingId) }
     }
 
+    /** Another person holds the phone: what was said to the one before leaves the screen. */
+    fun forget() {
+        shown = null
+        notifier.cancelAll(setOf(CARD, REMINDERS))
+        prefs.edit {
+            remove(REMINDED)
+            remove(DISMISSED)
+        }
+    }
+
     /** Brings the notifications and the alarm to what is known now. [remind]: the alarm rang, reminders are due. */
     fun show(trips: List<HikeTrip>, notes: Map<String, HikeNote>, remind: Boolean) {
         val at = now()
