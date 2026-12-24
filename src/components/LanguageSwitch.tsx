@@ -14,6 +14,7 @@ import {
   isRussianOnly,
   localePath,
   rememberLang,
+  loadDictionary,
   SITE_LANGS,
   stripLang,
   useDictionary,
@@ -117,12 +118,18 @@ export function LanguageSwitch({
     if (user) void untypedSupabase.rpc("set_preferred_language", { p_lang: target });
   };
 
+  // The texts of the languages to pick from, so that the choice changes the page
+  // at once; one that does not come is asked for again by the choice itself.
+  const prepare = (open: boolean) => {
+    if (open) for (const l of SITE_LANGS) void loadDictionary(l).catch(() => null);
+  };
+
   const sign = (c: Currency) => (c === "KGS" ? t.currency.som : CURRENCY_SIGNS[c]);
   const label =
     "px-2.5 pb-1 pt-1.5 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground";
 
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={prepare}>
       <DropdownMenuTrigger
         aria-label={
           inCabinet

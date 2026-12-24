@@ -43,7 +43,7 @@ export const Route = createFileRoute("/admin/log")({
   head: () => ({ meta: [noindex()] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
     ...(typeof s["admin"] === "string" && s["admin"] ? { admin: s["admin"] } : {}),
-    ...(typeof s["action"] === "string" && /^[a-z_]+(\.[a-z_]+)?$/.test(s["action"])
+    ...(typeof s["action"] === "string" && /^[a-z_]+(\.[a-z_]+)*$/.test(s["action"])
       ? { action: s["action"] }
       : {}),
     ...(isDay(s["from"]) ? { from: s["from"] } : {}),

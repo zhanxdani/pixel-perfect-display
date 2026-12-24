@@ -36,7 +36,7 @@ import {
   formatBookingDate,
   useBookingHistory,
   useChangeBookingStatus,
-  organizerWhatsappLink,
+  useOrganizerWhatsappLink,
   type BookingStatus,
   type OrganizerBooking,
 } from "@/lib/booking";
@@ -119,7 +119,7 @@ function Details({
   };
 
   // The message is in the tourist's language (Russian, English or Kyrgyz).
-  const wa = organizerWhatsappLink({
+  const wa = useOrganizerWhatsappLink({
     phone: b.contact_phone,
     name: b.contact_name,
     language: b.language,

@@ -159,14 +159,14 @@ export function FormAlert({
   );
 }
 
-/** Map Supabase auth errors to user-facing messages (Russian unless a dictionary is given). */
+/** Map Supabase auth errors to user-facing messages. */
 export function authErrorMessage(
   error: {
     message?: string | undefined;
     code?: string | undefined;
     status?: number | undefined;
   },
-  dict: Dict = dictionary("ru"),
+  dict: Dict,
 ) {
   const code = error.code ?? "";
   const msg = (error.message ?? "").toLowerCase();

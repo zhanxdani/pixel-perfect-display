@@ -6,6 +6,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import type ru from "@/i18n/ru";
+import { reloadForNewBuild } from "@/lib/staleBuild";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import type { Lang } from "@/types/i18n";
 
@@ -51,7 +52,9 @@ export function loadDictionary(lang: SiteLang): Promise<Dict> {
   const have = loaded[lang];
   if (have) return Promise.resolve(have);
   return (loading[lang] ??= FILES[lang]()
-    .then((m) => {
+    .then((m: { default: Dict } | undefined) => {
+      // Vite gives no module when the page is being reloaded for it (watchForNewBuild).
+      if (!m) return new Promise<never>(() => undefined);
       addDictionary(lang, m.default);
       return m.default;
     })
@@ -64,17 +67,58 @@ export function loadDictionary(lang: SiteLang): Promise<Dict> {
  * What a page needs before it is drawn: the texts of its language, and on the
  * pages without a language (the cabinets, the sign-in returns) of the
  * remembered one too — they speak it in places (src/i18n/cabinet.ts). Null:
- * everything is here already.
+ * everything is here already. Fails only without the page's own language: the
+ * places that speak the other one do with it until theirs comes.
  */
 export function loadPageTexts(pathname: string, remembered: SiteLang | null) {
   const lang = langFromPath(pathname);
-  const need = [
-    lang,
-    ...(remembered && !hasTranslatedPage(stripLang(pathname)) ? [remembered] : []),
-  ];
-  if (need.every((l) => loaded[l])) return null;
-  return Promise.all(need.map(loadDictionary));
+  const also = remembered && !hasTranslatedPage(stripLang(pathname)) ? remembered : lang;
+  if (loaded[lang] && loaded[also]) return null;
+  return Promise.all([loadDictionary(lang), loadDictionary(also).catch(() => null)]);
 }
+
+/** Seconds to the next try: a dropped request at first, then a network that is away. */
+const PAUSES_S = [1, 2, 4, 8, 15];
+
+/** The pause, or less: the network is back. */
+const pause = (seconds: number) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, seconds * 1000);
+    window.addEventListener("online", done);
+  });
+
+/** The site answers: opening the page again gives the page, not the browser's «no connection». */
+const siteAnswers = () =>
+  fetch(window.location.href, { method: "HEAD", cache: "no-store" }).then(
+    (r) => r.status < 500,
+    () => false,
+  );
+
+/**
+ * The texts of the page the server has drawn, before the browser takes it
+ * over. Never fails: until they come the server's page stays and can be read;
+ * a failure here would leave an empty one (React removes what it cannot take
+ * over). Safari never asks again for a file that failed, and after a deploy
+ * the old file is gone: then the page is opened again, no more than once in 30
+ * seconds (reloadForNewBuild).
+ */
+export async function loadFirstPageTexts(pathname: string, remembered: SiteLang | null) {
+  for (let n = 0; ; n++) {
+    try {
+      await loadPageTexts(pathname, remembered);
+      return;
+    } catch {
+      if (n && (await siteAnswers()) && reloadForNewBuild()) return new Promise<never>(() => {});
+      await pause(PAUSES_S[Math.min(n, PAUSES_S.length - 1)]!);
+    }
+  }
+}
+
 /** URL prefix of each language ('' — no prefix). */
 const PREFIXES: Record<SiteLang, string> = { ru: "", en: "/en", ky: "/ky" };
 

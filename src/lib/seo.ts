@@ -58,9 +58,11 @@ export function noindex(robots: Exclude<Robots, "index,follow"> = "noindex,nofol
  * Russian-only texts (src/i18n/staffTexts.ts), which come with such a page and
  * not with the site — a route's head is in the bundle every visitor loads.
  */
-export const staffHead = (title: (texts: StaffTexts) => string) => async () => ({
-  meta: [{ title: title((await import("@/i18n/staffTexts")).default) }, noindex()],
-});
+export const staffHead = (title: (texts: StaffTexts) => string) => async () => {
+  const texts: { default: StaffTexts } | undefined = await import("@/i18n/staffTexts");
+  // No module: the page is being reloaded for it (watchForNewBuild).
+  return { meta: [...(texts ? [{ title: title(texts.default) }] : []), noindex()] };
+};
 
 const TITLE_MAX = 60;
 const DESCRIPTION_MAX = 160;

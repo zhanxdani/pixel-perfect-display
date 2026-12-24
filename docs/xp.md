@@ -114,7 +114,7 @@
 
 Сводка за неделю считает действующие строки: отменённые и сами отмены в «начислено», «снято» и «по источникам» не входят, отмены — в счётчике «отмен».
 
-Ошибки настроек: `admin_only`, `invalid_data` (не список), `xp_rule_unknown`, `xp_league_unknown`, `xp_achievement_unknown`, `xp_league_thresholds`, `xp_text_invalid`, `xp_value_invalid`; `staff_xp_user` — `moderator_only`, `user_not_found`. Тексты ошибок для админки — `ru.admin.xp.errors` (`src/i18n/ru.ts`), с подставленными пределами.
+Ошибки настроек: `admin_only`, `invalid_data` (не список), `xp_rule_unknown`, `xp_league_unknown`, `xp_achievement_unknown`, `xp_league_thresholds`, `xp_text_invalid`, `xp_value_invalid`; `staff_xp_user` — `moderator_only`, `user_not_found`. Тексты ошибок для админки — `admin.xp.errors` (`src/i18n/staffTexts.ts`), с подставленными пределами.
 
 Сезоны батла — вкладка «Сезоны батла» (`/admin/xp/seasons`, [battle.md](battle.md)).
 

@@ -34,7 +34,7 @@ const fail = (text) => {
 const manifestFile = readdirSync(SERVER).find((f) => f.startsWith("_tanstack-start-manifest"));
 if (!manifestFile) throw new Error(`No start manifest in ${SERVER}: run «bun run build» first`);
 const { tsrStartManifest } = await import(pathToFileURL(join(SERVER, manifestFile)).href);
-const { routes, clientEntry } = tsrStartManifest();
+const { routes } = tsrStartManifest();
 
 const assets = readdirSync(ASSETS).filter((f) => f.endsWith(".js"));
 const code = new Map(assets.map((f) => [f, readFileSync(join(ASSETS, f), "utf8")]));
@@ -63,10 +63,18 @@ function withImports(files) {
   return all;
 }
 
-const name = (path) => (typeof path === "string" ? path : path.href).replace(/^.*\/assets\//, "");
+/** A file of the list by its name in assets/. One that is not there: the list has changed, and nothing would be counted. */
+const name = (path) => {
+  const file = (typeof path === "string" ? path : path.href).replace(/^.*\/assets\//, "");
+  if (!code.has(file))
+    throw new Error(`The start manifest names ${file}, the build has no such file`);
+  return file;
+};
+const entry = (routes.__root__.scripts ?? []).flatMap((s) => (s.attrs?.src ? [s.attrs.src] : []));
+if (!entry.length) throw new Error("The start manifest names no script the site starts with");
 const pageFiles = (route, lang) =>
   withImports([
-    ...(clientEntry ? [name(clientEntry)] : []),
+    ...entry.map(name),
     ...(routes.__root__.preloads ?? []).map(name),
     ...(route.preloads ?? []).map(name),
     texts[lang],

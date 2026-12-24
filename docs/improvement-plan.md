@@ -153,7 +153,7 @@ Fable соблюдает их в каждой сессии, даже если в
 5. После `create table`: `alter table … enable row level security`, `revoke all … from anon, authenticated`, затем явные гранты; таблицу и гранты дописать в список в `supabase/tests/cc_grants_test.sql` (docs/dual-mode.md).
 6. Новая функция `security definer`: `set search_path = public`, `revoke all on function … from public, anon`, грант только нужной роли. Если гость действительно должен её вызывать — дописать в `supabase/tests/cc_guest_functions_test.sql`.
 7. Блоки с `cron.schedule` и `net.http_post` обёрнуты в проверку наличия расширения, как в `20261127160000_cc_trash.sql`: в базе тестов pg_cron и pg_net нет.
-8. Ошибки для пользователя — в виде `код: русский текст`; новый код добавить в `DbErrorCode` и `src/i18n/errors.ts`.
+8. Ошибки для пользователя — в виде `код: русский текст`; новый код добавить в `DbErrorCode`, `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`.
 9. После миграции — `scripts/gen-types.sh` и закоммитить новый `src/integrations/supabase/types.ts` (руками не править).
 
 **Код**
@@ -457,7 +457,7 @@ Fable соблюдает их в каждой сессии, даже если в
 
 **Зачем.** Сейчас организатор не узнаёт о публикации или отказе, пока сам не зайдёт, а причина отказа — одна строка текста.
 
-**Что есть.** `admin.tour.rejectReasons` (4 причины, `src/i18n/ru.ts`), `RejectTourDialog` в `src/components/admin/TourDialogs.tsx`, `ReasonDialog`, `tours.rejection_reason`; организатор видит её в `organizer._cabinet.tours.index.tsx` и в `TourEditor.tsx` (`rejectedNote`).
+**Что есть.** `admin.tour.rejectReasons` (4 причины, `src/i18n/staffTexts.ts`), `RejectTourDialog` в `src/components/admin/TourDialogs.tsx`, `ReasonDialog`, `tours.rejection_reason`; организатор видит её в `organizer._cabinet.tours.index.tsx` и в `TourEditor.tsx` (`rejectedNote`).
 
 **Сделать.**
 
