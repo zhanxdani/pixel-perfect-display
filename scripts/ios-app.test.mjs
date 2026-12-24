@@ -25,7 +25,11 @@ test("the queue learns every kind of work when the app starts", () => {
   });
   assert.ok(senders.length >= 3, `found only ${senders}`);
   for (const type of senders) {
-    assert.match(list, new RegExp(`\\b${type}\\b[\\w.]*\\.register\\(`), `${type} is not in OutboxKinds.register`);
+    assert.match(
+      list,
+      new RegExp(`\\b${type}\\b[\\w.]*\\.register\\(`),
+      `${type} is not in OutboxKinds.register`,
+    );
   }
   assert.match(code("Tourricon/App/TourriconApp.swift"), /OutboxKinds\.register\(\)/);
 });
@@ -39,7 +43,9 @@ test("every place that keeps something says what becomes of it at sign-out", () 
   const named = [...list.matchAll(/Place\("([^"]+)"/g)].map((match) => match[1]);
   for (const path of named) assert.ok(existsSync(join(ios, path)), `${path} is gone`);
   assert.equal(new Set(named).size, named.length, "a place is named twice");
-  const keepers = sources.filter((path) => path !== "Tourricon/Core/Offline/OfflineStore.swift" && KEEPS.test(code(path)));
+  const keepers = sources.filter(
+    (path) => path !== "Tourricon/Core/Offline/OfflineStore.swift" && KEEPS.test(code(path)),
+  );
   assert.ok(keepers.length >= 15, `found only ${keepers}`);
   assert.deepEqual(
     keepers.filter((path) => !named.includes(path)),
@@ -50,5 +56,8 @@ test("every place that keeps something says what becomes of it at sign-out", () 
 });
 
 test("a signed-out phone is no longer sent notifications", () => {
-  assert.match(code("Tourricon/Core/Push/PushBridge.swift"), /unregisterForRemoteNotifications\(\)/);
+  assert.match(
+    code("Tourricon/Core/Push/PushBridge.swift"),
+    /unregisterForRemoteNotifications\(\)/,
+  );
 });
