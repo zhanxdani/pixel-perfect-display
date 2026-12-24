@@ -53,15 +53,27 @@ export function noindex(robots: Exclude<Robots, "index,follow"> = "noindex,nofol
   return { name: "robots", content: robots };
 }
 
+let staffTexts: StaffTexts | undefined;
+
 /**
  * The head of a page for the team or of a cabinet: its title is in the
  * Russian-only texts (src/i18n/staffTexts.ts), which come with such a page and
  * not with the site — a route's head is in the bundle every visitor loads.
+ *
+ * Once the texts are here the head is ready at once: the router waits for a
+ * head at every change of the address, and a switch kept there (a filter's
+ * tick) would jump back for that moment.
  */
-export const staffHead = (title: (texts: StaffTexts) => string) => async () => {
-  const texts: { default: StaffTexts } | undefined = await import("@/i18n/staffTexts");
+export const staffHead = (title: (texts: StaffTexts) => string) => () => {
   // No module: the page is being reloaded for it (watchForNewBuild).
-  return { meta: [...(texts ? [{ title: title(texts.default) }] : []), noindex()] };
+  const head = () => ({
+    meta: [...(staffTexts ? [{ title: title(staffTexts) }] : []), noindex()],
+  });
+  if (staffTexts) return head();
+  return import("@/i18n/staffTexts").then((m: { default: StaffTexts } | undefined) => {
+    staffTexts = m?.default;
+    return head();
+  });
 };
 
 const TITLE_MAX = 60;
