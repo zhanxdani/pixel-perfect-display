@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
 /** KB of gzip a page may load at first. Raise it only on purpose, with the reason in the pull request. */
-const LIMITS_KB = { "/": 600, "/en/": 600, "/ky/": 600, "/tours/": 600, "/en/tours/$slug": 600 };
+const LIMITS_KB = { "/": 575, "/en/": 570, "/ky/": 580, "/tours/": 525, "/en/tours/$slug": 555 };
 
 const OUT = resolve(
   process.argv[2] ?? join(fileURLToPath(new URL("..", import.meta.url)), ".output"),

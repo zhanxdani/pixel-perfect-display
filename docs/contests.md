@@ -12,7 +12,7 @@
 | Фото        | `src/lib/contests.ts`: `contestPhotoPath()`, `contestPhotoUrl()`                                                                                                                                                                                                                               |
 | Админка     | `src/routes/admin.contests.*`, `src/components/admin/contests/`, `src/lib/contestsAdmin.ts`                                                                                                                                                                                                    |
 | Письма      | `supabase/functions/contest-emails/` (Edge Function, Resend), раздел [Письма](#письма)                                                                                                                                                                                                         |
-| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/errors.ts`                                                                                                                                                                                           |
+| Коды ошибок | раздел [Коды ошибок](#коды-ошибок), а также `DbErrorCode` и английские тексты в `src/i18n/dbErrors.en.ts`                                                                                                                                                                                      |
 
 **Instagram.** С ноября 2025 года oEmbed Instagram не отдаёт ни превью, ни имя автора и требует проверки приложения в Meta. Поэтому мы ничего не загружаем из Instagram:
 

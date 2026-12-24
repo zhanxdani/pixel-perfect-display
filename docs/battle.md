@@ -56,7 +56,7 @@
 | `admin_battle_save_season(p_id, p_names, p_starts_at, p_ends_at)` | админ    | создать или изменить сезон (журнал `battle.season_save`)                                            |
 | `admin_battle_recalc_season(p_season)`                            | админ    | пересчитать итоги (журнал `battle.season_recalc`)                                                   |
 
-Сезоны не пересекаются (`battle_season_overlap`), новый не начинается в прошлом (`battle_season_past`), у начавшегося меняется только конец (`battle_season_started`), закрытый не меняется (`battle_season_finished`). Тексты ошибок для en и ky — `src/i18n/errors.ts`.
+Сезоны не пересекаются (`battle_season_overlap`), новый не начинается в прошлом (`battle_season_past`), у начавшегося меняется только конец (`battle_season_started`), закрытый не меняется (`battle_season_finished`). Тексты ошибок для en и ky — `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`.
 
 ## Лента и обгоны
 

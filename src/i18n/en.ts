@@ -4,9 +4,8 @@
  * Translated: the public pages (home, catalog, tour and organizer pages,
  * booking, reviews, sign-in, about, for tour operators, legal pages), the
  * traveller's cabinet, header, footer and errors, the tour editor and the
- * profile of the tour operator's cabinet (src/i18n/cabinet.ts). Sections taken
- * from ru (the rest of the tour operator's cabinet, a moderator's editing, the
- * admin panel) stay Russian: those areas have no English version.
+ * profile of the tour operator's cabinet (src/i18n/cabinet.ts). The rest of the
+ * cabinets and the admin panel are Russian only: src/i18n/staffTexts.ts.
  */
 import type { Dict } from "@/i18n";
 import dbErrorsEn from "@/i18n/dbErrors.en";

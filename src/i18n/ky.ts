@@ -3,9 +3,8 @@
  *
  * Translated as far as English (en.ts): the public pages, sign-in, the
  * traveller's cabinet, header, footer and errors, the tour editor and the
- * profile of the tour operator's cabinet (src/i18n/cabinet.ts). Sections taken
- * from ru (the rest of the tour operator's cabinet, a moderator's editing, the
- * admin panel) stay Russian: those areas have no Kyrgyz version.
+ * profile of the tour operator's cabinet (src/i18n/cabinet.ts). The rest of the
+ * cabinets and the admin panel are Russian only: src/i18n/staffTexts.ts.
  *
  * Placeholders ({date}, {time}, {max}) never take a Kyrgyz case ending: the
  * texts put them after a colon or before a word that carries the ending.

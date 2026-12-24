@@ -629,7 +629,7 @@
 - Страница только по-русски.
 
 - **Адреса:** `/organizer/plan`
-- **Код:** `src/routes/organizer._cabinet.plan.tsx`, `src/i18n/ru.ts`
+- **Код:** `src/routes/organizer._cabinet.plan.tsx`, `src/i18n/staffTexts.ts`
 - **Таблицы:** `organizer_profiles`
 - **Приложения:** Своего экрана в приложениях нет.
 - **Подробно:** `docs/i18n.md`
@@ -745,7 +745,7 @@
 - Русский поиск каталога не знает синонимов и видов: ищет подстроку в названии, кратком описании, местах и маршруте. Запрос, который работает на `/en/tours`, на `/tours` может ничего не найти. — `src/lib/catalog.ts` (`tourMatches`)
 - Каталог отдаёт все туры одним ответом, без страниц. Рост числа туров увеличивает и ответ, и HTML страницы. — `src/lib/tours.ts` (`fetchCatalogTours`)
 - Без подключённого Telegram тур нельзя отправить на проверку. Это константа `telegram_required_for_organizers()` в базе, а не настройка. — `drizzle/migrations/0027_cc_telegram.sql`
-- Ошибки базы пишутся как «код: русский текст» и hint. Русский сайт показывает текст по hint, другие языки — по коду. Новой ошибке нужны тексты в `src/i18n/errors.ts` и в словарях. — `src/lib/booking.ts`, `docs/i18n.md`
+- Ошибки базы пишутся как «код: русский текст» и hint. Русский сайт показывает текст по hint, другие языки — по коду. Новой ошибке нужны тексты в `src/i18n/dbErrors.en.ts`, `src/i18n/dbErrors.ky.ts` и в словарях. — `src/lib/booking.ts`, `docs/i18n.md`
 - Прямой UPDATE таблицы tours и INSERT в `organizer_profiles` закрыты. Таблицы выездов, чата, корзины и шаблонов закрыты целиком. Писать можно только через функции. — `supabase/migrations/20260930151647_31de9a77-a6f7-4844-9286-4ad963c8c99f.sql`
 - После create table в public нужно сразу забрать права у anon и authenticated и выдать только нужные: Supabase по умолчанию даёт им всё. Новую таблицу вносят в `cc_grants_test.sql`, функцию для гостя — в `cc_guest_functions_test.sql`. — `docs/dual-mode.md`
 - «Сегодня» и «завтра» в заявках, выездах, статистике и отметках — по времени Бишкека. Окно чата «30 дней» считается по `current_date` базы. Сайт сравнивает дату поездки с датой устройства. — `supabase/migrations/20261127200000_cc_booking_chat.sql`, `src/lib/booking.ts` (`todayISO`)
