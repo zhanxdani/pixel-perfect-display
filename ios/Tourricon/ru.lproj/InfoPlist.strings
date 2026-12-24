@@ -1,5 +1,5 @@
-/* Shown by iOS when the site asks for the camera or the microphone (a photo or a video to upload). */
-"NSCameraUsageDescription" = "Tourricon использует камеру, когда вы снимаете фото или видео для загрузки: фото профиля, фото тура, работу на конкурс.";
+/* Shown by iOS when a hike is checked in, and when the site asks for the camera or the microphone (a photo or a video to upload). */
+"NSCameraUsageDescription" = "Tourricon использует камеру, когда вы снимаете фото или видео для загрузки: снимок для отметки похода, фото профиля, фото тура, работу на конкурс.";
 "NSMicrophoneUsageDescription" = "Tourricon использует микрофон, когда вы записываете видео для загрузки.";
 /* Shown by iOS when a hike is checked in for XP (docs/ios-battle.md). */
 "NSLocationWhenInUseUsageDescription" = "Tourricon прикладывает место и высоту к снимку, когда вы отмечаете поход: так модератор подтвердит его.";

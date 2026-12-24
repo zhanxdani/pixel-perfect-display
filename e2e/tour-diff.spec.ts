@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, SUPABASE_URL, open, signIn, sql, setFlag } from "./support/helpers";
 
 // Comparing versions of a tour on moderation (docs/moderators.md, «Что
 // изменилось»): the organizer changes the price and the description of a
@@ -148,7 +148,7 @@ test("3) a tour never compared: the comparison comes after the next publishing",
 });
 
 test("4) with the flag off there is no tab", async ({ page }) => {
-  sql(`update public.site_flags set audience = 'off' where key = 'review_diff'`);
+  setFlag("review_diff", "off");
   await signIn(page, MOD.email);
   await open(page, `/admin/moderation/${NO_BASE}`);
   await expect(

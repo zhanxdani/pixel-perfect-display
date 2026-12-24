@@ -382,4 +382,57 @@ select pg_temp.check(has_function_privilege('service_role', f, 'execute'), '6) f
 from unnest(array['public.booking_emails_claim(integer, boolean, boolean, boolean, boolean)', 'public.push_notifications_claim(integer, boolean)',
   'public.hotels_remind()']) f;
 
+-- ====================================================================
+-- 7) The team deletes the owner's account (health audit HA-0112, HA-0103)
+-- ====================================================================
+-- The owner cannot leave with such requests; the team can delete the account
+-- by hand. A guest with a stay ahead is told, one who has left is not.
+select pg_temp.ask('ahead', 4, 7, 60, 'en');
+select pg_temp.answer('ahead', 7, 'accepted');
+select pg_temp.ask('living', 6, 7, 62);
+select pg_temp.answer('living', 7, 'accepted');
+select pg_temp.stay('living', -1, 1);
+select pg_temp.ask('asked', 6, 7, 65);
+select pg_temp.ask('left', 4, 7, 70);
+select pg_temp.answer('left', 7, 'accepted');
+select pg_temp.stay('left', -5, -3);
+-- The team corrected the owner's card and the property: the journal keeps what was there.
+insert into ids select 'hotel7', h.id from public.hotels h where h.host_id = pg_temp.id('host7');
+select pg_temp.act_as(pg_temp.u(1));
+select public.staff_save_hotel_host(jsonb_build_object('id', pg_temp.id('host7'), 'name', 'Владелец Семёнов', 'whatsapp', '996555707070',
+  'region_id', '7e100000-0000-4000-8000-000000000001'));
+select public.host_save_hotel(pg_temp.id('hotel7'),
+  '{"kind": "guest_house", "title": "Дом 7", "region_id": "7e100000-0000-4000-8000-000000000001", "place": "Кочкор",
+    "photos": ["https://test.supabase.co/a.jpg"],
+    "address": "Улица Тайная, 77", "lat": 41.4321, "lng": 75.9876, "whatsapp": "996555717171"}');
+select pg_temp.owner();
+create function pg_temp.journal() returns text language sql stable as $$
+  select string_agg(coalesce(l.old_value::text, '') || coalesce(l.new_value::text, ''), ' ')
+  from public.admin_audit_log l where l.action like 'hotels.%' $$;
+select pg_temp.check(bool_and(position(w in pg_temp.journal()) > 0), '7) before: the journal has the owner''s contacts')
+from unnest(array['Владелец Семёнов', '996555707070', 'Улица Тайная, 77', '41.4321', '75.9876', '996555717171']) w;
+
+delete from auth.users where id = pg_temp.u(7);
+select pg_temp.eq((select r.status || ':' || coalesce(r.cancelled_by, '-') from public.hotel_requests r where r.id = pg_temp.id('ahead')),
+  'cancelled:host', '7) the accepted stay ahead is cancelled');
+select pg_temp.eq((select r.status from public.hotel_requests r where r.id = pg_temp.id('living')), 'cancelled', '7) … and the one that is under way');
+select pg_temp.eq((select r.status from public.hotel_requests r where r.id = pg_temp.id('asked')), 'rejected', '7) a request without an answer is declined');
+select pg_temp.eq((select r.status from public.hotel_requests r where r.id = pg_temp.id('left')), 'accepted', '7) a stay that is over stays as it was');
+select pg_temp.eq((select r.host_message from public.hotel_requests r where r.id = pg_temp.id('ahead')),
+  'The owner no longer hosts guests on Tourricon.', '7) the reason is in the language of the request');
+select pg_temp.eq((select e.data ->> 'message' || ' ' || (e.data ? 'address')::text || ' ' || (e.data ? 'whatsapp')::text from public.booking_emails e
+    where e.hotel_request_id = pg_temp.id('ahead') and e.data ->> 'status' = 'cancelled'),
+  'The owner no longer hosts guests on Tourricon. false false', '7) the guest gets a letter with it, without the owner''s contacts');
+select pg_temp.check(pg_temp.pushes('ahead') like '%hotel_request_status:cancelled%', '7) … and a notice on the phone');
+select pg_temp.check(exists (select 1 from public.telegram_shop_notifications n where n.user_id = pg_temp.u(6)
+    and n.data ->> 'request_id' = pg_temp.id('asked')::text and n.data ->> 'status' = 'rejected'), '7) … a guest from Telegram: a message of the bot');
+select pg_temp.check(pg_temp.letters('left') not like '%cancelled%', '7) nothing about the stay that is over');
+select pg_temp.eq((select string_agg(w, ', ') from unnest(array['Владелец', '99655570', '996555717171', 'Улица Мира, 7', 'Улица Тайная', '41.4321', '75.9876']) w
+    where position(w in (select coalesce(string_agg(coalesce(l.old_value::text, '') || coalesce(l.new_value::text, ''), ' '), '')
+      from public.admin_audit_log l where l.entity_id in (pg_temp.id('host7'), pg_temp.id('hotel7'))))> 0),
+  null, '7) the journal keeps what the team did, without the owner''s name, WhatsApp, address and point');
+select pg_temp.check((select count(*) >= 2 from public.admin_audit_log l where l.action in ('hotels.host.update', 'hotels.hotel.update')
+    and l.entity_id in (pg_temp.id('host7'), pg_temp.id('hotel7'))),
+  '7) … the entries themselves stay');
+
 rollback;

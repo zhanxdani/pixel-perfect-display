@@ -84,7 +84,8 @@ export type OpsItem = {
     | "esim_paused"
     | "files_stuck"
     | "errors_spike"
-    | "errors_new";
+    | "errors_new"
+    | "bookings_unanswered";
   queue?: string;
   pending?: number;
   minutes?: number | null;
@@ -96,6 +97,8 @@ export type OpsItem = {
   /** files_stuck: the Storage buckets the files wait in. */
   buckets?: string[];
   count?: number;
+  /** bookings_unanswered: how many of them the last message did not count. */
+  fresh?: number;
   errors?: {
     fingerprint: string;
     count: number;
@@ -417,6 +420,7 @@ const OPS_QUEUES: Record<string, string> = {
   telegram_chat_notifications: "Telegram: переписка",
   esim_emails: "Письма eSIM",
   contest_emails: "Письма конкурсов",
+  push_notifications: "Уведомления на телефоны и в браузер",
 };
 const OPS_PAUSE: Record<string, string> = {
   unauthorized: "TransitPay не принял ключ API (401)",
@@ -426,6 +430,8 @@ const OPS_PAUSE: Record<string, string> = {
 };
 /** Where the message's button leads: the «Здоровье системы» dashboard (docs/health.md). */
 export const OPS_ADMIN_PATH = "/admin/health";
+/** …and of a message about unanswered requests alone: the list «Без ответа» (docs/booking-emails.md). */
+const UNANSWERED_PATH = "/admin/bookings?unanswered=48";
 
 const minutesText = (m: number | null | undefined) => {
   if (m == null || !Number.isFinite(m)) return "—";
@@ -438,6 +444,10 @@ const sinceText = (at: string | null | undefined) => {
   const m = Math.floor((Date.now() - new Date(at).getTime()) / 60_000);
   return Number.isFinite(m) && m >= 0 ? `${minutesText(m)} назад` : "—";
 };
+
+/** «1 заявка», «2 заявки», «5 заявок». */
+const plural = (n: number, one: string, few: string, many: string) =>
+  ({ one, few })[new Intl.PluralRules("ru").select(n) as "one" | "few"] ?? many;
 
 function opsLine(i: OpsItem): string {
   const e = (v: string | null | undefined) => escapeHtml(inert(v ?? "—", "[ссылка]"));
@@ -485,6 +495,12 @@ function opsLine(i: OpsItem): string {
       if (more > 0) list.push(`  и ещё ${more}`);
       return [`🆕 Новые ошибки: ${i.count ?? 0}`, ...list].join("\n");
     }
+    case "bookings_unanswered": {
+      const n = i.count ?? 0;
+      return `📋 ${n} ${plural(n, "заявка ждёт", "заявки ждут", "заявок ждут")} ответа организатора больше 48 часов${
+        i.fresh && i.fresh < n ? `, новых — ${i.fresh}` : ""
+      }`;
+    }
     default:
       return "⚠️ Сбой";
   }
@@ -493,8 +509,15 @@ function opsLine(i: OpsItem): string {
 export function renderOpsAlert(job: ChatJob): { text: string; reply_markup: InlineKeyboard } {
   const items = job.data?.items ?? [];
   const problems = items.filter((i) => i.status !== "recovered");
+  // Requests without an answer are the organizers' silence, not a failure of the site.
+  const failures = problems.filter((i) => i.kind !== "bookings_unanswered");
+  const requestsOnly = problems.length > 0 && !failures.length;
   const lines = [
-    problems.length ? "🚨 <b>Tourricon: сбой</b>" : "✅ <b>Tourricon: восстановлено</b>",
+    failures.length
+      ? "🚨 <b>Tourricon: сбой</b>"
+      : requestsOnly
+        ? "📋 <b>Tourricon: заявки без ответа</b>"
+        : "✅ <b>Tourricon: восстановлено</b>",
     "",
     ...problems.map(opsLine),
     ...items.filter((i) => i.status === "recovered").map(opsLine),
@@ -502,7 +525,13 @@ export function renderOpsAlert(job: ChatJob): { text: string; reply_markup: Inli
   return {
     text: lines.join("\n"),
     reply_markup: {
-      inline_keyboard: [[appButton("Открыть пульт", `${base(job.site_url)}${OPS_ADMIN_PATH}`)]],
+      inline_keyboard: [
+        [
+          requestsOnly
+            ? appButton("Открыть заявки", `${base(job.site_url)}${UNANSWERED_PATH}`)
+            : appButton("Открыть пульт", `${base(job.site_url)}${OPS_ADMIN_PATH}`),
+        ],
+      ],
     },
   };
 }

@@ -451,4 +451,79 @@ select pg_temp.check((select marked_by_role from public.xp_booking_completions w
     and pg_temp.total(18) = 230,
   '15) a lost mark: the job restores it from the history and awards 230 (' || pg_temp.total(18) || ')');
 
+-- ====================================================================
+-- 16) The staff member who took it back has left (health audit HA-0065)
+-- ====================================================================
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+values (pg_temp.u(19), 'xpauto-19@test.kg', '{"name": "Человек 19"}', now()), (pg_temp.u(20), 'xpauto-20@test.kg', '{"name": "Админ 20"}', now());
+update public.profiles set is_admin = true where id = pg_temp.u(20);
+select pg_temp.book(19, 922, 19);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(19), 'completed');
+select pg_temp.owner();
+create temp table taken_19 as select id from public.xp_ledger
+where user_id = pg_temp.u(19) and (rule_code = 'tour_completed' or (source = 'achievement' and source_ref = 'first_tour'));
+grant select on taken_19 to authenticated;
+select pg_temp.act_as(pg_temp.u(20));
+select public.staff_xp_reverse(id, 'error_fix', 'Не ездил') from taken_19;
+select pg_temp.owner();
+create temp table left_19 as select pg_temp.total(19) as n;
+delete from auth.users where id = pg_temp.u(20);
+select pg_temp.check((select bool_and(rv.actor_id is null and rv.reason_code = 'error_fix') and count(*) = 2
+    from public.xp_ledger rv where rv.reverses_id in (select id from taken_19)), '16) the reversals stay without their author');
+select public._xp_sync_user(pg_temp.u(19), false);
+select pg_temp.check(pg_temp.total(19) = (select n from left_19),
+  '16) the sync does not give back what the staff took (' || pg_temp.total(19) || ')');
+select pg_temp.act_as(pg_temp.u(6));
+select public.admin_change_booking_status(pg_temp.id(19), 'accepted', 'Ошибка');
+select public.admin_change_booking_status(pg_temp.id(19), 'completed', 'Тур прошёл');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(19) = (select n from left_19),
+  '16) …nor after two more passes of the status (' || pg_temp.total(19) || ')');
+
+-- ====================================================================
+-- 17) xp_backfill leaves the season alone and tells nobody (HA-0070)
+-- ====================================================================
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.u(n), 'xpauto-' || n || '@test.kg', jsonb_build_object('name', 'Человек ' || n), now()
+from generate_series(21, 23) n;
+update public.profiles set username = 'xpauto_' || n from generate_series(21, 23) n where id = pg_temp.u(n);
+update public.site_flags set audience = 'all' where key = 'battle';
+delete from public.battle_seasons;
+insert into public.battle_seasons (names, starts_at, ends_at, status)
+values ('{"ru": "Тест", "en": "Test", "ky": "Тест"}', now() - interval '10 days', now() + interval '10 days', 'active');
+select pg_temp.act_as(pg_temp.u(21));
+select public.battle_join('naryn', null, false, true);
+select pg_temp.act_as(pg_temp.u(23));
+select public.battle_join('naryn', null, false, true);
+select pg_temp.owner();
+-- …21 has an old trip without a mark, invited by …22; …23 had a trip in the
+-- season and its review, and the trip is no longer completed.
+update public.profiles set invited_by = pg_temp.u(22) where id = pg_temp.u(21);
+select pg_temp.book(21, 922, 21, 'completed');
+update public.booking_status_history set changed_by_role = 'organizer', changed_by = pg_temp.u(1) where booking_id = pg_temp.id(21);
+select pg_temp.book(23, 922, 23);
+select pg_temp.act_as(pg_temp.u(1));
+select public.change_booking_status(pg_temp.id(23), 'completed');
+select pg_temp.owner();
+create function pg_temp.season(_n integer) returns integer language sql stable as $$
+  select coalesce(sum(s.points), 0)::integer from public.battle_season_points s where s.user_id = pg_temp.u(_n) $$;
+create temp table season_before as select pg_temp.season(21) as a, pg_temp.season(23) as b, pg_temp.loud_events() as loud;
+select pg_temp.check((select a = 70 and b = 70 + 230 from season_before), '17) before: joining is in the season, a fresh trip too');
+-- The mark goes without the sync: the backfill finds the difference.
+alter table public.bookings disable trigger user;
+update public.bookings set status = 'cancelled' where id = pg_temp.id(23);
+alter table public.bookings enable trigger user;
+delete from public.xp_booking_completions where booking_id = pg_temp.id(23);
+select pg_temp.act_as(pg_temp.u(6));
+select public.xp_backfill();
+select pg_temp.owner();
+select pg_temp.check(pg_temp.total(21) = 70 + 230 and pg_temp.season(21) = (select a from season_before),
+  '17) the old trip gives experience and no season points (' || pg_temp.season(21) || ')');
+select pg_temp.check(pg_temp.total(23) = 70 and pg_temp.season(23) = 70,
+  '17) what the backfill takes back leaves the season as well (' || pg_temp.season(23) || ')');
+select pg_temp.check(pg_temp.total(22) = 100 and pg_temp.loud_events() = (select loud from season_before),
+  '17) the inviter gets the friend''s old trip quietly: nobody is told');
+select pg_temp.check(coalesce(current_setting('tourricon.xp_backfill', true), '') <> 'on', '17) the mode is off after it');
+
 rollback;

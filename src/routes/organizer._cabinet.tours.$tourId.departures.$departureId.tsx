@@ -23,6 +23,7 @@ import { dbErrorMessage } from "@/i18n/errors";
 import { useOrganizerWhatsappLink } from "@/lib/booking";
 import { downloadCsv } from "@/lib/csv";
 import { departureDate } from "@/lib/departures";
+import { hasNativeTabs } from "@/lib/iosApp";
 import { useMyOrganizer } from "@/lib/organizer";
 import {
   groupNames,
@@ -71,7 +72,9 @@ function goingText(n: number) {
  * and the marks «Пришёл» / «Не пришёл», the new requests apart, a print
  * version and a CSV file. `departureId` is a departure's id, or a date
  * (yyyy-MM-dd) for the bookings of a day without a departure. The last list
- * stays in the browser: without the network it is shown with its time.
+ * stays in the browser: without the network it is shown with its time. The
+ * apps' pages have no print and no CSV: a web view prints nothing and opens no
+ * file made on the page.
  */
 function ParticipantsPage() {
   const { tourId, departureId } = Route.useParams();
@@ -184,26 +187,28 @@ function ParticipantsView({ list, savedAt }: { list: ParticipantsList; savedAt: 
             {list.waiting ? <span>{t.waiting.replace("{n}", String(list.waiting))}</span> : null}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={toolButton}
-            onClick={() => window.print()}
-            data-testid="participants-print"
-          >
-            <Printer className="h-4 w-4" aria-hidden />
-            {t.print}
-          </button>
-          <button
-            type="button"
-            className={toolButton}
-            onClick={() => downloadCsv(participantsCsv(list), participantsFileName(list))}
-            data-testid="participants-csv"
-          >
-            <Download className="h-4 w-4" aria-hidden />
-            {t.csv}
-          </button>
-        </div>
+        {hasNativeTabs() ? null : (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={toolButton}
+              onClick={() => window.print()}
+              data-testid="participants-print"
+            >
+              <Printer className="h-4 w-4" aria-hidden />
+              {t.print}
+            </button>
+            <button
+              type="button"
+              className={toolButton}
+              onClick={() => downloadCsv(participantsCsv(list), participantsFileName(list))}
+              data-testid="participants-csv"
+            >
+              <Download className="h-4 w-4" aria-hidden />
+              {t.csv}
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">

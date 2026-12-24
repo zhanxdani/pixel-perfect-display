@@ -1,5 +1,13 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { APP_URL, expectNoSideScroll, open, signIn, sql, SUPABASE_URL } from "./support/helpers";
+import {
+  APP_URL,
+  expectNoSideScroll,
+  open,
+  signIn,
+  sql,
+  SUPABASE_URL,
+  setFlag,
+} from "./support/helpers";
 
 // The Android app (docs/android-app.md): the site's side of it — the Digital
 // Asset Links file that lets the app show tourricon.com without the browser's
@@ -140,10 +148,6 @@ test.describe("the app's page", () => {
     oldestGood: 0,
     notes: { ru: ["Новое для туристов"], en: ["New for travellers"], ky: ["Саякатчыларга жаңы"] },
   };
-  const flag = (audience: "off" | "all") =>
-    sql(
-      `update public.site_flags set audience = '${audience}', percent = null, langs = null where key = 'android_app'`,
-    );
   const storage = (method: "POST" | "DELETE") =>
     fetch(`${SUPABASE_URL}/storage/v1/object/app/android.json`, {
       method,
@@ -154,7 +158,7 @@ test.describe("the app's page", () => {
     page.locator("footer").getByRole("link", { name: "Приложение для Android" });
 
   test.afterAll(async () => {
-    flag("off");
+    setFlag("android_app", "off");
     sql("delete from storage.objects where bucket_id = 'app'");
   });
 
@@ -165,13 +169,13 @@ test.describe("the app's page", () => {
     await expect(footer(page)).toHaveCount(0);
 
     // Open in Russian only: search is told of no other language.
-    flag("all");
+    setFlag("android_app", "all");
     sql("update public.site_flags set langs = array['ru'] where key = 'android_app'");
     await open(page, "/app");
     const versions = page.locator("link[rel='alternate'][hreflang]");
     await expect(versions).toHaveCount(2);
 
-    flag("all");
+    setFlag("android_app", "all");
     await open(page, "/app");
     await expect(versions).toHaveCount(4);
     await open(page, "/");

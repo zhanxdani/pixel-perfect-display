@@ -25,6 +25,7 @@ class PhonePushTest : ScreenTest() {
         status()
         chats("2027-07-10T05:00:00Z", unread = 1)
         news()
+        stays()
         answer("/rest/v1/rpc/my_notifications", """{"items":[],"next":null}""")
     }
 
@@ -47,6 +48,15 @@ class PhonePushTest : ScreenTest() {
         "/rest/v1/booking_status_history",
         rows.joinToString(",", "[", "]") { (status, at) ->
             """{"to_status":"$status","created_at":"$at","bookings":{"id":"b1","desired_date":"2027-07-12","tours":{"title":"Ала-Арча"}}}"""
+        },
+    )
+
+    /** my_hotel_requests: all of the person's requests, each with the time of its last change. */
+    private fun stays(vararg rows: Triple<String, String, String>, cancelledBy: String = "host") = answer(
+        "/rest/v1/rpc/my_hotel_requests",
+        rows.joinToString(",", "[", "]") { (id, status, at) ->
+            """{"id":"$id","status":"$status","status_at":"$at","cancelled_by":${if (status == "cancelled") "\"$cancelledBy\"" else "null"},
+              "check_in":"2027-07-12","hotel_title":"Юрты","hotel":{"title":"Юрты у Сон-Куля"},"created_at":"2027-07-01T00:00:00Z"}"""
         },
     )
 
@@ -107,6 +117,29 @@ class PhonePushTest : ScreenTest() {
         graph.look()
         chats("2027-07-10T08:00:00Z", unread = 1)
         graph.chats.onScreen = ChatKey.booking("b1")
+        graph.look()
+        assertTrue(shown().isEmpty())
+    }
+
+    @Test fun theAnswerAboutAStayIsSaidOnce() {
+        stays(Triple("r1", "accepted", "2027-07-10T05:00:00Z"))
+        val graph = phone()
+        graph.look()
+        assertTrue(shown().isEmpty())
+        stays(
+            Triple("r1", "cancelled", "2027-07-10T06:00:00Z"), Triple("r2", "accepted", "2027-07-10T06:01:00Z"),
+            // Not an answer yet.
+            Triple("r3", "new", "2027-07-10T06:02:00Z"),
+        )
+        graph.look()
+        assertEquals(setOf("stay:r1", "stay:r2"), shown().keys)
+        assertEquals("Владелец отменил вашу заявку на жильё", shown()["stay:r1"]?.title())
+        val opens = shadowOf(shown()["stay:r2"]?.contentIntent).savedIntent
+        assertEquals("/account/bookings?tab=hotels", opens.data?.let { "${it.path}?${it.query}" })
+        notifications.cancelAll()
+        graph.look()
+        // What the person cancelled is known to them.
+        stays(Triple("r2", "cancelled", "2027-07-10T07:00:00Z"), cancelledBy = "guest")
         graph.look()
         assertTrue(shown().isEmpty())
     }

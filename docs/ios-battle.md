@@ -18,13 +18,13 @@
 | Работа         | `Contests/EntryScreen.swift`               | фото, автор, голос, комментарии (добавить, изменить, удалить), жалоба                                      |
 | Подать фото    | `Contests/SubmitEntrySheet.swift`          | фото с камеры или из галереи, название, история, место, пост в Instagram, согласия                         |
 
-Пока сезона нет или флаг `battle` выключен (`Battle.running` в `Data/BattleAPI.swift`), вкладка никого не зовёт участвовать: нет приглашения гостю, выбора области и гонки, остаются опыт и конкурсы. Ссылки на страницу батла на сайте нет, когда флаг выключен.
+Пока сезона нет или флаг `battle` выключен (`Battle.running` в `Data/BattleAPI.swift`), вкладка никого не зовёт участвовать: нет приглашения гостю, выбора области и гонки, остаются опыт и конкурсы (при выключенном флаге сайт не показывает и опыт: [xp.md](xp.md), «Что видит путешественник»). Ссылки на страницу батла на сайте нет, когда флаг выключен.
 
 Вкладка тёмная, как арена на сайте (`BattleTheme.swift`); остальное приложение светлое.
 
 ## Данные
 
-Приложение вызывает те же функции базы, что и сайт (`Data/BattleAPI.swift`, `Claim/ClaimQueue.swift`, `Contests/ContestAPI.swift`): `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `get_xp_catalog`, `get_site_flags`, `is_moderator`, `my_xp_claims`, `submit_xp_claim`, `add_xp_claim_info`, `get_contests`, `get_active_contest_banner`, `get_contest_page`, `get_contest_entries`, `get_contest_entry`, `get_entry_comments`, `get_my_contest_entries`, `toggle_contest_like`, `submit_contest_entry`, `withdraw_contest_entry`, `add_contest_comment`, `edit_contest_comment`, `delete_contest_comment`, `report_contest_content`, `set_instagram_handle`.
+Приложение вызывает те же функции базы, что и сайт (`Data/BattleAPI.swift`, `Claim/ClaimQueue.swift`, `Contests/ContestAPI.swift`): `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `mark_xp_events_seen` (новая лига отмечается один раз для сайта и приложения: [xp.md](xp.md), «Поздравление»), `get_xp_catalog`, `get_site_flags`, `is_moderator`, `my_xp_claims`, `submit_xp_claim`, `add_xp_claim_info`, `get_contests`, `get_active_contest_banner`, `get_contest_page`, `get_contest_entries`, `get_contest_entry`, `get_entry_comments`, `get_my_contest_entries`, `toggle_contest_like`, `submit_contest_entry`, `withdraw_contest_entry`, `add_contest_comment`, `edit_contest_comment`, `delete_contest_comment`, `report_contest_content`, `set_instagram_handle`.
 
 Все правила — в базе: кто может голосовать, сколько голосов, лимиты заявок. Приложение показывает ответ базы. Ошибка приходит как «код: русский текст»; для английского и кыргызского текст берётся из `Battle.strings` по ключу `error.<код>` (тексты сайта), а если ключа нет — показывается текст сервера.
 

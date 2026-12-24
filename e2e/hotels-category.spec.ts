@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, open, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, signIn, signOut, sql, setFlag } from "./support/helpers";
 
 // «Отели» among the kinds of tours (docs/hotels-plan.md): the category
 // type-hotels is the tile of /hotels, not a kind of tour: on the home page with
@@ -16,9 +16,6 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
   );
 });
-
-const flag = (audience: "off" | "all") =>
-  sql(`update public.site_flags set audience = '${audience}' where key = 'hotels'`);
 
 const clean = () =>
   sql(`
@@ -64,7 +61,7 @@ test("the home page, the flag off: no «Отели» tile, in any language", asy
 });
 
 test("the flag on: the tile leads to /hotels", async ({ page }) => {
-  flag("all");
+  setFlag("hotels", "all");
   for (const [path, name, href] of HOME) {
     await open(page, path);
     const tile = page.getByTestId("story-strip").getByRole("link", { name });

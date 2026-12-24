@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, rpcAs, signIn, signOut, sql, setFlag } from "./support/helpers";
 
 // The traveller's experience on the site (docs/xp.md, «Интерфейс
 // путешественника»; task 9 of the XP plan), all behind the flag «battle»:
@@ -24,11 +24,6 @@ const ORGANIZER = "trek@e2e.kg"; // owns Burana (seed)
 const BURANA = { id: "e5000000-0000-0000-0000-000000000007", slug: "burana-day" };
 const BOOKING = "e9d00000-0000-0000-0000-000000000001";
 const ids = PEOPLE.map((p) => `'${p.id}'`).join(", ");
-
-const flag = (key: string, audience: "all" | "off") =>
-  sql(
-    `update public.site_flags set audience = '${audience}', percent = null, langs = null where key = '${key}'`,
-  );
 
 test.describe.configure({ mode: "serial" });
 
@@ -62,13 +57,13 @@ test.beforeAll(() => {
       'Башня Бурана — отличный день, гид рассказал всё о городе Баласагун.', 'published'
     from public.tours t where t.id = '${BURANA.id}';
   `);
-  flag("battle", "all");
-  flag("xp_claims", "off");
+  setFlag("battle", "all");
+  setFlag("xp_claims", "off");
 });
 
 test.afterAll(() => {
-  flag("battle", "off");
-  flag("xp_claims", "off");
+  setFlag("battle", "off");
+  setFlag("xp_claims", "off");
   sql(`
     delete from public.reviews where tourist_id in (${ids});
     delete from public.bookings where id = '${BOOKING}';
@@ -410,14 +405,14 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
   );
   // «Мои заявки на походы» only with the flag xp_claims.
   await expect(page.getByRole("link", { name: "Мои заявки на походы" })).toHaveCount(0);
-  flag("xp_claims", "all");
+  setFlag("xp_claims", "all");
   await page.reload();
   await expect(page.getByRole("link", { name: "Мои заявки на походы" })).toHaveAttribute(
     "href",
     "/account/xp/claims",
   );
   await expect(earn.locator("[data-rule=claim_4000]")).toContainText("+150 XP");
-  flag("xp_claims", "off");
+  setFlag("xp_claims", "off");
 
   await open(page, "/en/account/xp");
   await expect(
@@ -491,7 +486,7 @@ test("6c. home: joined the battle — the region instead of the invitation", asy
 });
 
 test("7. the flag off: none of it", async ({ page }) => {
-  flag("battle", "off");
+  setFlag("battle", "off");
   try {
     await enter(page, G.email);
     await open(page, "/");
@@ -515,6 +510,6 @@ test("7. the flag off: none of it", async ({ page }) => {
     await open(page, `/tours/${BURANA.slug}`);
     await expect(page.locator("[data-league-frame]")).toHaveCount(0);
   } finally {
-    flag("battle", "all");
+    setFlag("battle", "all");
   }
 });

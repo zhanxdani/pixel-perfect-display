@@ -197,7 +197,7 @@ SIGN-IN AND ACCOUNT DELETION
 - Profile > Settings > Delete account removes the account and its data in the app. The token of Sign in with Apple is revoked.
 
 PERMISSIONS
-- Camera and photos: a profile photo, photos of a tour, a contest entry.
+- Camera and photos: a hike check-in (the screen "Check in a hike" opens the camera), a profile photo, photos of a tour, a contest entry.
 - Location, only while the app is in use: the screen "Check in a hike" adds the place to the photo so that a moderator can confirm the hike. It is never used in the background.
 - Notifications: an answer to a request, a chat message, a trip reminder. No promotion.
 

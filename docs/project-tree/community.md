@@ -259,7 +259,7 @@
 Лига даёт скидку на eSIM от самого Tourricon и скидки, которые организаторы назначают сами. Скидки организаторов закрыты флагом, скидка на eSIM — отдельным переключателем.
 
 - Скидка на eSIM: Бронза 0, Серебро 3, Золото 5, Платина 7, Алмаз 10, Легенда 12 %. Не ниже себестоимости и не суммируется с другой акцией.
-- Скидку на eSIM ставит триггер на `esim_orders`. Она включена по умолчанию (`esim_settings.league_discount_enabled`) и не зависит от флагов battle и `league_discounts`.
+- Скидку на eSIM ставит триггер на `esim_orders`. Она включена по умолчанию (`esim_settings.league_discount_enabled`) и видна тем, кому открыт флаг battle; от `league_discounts` она не зависит.
 - Организатор задаёт скидку на все туры или на один, от 1 до 30 %, минимальная лига — от Золота. Кабинет: `/organizer/discounts`.
 - Снимок скидки пишется в `bookings.league_discount` при создании заявки и больше не меняется: добавленные позже люди идут без скидки.
 - В группе скидка считается на каждого участника с аккаунтом по его лиге.
@@ -364,7 +364,7 @@
 - **Адреса:** `/battle`, `/en/battle`, `/ky/battle`, `/admin/xp/seasons`
 - **Код:** `src/components/battle/BattlePage.tsx`, `src/lib/battle.ts`, `src/lib/battleFeed.ts`, `src/lib/battlePoints.ts`, `src/components/home/HomeBattleSection.tsx`, `src/components/battle/BattleNav.tsx`, `src/components/admin/BattleSeasonsAdmin.tsx`, `supabase/migrations/20261207160000_cc_battle.sql`
 - **Таблицы:** `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_results`, `battle_season_members`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`
-- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `battle_change_region`, `battle_leave`, `battle_update_visibility`, `battle_close_seasons`, `battle_track_places`, `admin_battle_save_season`, `admin_battle_recalc_season`
+- **Функции базы:** `get_battle`, `get_battle_feed`, `my_battle_region`, `battle_join`, `battle_change_region`, `battle_leave`, `battle_update_visibility`, `battle_close_seasons`, `battle_track_places`, `admin_battle_save_season`, `admin_battle_recalc_season`
 - **Флаг:** battle
 - **Приложения:** iOS: вкладка «Батл» со своими экранами; смена области, выход и карта — страница сайта. Android: так же.
 - **Подробно:** `docs/battle.md`, `docs/ios-battle.md`, `docs/flags.md`
@@ -511,12 +511,12 @@
 
 ## На чём легко ошибиться
 
-- База различает у флага «никому», «сотрудникам» (проверяет роль) и «всем», а долю посетителей не проверяет: при audience = 'percent' функции батла, заявок и скидок открыты всем, доля посетителей лишь прячет интерфейс (`_battle_open` в `supabase/migrations/20261207160000_cc_battle.sql`, `_xp_claims_on` в `20261207140000_cc_xp_claims.sql`).
+- База различает у флага «никому», «сотрудникам» (проверяет роль) и «всем», а долю посетителей не проверяет: при audience = 'percent' функции батла, заявок и скидок открыты всем, доля посетителей лишь прячет интерфейс (`_flag_on` в `supabase/migrations/20261224140000_cc_health_rest.sql`: её спрашивают `_battle_open`, `_xp_claims_on` и остальные).
 - Опыт начисляется и при выключенном флаге battle. А события, созданные при выключенном флаге, помечаются skipped и после включения уже не придут (`xp_events_deliver` в `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`).
-- Скидка лиги на eSIM работает независимо от флагов battle и `league_discounts`: её выключают только в `/admin/esim` (триггер `esim_orders_league_discount` в `supabase/migrations/20261207150000_cc_xp_rewards.sql`).
+- Скидка лиги на eSIM есть только у тех, кому открыт флаг battle (`_esim_league_percent` в `supabase/migrations/20261224140000_cc_health_rest.sql`); от `league_discounts` она не зависит, отдельный выключатель — в `/admin/esim`.
 - Новый флаг требует двух правок: ключ в `ROLLOUT_FLAGS` (`src/lib/siteFlags.ts`) и новая миграция, которая пересоздаёт `site_flags_key_check` со всеми прежними ключами. Пропущенный ключ сломает миграцию (пример — `supabase/migrations/20261207210000_cc_battle_feed.sql`).
 - Нельзя писать в `xp_ledger` и `traveller_xp` напрямую: только `xp_award`, `xp_reverse` и `_xp_sync_user`. Иначе разойдутся сумма, лига, очки батла и бонус приглашения (`supabase/migrations/20261206100000_cc_xp_core.sql`).
-- Любой расчёт опыта задним числом должен ставить source = 'backfill' или `tourricon.xp_backfill` = 'on', иначе старый опыт попадёт в очки идущего сезона (`_battle_ledger_points` в `supabase/migrations/20261207160000_cc_battle.sql`).
+- Любой расчёт опыта задним числом должен ставить source = 'backfill' или `tourricon.xp_backfill` = 'on', как делает `xp_backfill()`, иначе старый опыт попадёт в очки идущего сезона (`_battle_ledger_points` в `supabase/migrations/20261224140000_cc_health_rest.sql`).
 - Ошибка в триггере опыта не отменяет смену статуса заявки: он пишет только raise warning. Потерянные отметки подбирает `xp_award_due` за последние 30 дней (`supabase/migrations/20261207130000_cc_xp_auto.sql`).
 - Новый ключ в payload события опыта не дойдёт до колокольчика и Telegram, пока его не добавят в `_xp_event_data` (`supabase/migrations/20261207200000_cc_xp_audit_fixes.sql`). Тексты нужны в двух местах: `src/lib/xpSocial.ts` и `supabase/functions/_shared/xp-texts.ts`.
 - Коды девяти областей повторены в базе (`battle_regions`), `src/lib/battleMap.ts`, `XP_CLAIM_REGIONS` в `src/lib/xpClaims.ts` и в карте для iPhone. Файл iPhone создаёт `scripts/ios-battle-map.mjs`, руками его не правят.

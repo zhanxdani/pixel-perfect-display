@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { PASSWORD, bishkekDay as day, open, rpcAs, signIn, signOut, sql } from "./support/helpers";
+import {
+  PASSWORD,
+  bishkekDay as day,
+  open,
+  rpcAs,
+  signIn,
+  signOut,
+  sql,
+  setFlag,
+} from "./support/helpers";
 
 // «Отельный бизнес» (docs/hotels-plan.md, О3): the owner's side, behind the
 // flag `hotels`. A person without an organizer profile sends the application
@@ -22,10 +31,6 @@ const jpg = (name: string) => ({ name, mimeType: "image/jpeg", buffer: PHOTO });
 const TITLE = "Кемпинг у озера";
 const TENTS = "Палатка на двоих";
 const PITCHES = "Место под свою палатку";
-
-const setFlag = (audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'hotels'`);
 
 const HOST_HOTELS = `select h.id from public.hotels h join public.hotel_hosts s on s.id = h.host_id
   where s.user_id in (${USERS})`;
@@ -149,14 +154,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("hotels", "off");
   clean();
 });
 
 test("the flag is off: the page says so, the profile and the menu have no entry", async ({
   page,
 }) => {
-  setFlag("off");
+  setFlag("hotels", "off");
   await open(page, "/hotel-business");
   await expect(page.getByTestId("hotels-closed")).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -173,7 +178,7 @@ test("the flag is off: the page says so, the profile and the menu have no entry"
 test("the application: who it is for, sign in, a refusal with the reason, approval", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   await open(page, "/hotel-business");
   await expect(page.getByRole("heading", { level: 1, name: "Отельный бизнес" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Как это работает" })).toBeVisible();
@@ -622,7 +627,7 @@ test("375 px: every tab and every step of the form fits the phone", async ({ pag
 test("the section is closed: the owner still sees the requests and can refuse", async ({
   page,
 }) => {
-  setFlag("off");
+  setFlag("hotels", "off");
   await signIn(page, HOST.email);
   await open(page, "/hotel-cabinet");
   await expect(page.getByTestId("hotel-cabinet-closed")).toBeVisible();
@@ -635,7 +640,7 @@ test("the section is closed: the owner still sees the requests and can refuse", 
   await dialog.getByRole("textbox").fill("Раздел закрыли, приходите позже");
   await dialog.getByRole("button", { name: "Отказать" }).click();
   await expect(waiting).toHaveCount(0);
-  setFlag("all");
+  setFlag("hotels", "all");
 
   // Switched off by the team: everything is to be read, nothing to be changed.
   sql(`update public.hotel_hosts set is_active = false where user_id = '${HOST.id}'`);

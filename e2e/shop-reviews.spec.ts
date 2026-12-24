@@ -181,6 +181,14 @@ test.describe("desktop 1440", () => {
       "Спальник тёплый и чистый, выдали за пять минут.",
     );
     await dialog.getByRole("radio", { name: /^4/ }).click();
+    // The shop was deleted while the dialog was open: the base refuses, the page says why.
+    sql("update public.shop_sellers set deleted_at = now() where slug = 'pereval'");
+    await dialog.getByRole("button", { name: "Сохранить" }).click();
+    await expect(dialog).toContainText("Магазин удалён: отзыв о нём уже нельзя оставить");
+    // Back from the bin: deleting had switched it off too.
+    sql(
+      "update public.shop_sellers set deleted_at = null, is_active = true where slug = 'pereval'",
+    );
     await dialog.getByRole("button", { name: "Сохранить" }).click();
     await expect(dialog.getByRole("heading", { name: "Отзыв обновлён" })).toBeVisible();
     expect(rating()).toBe("4.0 / 1");

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { forgetLanguage, open, PASSWORD, rpcAs, signIn, sql } from "./support/helpers";
+import { forgetLanguage, open, PASSWORD, rpcAs, signIn, sql, setFlag } from "./support/helpers";
 
 // Hike claims for experience (docs/xp-claims.md; plan task 6): the traveller
 // files a claim with a photo (its EXIF read in the browser), the moderator
@@ -319,7 +319,7 @@ test.describe("Hike claims", () => {
     await expect(page.getByRole("heading", { level: 1, name: "My hike claims" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Hike claims" }).first()).toBeVisible();
 
-    sql(`update public.site_flags set audience = 'off' where key = 'xp_claims'`);
+    setFlag("xp_claims", "off");
     try {
       // The English page remembered English: the Russian address opens in Russian again.
       await forgetLanguage(page);
@@ -328,7 +328,7 @@ test.describe("Hike claims", () => {
       await expect(page.getByRole("button", { name: "Отправить заявку" })).toHaveCount(0);
       await expect(page.getByRole("link", { name: "Заявки на походы" })).toHaveCount(0);
     } finally {
-      sql(`update public.site_flags set audience = 'all' where key = 'xp_claims'`);
+      setFlag("xp_claims", "all");
     }
   });
 });

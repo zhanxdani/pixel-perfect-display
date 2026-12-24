@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, PASSWORD, rpcAs, signIn, sql } from "./support/helpers";
+import { open, PASSWORD, rpcAs, signIn, sql, setFlag } from "./support/helpers";
 
 // An organizer's tour statistics (docs/funnel.md, «Аналитика тура для
 // организатора»): a guest opens the tour (TourPage → track_tour 'view'), and
@@ -12,10 +12,6 @@ const ORG_USER = { id: id(1), email: "analytics-org@e2e.kg" };
 const ORG = { id: id(2), name: "Аналитика Е2Е" };
 const TOUR = { id: id(3), slug: "analytics-e2e", title: "Тур для статистики" };
 const OTHER = "altyn@e2e.kg";
-
-const setFlag = (audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'organizer_analytics'`);
 
 function cleanup() {
   sql(`
@@ -47,10 +43,10 @@ test.describe("Tour statistics for an organizer", () => {
       insert into public.bookings (tour_id, contact_name, contact_phone, desired_date, status)
         values ('${TOUR.id}', 'Гость статистики', '+996555400001', current_date + 30, 'new');
     `);
-    setFlag("all");
+    setFlag("organizer_analytics", "all");
   });
   test.afterAll(() => {
-    setFlag("off");
+    setFlag("organizer_analytics", "off");
     cleanup();
   });
 
@@ -124,7 +120,7 @@ test.describe("Tour statistics for an organizer", () => {
   });
 
   test("with the flag off there is no card, no link and no page", async ({ page }) => {
-    setFlag("off");
+    setFlag("organizer_analytics", "off");
     try {
       await signIn(page, ORG_USER.email);
       await open(page, "/organizer");
@@ -138,7 +134,7 @@ test.describe("Tour statistics for an organizer", () => {
         page.getByRole("heading", { level: 1, name: "Статистика туров пока недоступна." }),
       ).toBeVisible();
     } finally {
-      setFlag("all");
+      setFlag("organizer_analytics", "all");
     }
   });
 });

@@ -81,7 +81,7 @@
 - **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
 - **Код:** `android/app/src/main/java/com/tourricon/app/features/battle/BattleRoot.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/BattleApi.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/BattleSection.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/XpScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/CaptureScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/CheckinScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/ClaimQueue.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/HikeLocation.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/ContestScreens.kt`, `android/app/src/main/java/com/tourricon/app/features/battle/SubmitEntryScreen.kt`, `android/app/src/main/java/com/tourricon/app/features/widgets/CheckinShortcuts.kt`
 - **Таблицы:** `xp_claims`, `contests`, `contest_entries`
-- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `add_xp_claim_info`, `get_contests`, `get_contest_page`, `submit_contest_entry`
+- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `mark_xp_events_seen`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `add_xp_claim_info`, `get_contests`, `get_contest_page`, `submit_contest_entry`
 - **Флаг:** xp_claims
 - **Приложения:** Android: свои экраны.
 - **Подробно:** `docs/android-app.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`
@@ -129,7 +129,7 @@
 
 - Путь выбирает `PhonePush.kt`. Мгновенным он становится, только если телефон зарегистрирован и `my_app_push_status` отдаёт `android_ready` = true.
 - `android_ready` означает: секрет `FCM_SERVICE_ACCOUNT` задан и последняя отправка не закончилась отказом ключа. Если в Google ещё ничего не отправляли, это тоже true. Пока там false, работает `NewsWorker.kt`.
-- Опрос сообщает о сообщениях в чатах заявок, ответах на заявку, свободном месте, опыте и батле. Новая заявка организатору приходит в приложение только через Google.
+- Опрос сообщает о сообщениях в чатах заявок, ответах на заявку и на заявку на жильё, свободном месте, опыте и батле. Новая заявка организатору приходит в приложение только через Google.
 - О сообщениях друзей и команды телефон не уведомляет ни одним путём, видно только счётчик на вкладке.
 - Сервер шлёт только data, без готового уведомления. Рисует его приложение: `Notices.kt` выбирает вид, текст и экран, core/Notifier.kt показывает.
 - Виды уведомлений общие с iPhone: bookings, chat, trips, xp, battle, contests, `new_tours`. Для contests и `new_tours` событий на сервере пока нет.
@@ -137,7 +137,7 @@
 
 - **Код:** `android/app/src/main/java/com/tourricon/app/features/chats/PhonePush.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/Notices.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/NewsWorker.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/GoogleMessages.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/NotificationSettingsScreen.kt`, `android/app/src/main/java/com/tourricon/app/core/Notifier.kt`, `supabase/functions/_shared/fcm.ts`, `supabase/migrations/20261222100000_cc_push_android.sql`
 - **Таблицы:** `push_devices`, `push_notifications`, `push_settings`, `booking_status_history`
-- **Функции базы:** `register_push_device`, `unregister_push_device`, `my_app_push_status`, `set_app_push_prefs`, `send_test_push`, `push_fcm_report`
+- **Функции базы:** `register_push_device`, `unregister_push_device`, `my_app_push_status`, `set_app_push_prefs`, `send_test_push`, `push_fcm_report`, `my_hotel_requests`
 - **Edge-функции:** `push-notify`
 - **Приложения:** Android: свой экран настроек. Нужны секреты `ANDROID_GOOGLE_SERVICES` (GitHub) и `FCM_SERVICE_ACCOUNT` (Supabase).
 - **Подробно:** `docs/android-app.md`, `docs/push.md`, `docs/health.md`
@@ -501,7 +501,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 
 1. `my_app_push_status` вернул `android_ready` = false, либо в сборке нет `google-services.json`, либо телефон без сервисов Google.
 2. PhonePush.sync() включает NewsWorker: примерно раз в 15 минут при наличии сети.
-3. `lookForNews()` читает `my_booking_chats`, `booking_status_history` и `my_notifications`.
+3. `lookForNews()` читает `my_booking_chats`, `booking_status_history`, `my_hotel_requests` и `my_notifications`.
 4. Новое определяется только по времени сервера. Первый запуск ничего не показывает, а запоминает точку отсчёта.
 5. Показывается не больше шести уведомлений за раз. Как только заработает Google, опрос выключается.
 

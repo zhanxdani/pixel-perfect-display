@@ -1158,17 +1158,20 @@ export type Database = {
       }
       booking_nudge_log: {
         Row: {
+          announced_at: string | null
           booking_id: string
           created_at: string
           rule: string
         }
         ComputedFields: never
         Insert: {
+          announced_at?: string | null
           booking_id: string
           created_at?: string
           rule: string
         }
         Update: {
+          announced_at?: string | null
           booking_id?: string
           created_at?: string
           rule?: string
@@ -4766,6 +4769,7 @@ export type Database = {
           created_at: string
           data: NonNullable<Json>
           dedupe_key: string
+          failed_at: string | null
           id: string
           kind: string
           last_error: string | null
@@ -4781,6 +4785,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key: string
+          failed_at?: string | null
           id?: string
           kind: string
           last_error?: string | null
@@ -4795,6 +4800,7 @@ export type Database = {
           created_at?: string
           data?: NonNullable<Json>
           dedupe_key?: string
+          failed_at?: string | null
           id?: string
           kind?: string
           last_error?: string | null
@@ -8943,6 +8949,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      _flag_on: { Args: { _key: string; _uid?: string }; Returns: boolean }
       _friend_chat_notify: {
         Args: {
           _m: Omit<
@@ -9081,6 +9088,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      _hotel_log_forget: { Args: { _host: string }; Returns: undefined }
       _hotel_needs_staff: {
         Args: {
           s: Omit<
@@ -9501,6 +9509,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      _push_nobody_to_tell: { Args: { _error: string }; Returns: boolean }
       _push_tour_titles: { Args: { _tour_id: string }; Returns: Json }
       _rate_count: {
         Args: { _action: string; _since: string; _uid: string }
@@ -11502,6 +11511,7 @@ export type Database = {
         }[]
       }
       my_app_push_status: { Args: { p_token?: string }; Returns: Json }
+      my_battle_region: { Args: Record<PropertyKey, never>; Returns: Json }
       my_blocked_users: { Args: Record<PropertyKey, never>; Returns: Json }
       my_booking_chats: { Args: { p_lang?: string }; Returns: Json }
       my_booking_organizer_contacts: {

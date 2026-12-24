@@ -635,6 +635,7 @@ export const en: Dict = {
       friendsEmpty: "No chats with friends yet. Write to a friend from “Friends” or their profile.",
       errors: {
         notFriends: "You can only write to friends.",
+        blocked: "Your account is blocked: messages are closed.",
         invalidText: "A message is 1 to 2000 characters.",
         rateLimited: "Too many messages in a row. Wait a little.",
         notFound: "Conversation not found.",
@@ -3553,6 +3554,9 @@ export const en: Dict = {
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
     keptTitle: "What is kept and for how long",
+    /** With «Отели» open, after the first line of the list. */
+    keptHotels:
+      "accommodation requests stay with the owner without your name, phone and comment. If you rented out a place: it leaves the site, and your name, WhatsApp, address and the point on the map are erased, in the administrators' action log too;",
     kept: [
       "closed tour and shop requests stay without your name, phone, email and comment: the date, the tour or item and the amount are the organizer's and the shop's history; we delete them too on request;",
       "reviews may stay without your name and photo, so that the ratings of tours and shops remain honest; we delete them too on request;",
@@ -3870,6 +3874,8 @@ export const en: Dict = {
       review_request_not_found: "Request not found.",
       review_own: "You cannot rate your own shop.",
       review_not_done: "A review can be left after the item has been handed over.",
+      review_shop_deleted:
+        "The shop has been deleted: a review of it can no longer be left or changed.",
       review_too_late: "The time to leave a review has passed.",
       review_duplicate: "You have already reviewed this request.",
       review_invalid_rating: "Choose a rating from 1 to 5.",

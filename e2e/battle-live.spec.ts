@@ -8,6 +8,7 @@ import {
   signIn,
   signOut,
   sql,
+  setFlag,
 } from "./support/helpers";
 
 // The battle made visible (docs/battle.md, «Шапка», «Блок на главной», «Лента
@@ -36,10 +37,8 @@ const PEOPLE = [
 const NEWCOMER = "newcomer";
 
 const flags = (battle: "all" | "off", nav: "all" | "off") => {
-  sql(`update public.site_flags set audience = '${battle}', percent = null, langs = null
-    where key = 'battle'`);
-  sql(`update public.site_flags set audience = '${nav}', percent = null, langs = null
-    where key = 'battle_nav'`);
+  setFlag("battle", battle);
+  setFlag("battle_nav", nav);
 };
 const uid = (email: string) => sql(`select id from auth.users where email = '${email}'`);
 const hasNoSideScroll = (page: Page) =>
@@ -240,11 +239,18 @@ test("3. home: the block under the first screen; the feed without the hidden", a
 
   // A participant: «Ты за Нарын · 3-е место · до 2-го места 180 очков».
   await signIn(page, mail("dastan"));
+  // One line for one person: the whole battle (every region, the best fifty) is not asked for.
+  const whole: string[] = [];
+  page.on("request", (r) => {
+    if (/\/rpc\/get_battle(\?|$)/.test(r.url())) whole.push(r.url());
+  });
   await open(page, "/");
   const me = page.getByTestId("home-battle-me");
   await expect(me).toContainText("Ты за Нарын");
   await expect(me).toContainText("3-е место");
   await expect(me).toContainText(/до 2-го места 180 очков/);
+  await expect(me).toContainText("мой вклад");
+  expect(whole).toEqual([]);
   await expect(page.getByTestId("home-battle-cta")).not.toContainText("Выйти на батл");
 });
 

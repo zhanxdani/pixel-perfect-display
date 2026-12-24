@@ -64,8 +64,10 @@ struct BattleRoot: View {
     /// Cheers once when the league is higher than the one this phone saw last.
     private func checkLeague() {
         guard let account = session.user?.id.uuidString, let xp = model.xp, let catalog = model.catalog else { return }
-        guard LeagueUp.check(account: account, current: xp.league, leagues: catalog.leagues) else { return }
+        guard LeagueUp.check(account: account, current: xp.league, leagues: catalog.leagues), LeagueUp.isNew(xp) else { return }
         leagueUps += 1
+        let seen = LeagueUp.seen(xp)
+        if !seen.isEmpty { Task { _ = try? await rpc(MarkXpEventsSeen(p_ids: seen)) } }
         withAnimation(Motion.spring) { newLeague = (xp.league, catalog.leagueName(xp.league)) }
         Task {
             try? await Task.sleep(for: .seconds(4))

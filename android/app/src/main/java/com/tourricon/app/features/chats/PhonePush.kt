@@ -31,6 +31,7 @@ data class NewsMarks(
     val chats: Moment? = null,
     val bookings: Moment? = null,
     val bell: Moment? = null,
+    val stays: Moment? = null,
 ) {
     companion object {
         /** What is newer than the mark. The first look is silent: it only finds out where «new» begins. */
@@ -225,8 +226,8 @@ class PhonePush(
 
     /**
      * The phone asks by itself. The same things as the server sends to the
-     * phones: the messages of bookings' chats, the answers to bookings, and of
-     * the bell a free seat and the experience. Only the server's clock is
+     * phones: the messages of bookings' chats, the answers to bookings and to
+     * requests for a stay, and of the bell a free seat and the experience. Only the server's clock is
      * compared, so a wrong one on the phone loses nothing.
      */
     suspend fun lookForNews() {
@@ -237,6 +238,7 @@ class PhonePush(
         val language = chats.language
         val conversations = quietly { api.bookingChats(language) }.getOrNull()
         val bookings = quietly { api.bookingNews(owner, before.bookings) }.getOrNull()
+        val stays = quietly { api.stayNews(language) }.getOrNull()
         val bell = quietly { api.feed(null, language).items }.getOrNull()
         if (chats.user != owner) return
         // What gave no answer keeps its mark: it is said the next time.
@@ -246,10 +248,13 @@ class PhonePush(
                 conversations?.let { rows -> NewsMarks.next(rows, before.chats) { it.lastAt } } ?: before.chats,
                 bookings?.let { rows -> NewsMarks.next(rows, before.bookings) { it.at } } ?: before.bookings,
                 bell?.let { rows -> NewsMarks.next(rows, before.bell) { it.at } } ?: before.bell,
+                stays?.let { rows -> NewsMarks.next(rows, before.stays) { it.at } } ?: before.stays,
             ),
         )
         val answered = NewsMarks.fresh(bookings.orEmpty(), before.bookings) { it.at }
         val notices = answered.map { context.notice(it) } +
+            NewsMarks.fresh(stays.orEmpty(), before.stays) { it.at }
+                .sortedByDescending { it.at }.filter { it.isAnswer }.map { context.notice(it) } +
             NewsMarks.fresh(conversations.orEmpty(), before.chats) { it.lastAt }
                 .filter { it.unread > 0 && it.last?.mine != true }.map { context.notice(it) } +
             NewsMarks.fresh(bell.orEmpty(), before.bell) { it.at }

@@ -298,7 +298,8 @@ function RequestCard({ request: r, onCancel }: { request: ShopRequest; onCancel:
           </span>
         </div>
       </div>
-      {r.can_review || review?.can_edit ? (
+      {/* Open, it stays: a refusal («the shop was deleted») is read in the dialog itself. */}
+      {r.can_review || review?.can_edit || reviewing ? (
         <ShopReviewDialog
           open={reviewing}
           onOpenChange={setReviewing}

@@ -29,6 +29,7 @@
 
 - Свои экраны по маршруту: тур, заявка, билет, чат с другом или командой, чат заявки, лента уведомлений, настройки уведомлений, конкурс, кабинет организатора, аккаунт (10 частей), паспорт, тест. Всё остальное — случай .web, то есть страница сайта.
 - RouteParser.parse(path:) разбирает ссылки из писем, уведомлений и колокольчика; приставки /en и /ky отбрасываются.
+- Ссылка с тем, для чего у экрана нет места, открывает страницу сайта: тур с ?departure= или ?pack=, одна заявка организатора ?id= (как из её уведомления).
 - Адрес `/account/bookings` без параметров — это вкладка «В походе», а не список заявок; с ?id= — заявка, с ?chat= — чат заявки, с другими параметрами (?tab=gear) — страница сайта.
 - Вкладку, в которой откроется маршрут, выбирает Route.tab: незнакомые страницы открываются поверх «Туров».
 - Повторное нажатие на вкладку возвращает её к началу; число на вкладке ставит только «Чаты».
@@ -241,7 +242,7 @@
 - **Адреса:** `/battle`, `/contests`, `/contests/$slug`, `/account/xp`
 - **Код:** `ios/Tourricon/Features/Battle/BattleRoot.swift`, `ios/Tourricon/Features/Battle/Data/BattleAPI.swift`, `ios/Tourricon/Features/Battle/Claim/CaptureScreen.swift`, `ios/Tourricon/Features/Battle/Claim/ClaimQueue.swift`, `ios/Tourricon/Features/Battle/Claim/HikeLocation.swift`, `ios/Tourricon/Features/Battle/Contests/ContestAPI.swift`, `ios/Tourricon/Features/Battle/Contests/ContestScreen.swift`, `ios/Tourricon/Features/Battle/Xp/XpScreen.swift`
 - **Таблицы:** `xp_claims`, `locations`
-- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `get_contest_page`, `submit_contest_entry`
+- **Функции базы:** `get_battle`, `get_battle_feed`, `battle_join`, `get_my_xp`, `mark_xp_events_seen`, `get_xp_catalog`, `submit_xp_claim`, `my_xp_claims`, `get_contest_page`, `submit_contest_entry`
 - **Флаг:** xp_claims
 - **Приложения:** iOS: родной экран. Android: свои экраны.
 - **Подробно:** `docs/ios-battle.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`, `docs/ios-living-look.md`
@@ -336,7 +337,7 @@
 - **Адреса:** `/account/reviews`
 - **Код:** `ios/Tourricon/Features/Reviews/Reviews.swift`, `ios/Tourricon/Features/Reviews/ReviewSheet.swift`, `ios/Tourricon/Features/Reviews/ReviewViews.swift`, `ios/Tourricon/Features/Reviews/ReviewReportSheet.swift`, `ios/Tourricon/Features/Reviews/ReviewReminders.swift`, `ios/Tourricon/Features/Reviews/MyReviewsScreen.swift`
 - **Таблицы:** `bookings`, `reviews`
-- **Функции базы:** `create_review`, `update_review`, `change_booking_status`, `report_review`
+- **Функции базы:** `create_review`, `update_review`, `change_booking_status`, `report_review`, `my_group_trips`
 - **Приложения:** iOS: родной экран. Android: страница сайта.
 - **Подробно:** `docs/ios-reviews.md`
 - **Тесты:** `ios/TourriconTests/ReviewsTests.swift`
@@ -529,7 +530,7 @@
 - Нельзя менять строку «`TourriconApp/<версия>` NativeTabs/1» в user agent и имена сообщений моста только с одной стороны: их читают и сайт, и оба приложения (`src/lib/iosApp.ts`, `ios/Tourricon/Core/Backend/AppConfig.swift`).
 - Ссылка внутри страницы сайта не открывает родной экран: WebModel оставляет все адреса tourricon.com в том же окне. Со страницы `/u/<ник>` тур откроется страницей сайта (`ios/Tourricon/Core/Web/WebModel.swift`).
 - Сайт внутри приложения iPhone прячет все ссылки в `/shop` и `/esim`, с параметрами тоже (класс is-iphone-app в `src/components/app-shell/glass.css`), но сами страницы открываются. Новый блок с товарами или eSIM надо ещё и не рисовать там: `isIphoneApp()` из `src/lib/iosApp.ts`, проверка — `goodsLinks` в `e2e/support/helpers.ts`.
-- RouteParser отбрасывает параметры у `/organizer/bookings` (кроме chat) и `/organizer/reviews`: ссылка на вкладку нового раздела откроет в приложении обычные заявки на туры (`ios/Tourricon/App/Routes.swift`).
+- RouteParser отбрасывает параметры у `/organizer/bookings` (кроме chat и id) и `/organizer/reviews`: ссылка на вкладку нового раздела откроет в приложении обычные заявки на туры (`ios/Tourricon/App/Routes.swift`).
 - Адрес `/account/bookings` в приложении — вкладка «В походе», а не список заявок. Чтобы открыть список, нужен маршрут .account(.bookings), а страницу сайта — .web(path:) (`ios/Tourricon/App/Routes.swift`).
 - Флаг «Части посетителей» читается в приложении двумя способами: в «Батле» он значит «всем», в кабинете организатора — «никому, кроме сотрудников», пока не 100 процентов (BattleFlags в `ios/Tourricon/Features/Battle/Data/BattleAPI.swift` и FlagRules в `ios/Tourricon/Features/Organizer/OrganizerRules.swift`).
 - Новый вид работы в очереди добавляют в `ios/Tourricon/App/OutboxKinds.swift`, новое место хранения — в `ios/Tourricon/App/PersonalData.swift`: иначе работа не уйдёт после перезапуска, а личное останется на телефоне после выхода. Забытое находит `scripts/ios-app.test.mjs`.

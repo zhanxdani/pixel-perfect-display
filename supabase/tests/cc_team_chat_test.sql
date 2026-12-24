@@ -232,6 +232,29 @@ select pg_temp.check(exists (select 1 from public.team_messages m where m.user_i
   '7) the team''s messages stay when a staff member leaves');
 
 -- ====================================================================
+-- 7a) A blocked account: no counter, no Telegram (health audit HA-0050)
+-- ====================================================================
+select pg_temp.owner();
+update public.telegram_chat_notifications set created_at = now() - interval '1 hour' where kind = 'team_message';
+create temp table told as select pg_temp.to_person(5) as n;
+update public.profiles set status = 'blocked' where id = pg_temp.u(5);
+select pg_temp.act_as(pg_temp.u(5));
+select pg_temp.check(pg_temp.fails('select public.my_team_unread()', 'account_blocked'),
+  '7a) the counter of unread refuses a blocked account, as my_friend_unread does');
+select pg_temp.act_as(pg_temp.u(1));
+select public.staff_send_team_message(pg_temp.u(5), 'Почему аккаунт закрыт');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.to_person(5) = (select n from told),
+  '7a) the team writes to a blocked account: the bot says nothing');
+update public.profiles set status = 'active' where id = pg_temp.u(5);
+select pg_temp.act_as(pg_temp.u(1));
+select public.staff_send_team_message(pg_temp.u(5), 'Аккаунт снова открыт');
+select pg_temp.owner();
+select pg_temp.check(pg_temp.to_person(5) = (select n + 1 from told), '7a) unblocked: the bot writes again');
+select pg_temp.act_as(null, 'authenticated');
+select pg_temp.check(pg_temp.fails('select public.my_team_unread()', '42501'), '7a) nobody signed in: refused');
+
+-- ====================================================================
 -- 8) The functions
 -- ====================================================================
 select pg_temp.check(

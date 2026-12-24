@@ -7,6 +7,7 @@ import {
   rpcAs,
   signIn,
   sql,
+  setFlag,
 } from "./support/helpers";
 
 // «Отели» for the guest (docs/hotels-plan.md, О5), behind the flag `hotels`.
@@ -31,10 +32,6 @@ const CABIN = id(71);
 const CHUY = "e1000000-0000-0000-0000-000000000001";
 const ADDRESS = "ул. Озёрная, 7";
 const HOTELS = `'${LAKE.id}', '${TOWN.id}', '${HOSTEL.id}'`;
-
-const setFlag = (audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'hotels'`);
 
 function clean() {
   sql(`
@@ -114,14 +111,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("hotels", "off");
   clean();
 });
 
 test("closed: the page says so, nothing on the site leads to it, search does not see it", async ({
   page,
 }) => {
-  setFlag("off");
+  setFlag("hotels", "off");
   await open(page, "/hotels");
   await expect(page.getByTestId("hotels-closed")).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -148,7 +145,7 @@ test("closed: the page says so, nothing on the site leads to it, search does not
 test("the list: from a night's price; the dates hide what is taken and give the whole sum", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   await open(page, "/hotels");
   await expect(result(page, LAKE.title)).toContainText(sum(4000));
   await expect(result(page, TOWN.title)).toContainText(sum(9000));
@@ -267,6 +264,9 @@ test("open: the menus, the home page, the catalog and search lead to it", async 
   await expect(page.getByTestId("catalog-hotels").first()).toHaveAttribute("href", "/hotels");
   await open(page, "/delete-account");
   await expect(page.getByRole("main")).toContainText("Жильё держит аккаунт");
+  await expect(page.getByRole("region", { name: "Что остаётся и сколько хранится" })).toContainText(
+    "заявки на жильё остаются у владельца без вашего имени",
+  );
 
   const map = await (await page.request.get("/sitemap-hotels.xml")).text();
   expect(map).toContain(`/hotels/${LAKE.slug}</loc>`);

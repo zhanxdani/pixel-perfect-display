@@ -52,6 +52,18 @@ enum LeagueUp {
         return now > before
     }
 
+    /// Whether nobody has cheered this league yet: the site marks its events as
+    /// seen when it has (mark_xp_events_seen). Without events in the answer the
+    /// league alone decides.
+    static func isNew(_ xp: MyXp) -> Bool {
+        xp.unseen_events.map { events in events.contains { $0.kind == "league_up" } } ?? true
+    }
+
+    /// The events this congratulation is about. An achievement is not one: the site says it.
+    static func seen(_ xp: MyXp) -> [Int] {
+        (xp.unseen_events ?? []).filter { $0.kind == "league_up" || $0.kind == "league_down" }.map(\.id)
+    }
+
     /// Remembers `current` and answers whether it is a promotion.
     static func check(account: String, current: String, leagues: [XpLeague], defaults: UserDefaults = .standard) -> Bool {
         let key = key(account: account)

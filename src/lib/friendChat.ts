@@ -135,6 +135,8 @@ export function friendChatErrorMessage(error: unknown, lang: SiteLang): string {
   if (safety) return safety;
   const t = dictionary(lang).social.messages.errors;
   switch (errorCode(error)) {
+    case "account_blocked":
+      return t.blocked;
     case "chat_not_friends":
       return t.notFriends;
     case "chat_invalid_text":

@@ -12,6 +12,7 @@ import {
   signIn,
   signOut,
   sql,
+  setFlag,
 } from "./support/helpers";
 import { buttons, message, sentTo, target } from "./support/telegram";
 
@@ -50,9 +51,6 @@ const jpg = (name: string) => ({ name, mimeType: "image/jpeg", buffer: PHOTO });
 const PHOTOS = [1, 2, 3].map((n) => `/demo/kyrgyzstan.jpg?${n}`);
 const APPLICATION_PHOTO = `${HOST.id}/place.jpg`;
 
-const setFlag = (audience: "all" | "staff" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'hotels'`);
 /** The rows of this spec: its owners' and those it makes itself. */
 const HOSTS = `select s.id from public.hotel_hosts s
   where s.user_id in (${USERS}) or s.id in ('${OWN.host}', '${LONE.host}') or s.name like 'Э2Э %'`;
@@ -153,14 +151,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("hotels", "off");
   clean();
 });
 
 test("an application: the team hears of it, a refusal and an approval reach the applicant", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   await apply("ky", "Э2Э Токтогул & юрты");
   const news = await heard(MOD.chat, "Новая анкета «Отельный бизнес»");
   expect(news.text).toContain("Э2Э Токтогул &amp; юрты · Юрты");
@@ -169,7 +167,7 @@ test("an application: the team hears of it, a refusal and an approval reach the 
   expect(target(news, "Открыть анкеты")).toMatch(/\/admin\/hotels$/);
 
   // The section is closed to visitors: the team works in it all the same.
-  setFlag("off");
+  setFlag("hotels", "off");
   await signIn(page, MOD.email);
   await open(page, "/admin");
   await expect(
@@ -197,7 +195,7 @@ test("an application: the team hears of it, a refusal and an approval reach the 
   expect(refused.text).toContain("Себеби: Не видно юрт на фото");
   expect(target(refused, "Анкетаны ачуу")).toMatch(/\/ky\/hotel-business$/);
 
-  setFlag("all");
+  setFlag("hotels", "all");
   await apply("en", "Э2Э Токтогул");
   await open(page, "/admin/hotels");
   await card.getByRole("button", { name: "Одобрить" }).click();
@@ -212,7 +210,7 @@ test("an owner without an account: made by the team, the property is filled in w
   page,
 }) => {
   test.setTimeout(150_000);
-  setFlag("off");
+  setFlag("hotels", "off");
   await signIn(page, MOD.email);
   await open(page, "/admin/hotels?tab=hosts");
   await page.getByRole("button", { name: "Добавить владельца" }).click();
@@ -336,7 +334,7 @@ test("owners: by a nickname, by an unknown one; the search; switched off", async
 test("a property: the team hears of it; published, its edit accepted, taken off the site with a reason", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   sql(`
     update public.hotel_hosts set id = '${OWN.host}' where user_id = '${HOST.id}';
     insert into public.hotels (id, host_id, kind, title, slug, description, region_id, place, address, photos, status, is_active)
@@ -402,7 +400,7 @@ test("a property: the team hears of it; published, its edit accepted, taken off 
 test("requests: the owner answers their own, the team — for an owner without Telegram; the guest hears in their language", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   sql(`
     update public.hotels set status = 'published', is_active = true, reject_reason = null, title = '${OWN.title}'
       where id = '${OWN.hotel}';
@@ -509,7 +507,7 @@ test("requests: the owner answers their own, the team — for an owner without T
 test("reviews: the owner hears of one; a report is dismissed, another hides the review", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   const past = sql(`
     insert into public.hotel_requests (hotel_id, unit_id, user_id, hotel_title, unit_title, price_basis, meals,
       check_in, check_out, nights, quantity, guests, name, phone, night_prices, total, status, status_at, lang)
@@ -606,12 +604,12 @@ test("the journal names every action in words; no message of the bot is stuck", 
 test("two people at once, a stale link, an owner's page left with something typed", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("hotels", "all");
   await signIn(page, "admin@e2e.kg");
 
   // Someone has answered already: the card does not stay «Новая».
   const taken = await request(LONE.unit, 90, "ru");
-  setFlag("staff");
+  setFlag("hotels", "staff");
   await open(page, "/admin/hotels?tab=requests");
   await expect(page.getByTestId("admin-hotels-flag-note")).toContainText("скрыт от посетителей");
   const waiting = page.getByTestId("hotel-request");

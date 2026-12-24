@@ -55,7 +55,7 @@
 - **Подтвердил или отклонил** — заявка больше не `new`, напоминаний нет. Отмена туристом — тоже.
 - **Отправка.** Сама `booking_nudges()` ничего не шлёт по сети: поставленные напоминания в течение минуты забирают `telegram-notify` и `booking-emails` — их будят задания `telegram-notify-kick` и `booking-emails-kick` (см. «Запуск»).
 - **Старые функции их не видят.** `booking_emails_claim(p_limit, p_reminders)` и `telegram_notifications_claim(…, p_booking_reminders)` отдают `booking_reminder` только функции, которая умеет его писать; на базе без миграции функции получают 404 и работают по-старому.
-- **Сводки в Telegram для администратора нет**: её добавит R3 («Оповещения админам»), прочитав `booking_nudge_log` (`rule = 'unanswered48'`).
+- **Администратор узнаёт в Telegram**: `ops_check()` читает `booking_nudge_log` (`rule = 'unanswered48'`) и не чаще раза в сутки пишет, сколько заявок ждут больше 48 часов, если появилась новая ([errors.md](errors.md), «Оповещения админам», правило `bookings_unanswered`).
 
 Ответ возвращает, сколько заявок взяло каждое правило: `{"reminder12": 2, "reminder36": 1, "unanswered48": 1}`. Проверить в рабочей базе: `select jobname, schedule from cron.job where jobname = 'booking-nudges'`; `select * from public.booking_nudge_log order by created_at desc limit 20`.
 

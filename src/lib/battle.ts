@@ -152,6 +152,30 @@ export function useBattle(
   });
 }
 
+/** What the home page says of a participant: «Ты за Нарын · мой вклад 240 очков». */
+export type MyBattleRegion = { region: BattleRegion; points: number };
+
+/**
+ * The person's own region and points of the season (my_battle_region), without
+ * the rest of get_battle: every region and the best fifty people. Null — not
+ * in the battle, or a database that does not know the function yet.
+ */
+export function useMyBattleRegion(uid: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["battle", uid, "region"] as const,
+    queryFn: async () => {
+      try {
+        return await rpc<MyBattleRegion | null>("my_battle_region");
+      } catch (error) {
+        if (isMissingFunction(error)) return null;
+        throw error;
+      }
+    },
+    enabled: enabled && !!uid,
+    staleTime: 60_000,
+  });
+}
+
 function useBattleMutation<A>(call: (args: A) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({

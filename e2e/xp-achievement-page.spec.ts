@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { APP_URL, markXpSeen, newTraveller, open, signIn, signOut, sql } from "./support/helpers";
+import {
+  APP_URL,
+  markXpSeen,
+  newTraveller,
+  open,
+  signIn,
+  signOut,
+  sql,
+  setFlag,
+} from "./support/helpers";
 
 // The achievement page /u/<ник>/a/<код> (docs/xp.md, «Страница достижения»):
 // with «Достижения» open to everyone — the badge, «Выйти на батл» and the
@@ -25,11 +34,11 @@ test.beforeAll(() => {
   uid = sql(`select id from auth.users where email = '${P.email}'`);
   sql(`select public.xp_unlock_achievement('${uid}', 'first_tour')`);
   battleBefore = sql(`select audience from public.site_flags where key = 'battle'`);
-  sql(`update public.site_flags set audience = 'all' where key = 'battle'`);
+  setFlag("battle", "all");
 });
 
 test.afterAll(() => {
-  sql(`update public.site_flags set audience = '${battleBefore}' where key = 'battle'`);
+  setFlag("battle", battleBefore);
 });
 
 test("open to everyone: the page, «Выйти на батл» and og:image", async ({ page }) => {

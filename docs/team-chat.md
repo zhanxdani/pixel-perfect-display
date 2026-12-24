@@ -64,6 +64,8 @@
 | Счётчики | `useMessagesUnread` в `AccountLayout.tsx`, `ProfileHub.tsx`, `organizer._cabinet.tsx`; `useTeamUnread` в `AppTabBar.tsx`; `useStaffTeamUnread` в `admin.tsx` и `admin.chat.tsx`                                         |
 | Тесты    | `supabase/tests/cc_team_chat_test.sql`, `supabase/tests/cc_account_deletion_test.sql`, `e2e/team-chat.spec.ts`                                                                                                          |
 
+**Заблокированный аккаунт** (аудит HA-0050, `20261224140000_cc_health_rest.sql`). Ни одна функция человека ему не отвечает, `my_team_unread()` тоже: ошибка `account_blocked`, на странице — «Аккаунт заблокирован: переписка закрыта.». Бот о новом сообщении команды такому аккаунту не пишет. Команда писать может, переписка сохраняется.
+
 ## Порядок выкладки
 
 1. Применить `20261128160000_cc_team_chat.sql`. Она добавляет две таблицы, функции и два вида весточек в очередь чатов. Ни одна существующая функция не заменяется, повторный запуск ничего не меняет.

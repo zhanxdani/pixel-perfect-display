@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, open, signIn, signOut, sql } from "./support/helpers";
+import { PASSWORD, open, signIn, signOut, sql, setFlag } from "./support/helpers";
 
 // Reply templates of the organizer (docs/booking-chat.md, «Шаблоны ответов»):
 // behind the flag reply_templates; «Шаблоны» above the chat's input shows the
@@ -14,10 +14,6 @@ const ORG_USER = { id: id(2), email: "templates-organizer@e2e.kg" };
 const ORG = id(3);
 const TOUR = id(4);
 const BOOKING = id(5);
-
-const setFlag = (audience: "all" | "off") =>
-  sql(`update public.site_flags set audience = '${audience}', percent = null, langs = null
-    where key = 'reply_templates'`);
 
 test.describe.configure({ mode: "serial" });
 
@@ -52,7 +48,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterAll(() => {
-  setFlag("off");
+  setFlag("reply_templates", "off");
   sql(`
     delete from public.bookings where id = '${BOOKING}';
     delete from public.tours where id = '${TOUR}';
@@ -62,7 +58,7 @@ test.afterAll(() => {
 });
 
 test("flag off: no «Шаблоны» in the chat, the page says it is not available", async ({ page }) => {
-  setFlag("off");
+  setFlag("reply_templates", "off");
   await signIn(page, ORG_USER.email);
   await open(page, `/organizer/bookings?chat=${BOOKING}`);
   const chat = page.getByTestId("booking-chat");
@@ -76,7 +72,7 @@ test("flag off: no «Шаблоны» in the chat, the page says it is not avail
 test("the organizer inserts a starter template: the booking's data in place, not sent", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("reply_templates", "all");
   await signIn(page, ORG_USER.email);
   await open(page, `/organizer/bookings?chat=${BOOKING}`);
   const chat = page.getByTestId("booking-chat");
@@ -114,7 +110,7 @@ test("the organizer inserts a starter template: the booking's data in place, not
 test("«Шаблоны ответов»: the first change saves the set; an English template fills {name}", async ({
   page,
 }) => {
-  setFlag("all");
+  setFlag("reply_templates", "all");
   await signIn(page, ORG_USER.email);
   await open(page, "/organizer/bookings");
   await page.getByTestId("reply-templates-link").click();

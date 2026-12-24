@@ -484,10 +484,11 @@ Supabase открывает каждую новую таблицу и функц
 - `ops_check()` ищет: очередь стоит 15 минут, отказы за час, функция молчит, пауза eSIM, больше 30 ошибок за 10 минут, новые ошибки, файл ждёт удаления больше 2 часов.
 - Об одном правиле пишет не чаще раза в час, потом сообщает о восстановлении. Состояние хранит `ops_alert_state`.
 - Ошибки гостей и заблокированный бот сбоем не считаются.
-- Очередь `push_notifications` в `ops_check()` не входит: если она встанет, оповещения не будет. Её состояние видно только в карточках приложений на `/admin/health`.
+- Очередь `push_notifications` проверяется с остальными; отдельной карточки очереди на `/admin/health` у неё нет, состояние видно в карточках приложений.
+- Раз в сутки `ops_check()` пишет, сколько заявок на туры ждут ответа больше 48 часов, если появилась новая.
 
 - **Адреса:** `/admin/health`
-- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
+- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
 - **Таблицы:** `app_errors`, `ops_alert_state`
 - **Функции базы:** `report_client_error`, `report_server_error`, `app_errors_purge`, `ops_check`, `admin_health`, `admin_push_devices_health`, `admin_xp_events_health`
 - **Edge-функции:** `telegram-notify`
@@ -829,7 +830,7 @@ Supabase открывает каждую новую таблицу и функц
 - Рабочая база отвергает UPDATE и DELETE без WHERE, а локальная и CI нет. Запрос по всем строкам пишут с where true (`supabase/tests/cc_update_where_test.sql`).
 - create or replace function с другим набором аргументов создаёт вторую функцию, а не заменяет первую. Сейчас перегрузок в базе нет ни одной, это надо сохранить (`supabase/tests/cc_guest_functions_test.sql`).
 - Неудавшееся письмо или сообщение Telegram возвращается в pending без паузы, и тот же запуск берёт его снова. Короткий сбой Resend или Telegram может исчерпать пять попыток за секунды; пауза есть только у push (`supabase/functions/booking-emails/index.ts`, `supabase/migrations/20261202110000_cc_web_push.sql`).
-- `ops_check()` не следит за очередью `push_notifications` и функцией push-notify. Если push встанет, оповещение не придёт (`supabase/migrations/20261201161000_cc_ops_noise.sql`).
+- `ops_check()` следит за очередью `push_notifications` и функцией push-notify, но молчит, пока ни один ключ (VAPID, APNs, Firebase) ни разу не был задан: уведомления тогда просто ждут (`supabase/migrations/20261224140000_cc_health_rest.sql`).
 - Пока флаг `web_push` равен off, страница не запускает push-notify даже для приложений. Уведомления на телефоны ждут задания до минуты (`push_notifications_ping` в `supabase/migrations/20261202110000_cc_web_push.sql`).
 - Задание esim-worker-kick срабатывает только при ждущем заказе или письме. Каталог и баланс TransitPay без посетителей не обновляются (`supabase/migrations/20261129180000_cc_worker_schedule.sql`).
 - Файлы стёртых туров, товаров и аккаунтов удаляет функция telegram-notify. Если её отключить, Storage будет расти (`supabase/functions/telegram-notify/trash.ts`).

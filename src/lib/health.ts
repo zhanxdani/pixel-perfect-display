@@ -241,7 +241,7 @@ export function errorsLevel(
   if (!errors) return "none";
   if (active.has("errors_spike") || errors.last_10m > HEALTH_LIMITS.errorsSpike10m) return "alert";
   // A row only guests reported is anybody's text: shown, but no reason to worry.
-  if (active.has("errors_new") || errors.top.some((e) => e.is_new && !e.guest)) return "warn";
+  if (errors.top.some((e) => e.is_new && !e.guest)) return "warn";
   return "ok";
 }
 
