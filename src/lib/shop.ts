@@ -465,12 +465,6 @@ export const SHOP_REVIEW_MIN = 20;
 export const SHOP_REVIEW_MAX = 2000;
 export const SHOP_REPLY_MAX = 1000;
 export type ShopReportReason = "insult" | "spam" | "off_topic" | "other";
-export const SHOP_REPORT_REASONS: readonly ShopReportReason[] = [
-  "insult",
-  "spam",
-  "off_topic",
-  "other",
-];
 
 /** A review changes the shop's rating everywhere it is shown. */
 function useInvalidateReviews() {

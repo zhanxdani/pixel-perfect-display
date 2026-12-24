@@ -1,4 +1,4 @@
--- Tests for supabase/migrations/20261224120000_cc_android_app.sql
+-- Tests for supabase/migrations/20261224130000_cc_android_app.sql
 -- (docs/android-app.md, «Выпуск на сайт»): the open storage of the app's file
 -- and the rollout flag of the page /app.
 --

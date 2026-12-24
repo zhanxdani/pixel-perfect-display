@@ -341,4 +341,134 @@ begin
 end
 $$;
 
+-- ---------- 6) nothing about the person stays in a queue of messages ----------
+
+-- /delete-account: «имени, телефона, почты и комментария в них больше нет». Rows
+-- to the person go with the account; rows about them wait for, or were sent to,
+-- others (health audit HA-0077). A queue is a table with a dedupe_key.
+create function pg_temp.queues() returns text[] language sql stable as $$
+  select array_agg(c.table_name::text order by c.table_name) from information_schema.columns c
+  join information_schema.tables t using (table_schema, table_name)
+  where c.table_schema = 'public' and c.column_name = 'dedupe_key' and t.table_type = 'BASE TABLE'
+$$;
+select pg_temp.check(pg_temp.queues() = array['booking_emails', 'contest_emails', 'esim_emails', 'push_notifications',
+  'telegram_chat_notifications', 'telegram_notifications', 'telegram_shop_notifications', 'telegram_social_notifications'],
+  '6) every queue of messages is known — a new one: write about Жылдызкан into it below and clear it in _profiles_forget_queues');
+
+-- «table kind» of every row that says something of the person.
+create function pg_temp.traces(variadic _words text[]) returns text[] language plpgsql as $$
+declare
+  _queue text;
+  _found text[] := '{}';
+  _more text[];
+begin
+  foreach _queue in array pg_temp.queues() loop
+    execute format('select array_agg(distinct %L || '' '' || q.kind) from public.%I q where exists (
+      select 1 from unnest($1) w where position(w in to_jsonb(q)::text) > 0)', _queue, _queue) into _more using _words;
+    _found := _found || coalesce(_more, '{}');
+  end loop;
+  return array(select x from unnest(_found) x order by x);
+end $$;
+create function pg_temp.q(_n integer) returns uuid language sql immutable as $$
+  select ('00000000-0000-4000-8000-0000000d1' || lpad(_n::text, 3, '0'))::uuid $$;
+
+-- …1 the person, …2 an organizer, …3 a shop, …4 a host, …5 the team, …6 a friend
+-- who booked for both. Everybody but the person has the bot and a phone.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.q(n), case when n = 1 then 'jyldyz-queue@test.kg' else 'queue-' || n || '@test.kg' end,
+  jsonb_build_object('name', (array['Жылдызкан', 'Гид', 'Прокат', 'Хозяин', 'Команда', 'Подруга'])[n]), now()
+from generate_series(1, 6) n;
+update public.profiles set username = 'jyldyz_queue' where id = pg_temp.q(1);
+update public.profiles set username = 'queue_friend' where id = pg_temp.q(6);
+update public.profiles set is_admin = true where id = pg_temp.q(5);
+insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message, notify_bookings)
+select pg_temp.q(n), 770000 + n, 770000 + n, true, true from generate_series(1, 6) n;
+insert into public.push_devices (user_id, token, lang) select pg_temp.q(n), repeat(n::text, 64), 'ru' from generate_series(1, 6) n;
+insert into public.organizer_profiles (id, user_id, display_name, type) values (pg_temp.q(20), pg_temp.q(2), 'Тоо Жол', 'company');
+insert into public.tours (id, organizer_id, slug, title, price_kgs, duration_hours, format, status, published_at, max_participants)
+values (pg_temp.q(21), pg_temp.q(20), 'queue-test', 'Поход к водопаду', 3000, 8, 'group', 'published', now(), 10);
+insert into public.shop_sellers (id, slug, name, kind, city, user_id, is_active, sort_order, phone)
+values (pg_temp.q(30), 'queue-shop', 'Прокат «Очередь»', 'both', 'Бишкек', pg_temp.q(3), true, 1, '+996700111222');
+insert into public.shop_items (id, seller_id, category_id, slug, title_ru, rent_price_day, rent_deposit, sale_price, is_active, status)
+values (pg_temp.q(31), pg_temp.q(30), (select id from public.shop_categories order by sort_order limit 1), 'queue-bag',
+  'Спальник', 300, 5000, 9000, true, 'published');
+insert into public.regions (id, name_ru, name_en, slug, names) values (pg_temp.q(40), 'Нарын (тест)', 'Naryn (test)', 'queue-naryn', '{}');
+insert into public.hotel_hosts (id, user_id, name, whatsapp) values (pg_temp.q(41), pg_temp.q(4), 'Хозяин', '996555000004');
+insert into public.hotels (id, host_id, slug, kind, title, region_id, place, address, photos, status, is_active)
+values (pg_temp.q(42), pg_temp.q(41), 'queue-dom', 'guest_house', 'Дом', pg_temp.q(40), 'Кочкор', 'Улица Мира, 4',
+  array['https://test.supabase.co/a.jpg'], 'published', true);
+insert into public.hotel_units (id, hotel_id, kind, title, quantity, max_guests, price)
+values (pg_temp.q(43), pg_temp.q(42), 'room', 'Номер', 10, 2, 3000);
+update public.site_flags set audience = 'all' where key = 'hotels';
+insert into public.esim_packages (id, code, name, destination_code, data_allowance_type, cost_usd, currency, is_available)
+values (pg_temp.q(50), 'QUEUE-1GB', '1 GB', 'KG', 'fixed', 1, 'USD', true);
+
+-- The person asks the organizer, the shop and the host, and takes it all back.
+select pg_temp.act_as(pg_temp.q(1));
+insert into ids select 'q_tour', public.create_booking(pg_temp.q(21), 'Жылдызкан', '+996 700 909 808', 'jyldyz-queue@test.kg',
+  pg_temp.day(20), 1, 'Аллергия на орехи');
+select public.send_booking_message((select id from ids where name = 'q_tour'), 'Можно с собакой? Аллергия на орехи');
+insert into ids select 'q_shop', public.submit_shop_request(pg_temp.q(31), 'rent', current_date + 3, current_date + 5, 1, null,
+  'Жылдызкан', '+996 700 909 808', 'Аллергия на орехи', null, 'ru');
+insert into ids select 'q_hotel', public.submit_hotel_request(pg_temp.q(43), pg_temp.day(10), pg_temp.day(12), 1, 2, 6000,
+  'Жылдызкан', '0700 909 808', 'Аллергия на орехи', 'ru');
+select public.cancel_hotel_request((select id from ids where name = 'q_hotel'));
+select public.send_friend_request(pg_temp.q(6));
+select public.send_team_message('Аллергия на орехи: что делать?');
+select pg_temp.act_as_system();
+update public.bookings set status = 'cancelled' where id = (select id from ids where name = 'q_tour');
+update public.shop_requests set status = 'cancelled' where id = (select id from ids where name = 'q_shop');
+-- An application for a shop, and the letters about a paid eSIM: to the person and to the team.
+insert into public.shop_seller_applications (id, user_id, name, kind, city, address, hours, about, whatsapp, document_path)
+values (pg_temp.q(32), pg_temp.q(1), 'Лавка', 'both', 'Ош', 'Базар', '10–18', 'Палатки и спальники', '996700909808', pg_temp.q(1) || '/a.pdf');
+insert into public.esim_orders (id, client_request_id, user_id, package_id, package, price_usd, cost_usd, status)
+values (pg_temp.q(51), 'queue-order', pg_temp.q(1), pg_temp.q(50), '{"name": "1 GB"}', 2, 1, 'issued');
+select public.esim_notify_buyer('order_ready', o), public.esim_alert('admin_new_order', o.id::text, o.id, public.esim_order_brief(o))
+from public.esim_orders o where o.id = pg_temp.q(51);
+-- The friend books for the two of them: the organizer reads both names.
+insert into public.group_trips (id, code, tour_id, host_id, desired_date, seats)
+values (pg_temp.q(60), 'cccccccccccccccccc60', pg_temp.q(21), pg_temp.q(6), pg_temp.day(30), 2);
+insert into public.group_trip_members (trip_id, user_id, status) values
+  (pg_temp.q(60), pg_temp.q(6), 'joined'), (pg_temp.q(60), pg_temp.q(1), 'joined');
+insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, participants_count, status, group_trip_id)
+values (pg_temp.q(61), pg_temp.q(21), pg_temp.q(6), 'Подруга', '+996 555 000 006', pg_temp.day(30), 2, 'new', pg_temp.q(60));
+
+create function pg_temp.person() returns text[] language sql stable as $$
+  select pg_temp.traces('Жылдызкан', '909 808', '909808', 'jyldyz', 'Аллергия') $$;
+select pg_temp.check(pg_temp.person() @> array['booking_emails booking_new', 'booking_emails hotel_request_new',
+    'esim_emails admin_new_order', 'esim_emails order_ready', 'push_notifications booking_new', 'push_notifications chat_message',
+    'telegram_chat_notifications chat_message', 'telegram_chat_notifications team_inbox',
+    'telegram_notifications booking_new', 'telegram_shop_notifications hotel_request_cancelled',
+    'telegram_shop_notifications hotel_request_new', 'telegram_shop_notifications shop_application_new',
+    'telegram_shop_notifications shop_request_new', 'telegram_social_notifications friend_request'],
+  '6) before: the queues speak of the person — ' || array_to_string(pg_temp.person(), ', '));
+create temp table before_leaving as
+  select n.id, n.dedupe_key, n.data from public.telegram_notifications n where n.user_id = pg_temp.q(2);
+
+select pg_temp.act_as(pg_temp.q(1));
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(pg_temp.person() = '{}',
+  '6) the account is gone and no queue has the name, the phone, the email or the words' ||
+  coalesce(' — left in: ' || nullif(array_to_string(pg_temp.person(), ', '), ''), ''));
+select pg_temp.check(
+  (select count(*) = (select count(*) from before_leaving) and bool_and(n.data ->> 'tour_title' = 'Поход к водопаду')
+   from public.telegram_notifications n where n.user_id = pg_temp.q(2)),
+  '6) the organizer''s messages stay in the queue: what is not sent yet is sent without the person');
+select pg_temp.check(
+  (select n.data ->> 'tourist_name' = 'Аккаунт удалён' and not n.data ? 'tourist_phone' and not n.data ? 'comment'
+   from public.telegram_notifications n where n.kind = 'booking_new' and n.booking_id = (select id from ids where name = 'q_tour')),
+  '6) …as the request itself: «Аккаунт удалён», no phone and no comment');
+select pg_temp.check(
+  (select n.data ->> 'tourist_name' = 'Подруга' and n.data ->> 'tourist_phone' = '+996 555 000 006'
+   from public.telegram_notifications n where n.kind = 'booking_new' and n.booking_id = pg_temp.q(61)),
+  '6) the friend''s own request keeps the friend''s name and phone');
+select pg_temp.check(
+  (select n.data ->> 'name' = 'Аккаунт удалён' and n.data ->> 'item_title' = 'Спальник'
+   from public.telegram_shop_notifications n where n.kind = 'shop_request_new' and n.user_id = pg_temp.q(3)),
+  '6) the shop''s message stays without the person');
+select pg_temp.check(
+  (select count(*) > 0 and bool_and(e.data ? 'number' and not e.data ? 'email') from public.esim_emails e where e.kind = 'admin_new_order' and e.order_id = pg_temp.q(51)),
+  '6) the team''s letter about the eSIM order stays, without the buyer''s address');
+
 rollback;

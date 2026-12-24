@@ -302,11 +302,12 @@ Supabase открывает каждую новую таблицу и функц
 - Сумма, цена и питание записываются в заявку при отправке. Поменяли цену — старые заявки не меняются.
 - Владелец без аккаунта (`user_id` пуст) — обычное дело: его ведёт команда. Заявки, на которые владелец не ответит сам, находит `_hotel_needs_staff`: нет ни Telegram, ни писем, аккаунт заблокирован или кабинет выключен. О них пишут команде.
 - Личное удалённого аккаунта стирают триггеры `_profiles_forget_hotels` и `_profiles_forget_hotel_messages` (письма и уведомления), а не `delete_own_account()`: он срабатывает и когда аккаунт удаляет команда.
+- Адрес и отзыв даёт `_hotel_guest_stayed`: заявка принята, или владелец отменил её в день заезда и позже — гость уже жил.
 - Виды жилья и удобства — списки в функциях `_hotel_kinds`, `_hotel_unit_kinds`, `_hotel_amenities`, `_hotel_unit_amenities`, а не таблицы.
 
-- **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261224100000_cc_hotels_answers.sql`, `supabase/migrations/20261224110000_cc_hotels_samples.sql`
+- **Код:** `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261224100000_cc_hotels_answers.sql`, `supabase/migrations/20261224110000_cc_hotels_samples.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`
 - **Таблицы:** `hotel_hosts`, `hotel_applications`, `hotels`, `hotel_units`, `hotel_unit_prices`, `hotel_unit_blocks`, `hotel_requests`, `hotel_reviews`, `hotel_review_reports`
-- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_guest_notify`, `_hotel_staff_notify`, `_hotel_host_reachable`, `_hotel_needs_staff`, `_hotel_assert_ready`, `_hotel_recalc`, `_profiles_forget_hotels`, `_profiles_forget_hotel_messages`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`, `hotels_remind`
+- **Функции базы:** `_hotels_on`, `_hotel_today`, `_hotel_host_of`, `_hotel_access`, `_hotel_unit_days`, `_hotel_unit_stay`, `_hotel_total`, `_hotel_unit_lock`, `_hotel_parse`, `_hotel_host_notify`, `_hotel_guest_notify`, `_hotel_staff_notify`, `_hotel_host_reachable`, `_hotel_needs_staff`, `_hotel_guest_stayed`, `_hotel_assert_ready`, `_hotel_recalc`, `_profiles_forget_hotels`, `_profiles_forget_hotel_messages`, `hotel_media_used`, `hotel_media_upload_allowed`, `hotels_expire`, `hotels_remind`
 - **Флаг:** hotels
 - **Приложения:** Родных экранов нет.
 - **Подробно:** `docs/hotels.md`, `docs/account-deletion.md`
@@ -418,6 +419,7 @@ Supabase открывает каждую новую таблицу и функц
 - Очередей восемь: `booking_emails`, `contest_emails`, `esim_emails`, четыре `telegram_*_notifications` и `push_notifications`.
 - Строка проходит pending → sending → sent или failed. Попыток пять, строка, застрявшая в sending на 15 минут, возвращается. `dedupe_key` не даёт поставить событие дважды.
 - `booking_notify()` ставит письмо и Telegram одним вызовом и учитывает выключатели человека: `profiles.notify_email` и `telegram_accounts.notify_bookings`.
+- Заблокированному аккаунту о заявках, поездках и магазине не пишут: `booking_notify`, `shop_chat_of` и `telegram_trip_reminders_enqueue` проверяют `is_active_user`. `cc_blocked_messages_test.sql` падает, если новая функция ставит в очередь без проверки.
 - Push выбирает адресатов в `_push_enqueue()`: web при включённом флаге `web_push`, ios и android при зарегистрированном телефоне. Флаг `web_push` на приложения не действует.
 - Telegram разделён на очереди: заявки, друзья, магазин, переписка с оповещениями о сбоях.
 - Опыт, батл и напоминание о поездке приходят не всем каналам одинаково: опыт в приложении выключен по умолчанию, напоминание телефон ставит сам.
@@ -430,7 +432,7 @@ Supabase открывает каждую новую таблицу и функц
 - **Флаг:** web_push (только браузеры)
 - **Приложения:** Уведомления и их настройки родные на iPhone и Android; доставка через Apple и Google на настоящих телефонах по `docs/push.md` не проверена.
 - **Подробно:** `docs/booking-emails.md`, `docs/telegram.md`, `docs/push.md`, `docs/contests.md`
-- **Тесты:** `supabase/tests/cc_booking_emails_test.sql`, `supabase/tests/cc_telegram_test.sql`, `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `supabase/tests/cc_worker_schedule_test.sql`
+- **Тесты:** `supabase/tests/cc_booking_emails_test.sql`, `supabase/tests/cc_blocked_messages_test.sql`, `supabase/tests/cc_telegram_test.sql`, `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `supabase/tests/cc_worker_schedule_test.sql`
 
 ### Данные: настройки сайта
 
@@ -440,6 +442,7 @@ Supabase открывает каждую новую таблицу и функц
 - Выключатель читают по `is_on`. Флаг выкатки — по audience: off, staff, percent, all, и по языкам. По миграциям все 13 флагов выключены.
 - Долю посетителей решает страница. Функция базы при percent пропускает всех, при staff проверяет роль.
 - `site_flag`(ключ) годится только для четырёх выключателей: для незнакомого ключа она отвечает true.
+- Не прочитались — это не «выключено»: сайт держит последние известные и спрашивает снова (`src/lib/siteFlags.ts`).
 - Изменение флага человеком пишется в журнал действий, изменение миграцией — нет.
 - `home_hero_slides` — слайды прежней главной, на сайте не показываются. Фон хранит `site_hero_media`.
 - Открытая главная обновляется сама: триггеры меняют `site_live_signal`, а страница слушает эту строку через Realtime.

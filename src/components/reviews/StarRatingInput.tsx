@@ -15,6 +15,8 @@ export function StarRatingInput({
 }) {
   const dict = useT();
   const labels = dict.reviews.ratingLabels;
+  // The mouse only: a dialog puts the focus on the first star as it opens, and the
+  // rating already left would read «Ужасно».
   const [hover, setHover] = useState(0);
   const shown = hover || value;
   return (
@@ -34,8 +36,6 @@ export function StarRatingInput({
             aria-label={`${n} — ${labels[n - 1]}`}
             onClick={() => onChange(n)}
             onMouseEnter={() => setHover(n)}
-            onFocus={() => setHover(n)}
-            onBlur={() => setHover(0)}
             className="rounded-[10px] p-1 transition-transform duration-100 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Star

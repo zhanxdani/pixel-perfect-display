@@ -26,4 +26,4 @@ alter table public.site_flags add constraint site_flags_key_check
 insert into public.site_flags (key, is_on, audience) values ('android_app', false, 'off')
 on conflict (key) do nothing;
 
-insert into public.cc_migration_marks(name) values ('20261224120000_cc_android_app') on conflict do nothing;
+insert into public.cc_migration_marks(name) values ('20261224130000_cc_android_app') on conflict do nothing;

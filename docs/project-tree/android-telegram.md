@@ -14,7 +14,7 @@
 - Какой экран свой, а какой — страница сайта, решает одна функция Screen() в app/Screens.kt. Свои: каталог, страница тура, заявка, «Мои заявки», сохранённые туры, «Батл» с опытом, отметками и конкурсами, паспорт, «В походе», билет, статья, список чатов, переписка, колокольчик, настройки уведомлений, «Профиль». Всё остальное попадает в ветку else и открывается через WebScreen.
 - Страницей сайта открываются: весь кабинет организатора (`/organizer`…), отзывы, друзья, личные данные, настройки, поездки вместе, страница организатора.
 - Магазина, жилья и eSIM среди своих экранов нет. Ссылки на них открываются только как страницы сайта внутри приложения.
-- Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Его миграций две: `20261222100000_cc_push_android.sql` для уведомлений и `20261224120000_cc_android_app.sql` для страницы `/app` и хранилища выпусков.
+- Своих функций базы у Android нет: он вызывает те же RPC, что сайт и iPhone. Его миграций две: `20261222100000_cc_push_android.sql` для уведомлений и `20261224130000_cc_android_app.sql` для страницы `/app` и хранилища выпусков.
 - На планшете и раскрытом складном список остаётся слева, а открытое из него встаёт справа. Какой экран — список, говорит `Screen.pane` в `Panes.kt`.
 - От Android 8.0 (`minSdk` 26), целевая версия — Android 16 (`targetSdk` 36), `versionCode` 1, `versionName` 1.0.0.
 - Адрес базы, публичный ключ и Google Client ID сборка берёт из `ios/Config/Base.xcconfig`, общего с iPhone.
@@ -207,7 +207,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Картинки экранов на странице рисуют тесты `SitePicturesTest`, на трёх языках.
 
 - **Адреса:** `/app`
-- **Код:** `src/components/androidApp/AndroidAppPage.tsx`, `src/lib/androidApp.ts`, `src/routes/app.tsx`, `src/components/app-shell/InstallPrompt.tsx`, `android/app/src/main/java/com/tourricon/app/features/updates/Updates.kt`, `android/app/src/main/java/com/tourricon/app/features/updates/UpdateViews.kt`, `supabase/migrations/20261224120000_cc_android_app.sql`
+- **Код:** `src/components/androidApp/AndroidAppPage.tsx`, `src/lib/androidApp.ts`, `src/routes/app.tsx`, `src/components/app-shell/InstallPrompt.tsx`, `android/app/src/main/java/com/tourricon/app/features/updates/Updates.kt`, `android/app/src/main/java/com/tourricon/app/features/updates/UpdateViews.kt`, `supabase/migrations/20261224130000_cc_android_app.sql`
 - **Флаг:** android_app
 - **Приложения:** Android: обновления. iPhone: ссылок на страницу нет.
 - **Подробно:** `docs/android-app.md`, `docs/flags.md`

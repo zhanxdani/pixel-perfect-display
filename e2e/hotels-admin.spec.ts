@@ -10,6 +10,7 @@ import {
   rpcAs,
   runNotify,
   signIn,
+  signOut,
   sql,
 } from "./support/helpers";
 import { buttons, message, sentTo, target } from "./support/telegram";
@@ -527,9 +528,19 @@ test("reviews: the owner hears of one; a report is dismissed, another hides the 
   expect(target(news, "Открыть отзывы")).toMatch(/\/hotel-cabinet\?tab=reviews$/);
 
   // One person reports a review once: the second report is somebody else's.
-  const report = (who: { email: string }, reason: string, comment: string) =>
-    as(who, "report_hotel_review", { p_id: review, p_reason: reason, p_comment: comment });
-  await report(HOST, "other", "Это неправда");
+  // The owner does it in the cabinet, a visitor — on the property's page.
+  await signIn(page, HOST.email);
+  await open(page, "/hotel-cabinet?tab=reviews");
+  await page
+    .getByTestId("hotel-review")
+    .filter({ hasText: "Печка не грела" })
+    .getByRole("button", { name: "Пожаловаться" })
+    .click();
+  await dialog(page).getByRole("radio", { name: "Другое" }).click();
+  await dialog(page).getByRole("textbox").fill("Это неправда");
+  await dialog(page).getByRole("button", { name: "Отправить жалобу" }).click();
+  await expect(dialog(page)).toContainText("Спасибо");
+  await signOut(page);
   await signIn(page, MOD.email);
   await open(page, "/admin/hotels?tab=reports");
   await expect(tab(page, "Жалобы")).toContainText("1");
@@ -539,7 +550,11 @@ test("reviews: the owner hears of one; a report is dismissed, another hides the 
   await card.getByRole("button", { name: "Отклонить жалобу" }).click();
   await expect(card).toHaveCount(0);
 
-  await report(OTHER, "insult", "Оскорбляет людей");
+  await as(OTHER, "report_hotel_review", {
+    p_id: review,
+    p_reason: "insult",
+    p_comment: "Оскорбляет людей",
+  });
   await open(page, "/admin/hotels?tab=reports");
   await card.getByRole("button", { name: "Скрыть отзыв" }).click();
   await dialog(page).getByRole("button", { name: "Скрыть" }).click();
