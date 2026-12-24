@@ -41,7 +41,14 @@ import {
   type ApnsMessage,
   type ApnsVerdict,
 } from "../_shared/apns.ts";
-import { buildFcmRequest, fcmAuth, fcmConfig, fcmVerdict, sendFcm } from "../_shared/fcm.ts";
+import {
+  FcmKeyError,
+  buildFcmRequest,
+  fcmAuth,
+  fcmConfig,
+  fcmVerdict,
+  sendFcm,
+} from "../_shared/fcm.ts";
 import { asLang, renderPush, type PushJob } from "./templates.ts";
 
 const deno = (
@@ -169,8 +176,12 @@ type PhoneChannel = {
   phones(job: ClaimedJob): Phone[];
   send(job: ClaimedJob, phone: Phone): Promise<ApnsAnswer>;
   verdict(status: number, reason: string | null): ApnsVerdict;
-  /** Set: nothing more is sent there in this run — no key, or it was refused. */
+  /** Nothing was sent, and it passes: the notification waits for the next run. */
+  passes(failure: unknown): boolean;
+  /** Set: nothing more is sent there in this run — no key, it was refused, or Google gives no token now. */
   down: string | null;
+  /** It is down for a while only. */
+  waits: boolean;
   refused: string | null;
   ok: boolean;
 };
@@ -191,7 +202,10 @@ const phoneChannels = (): PhoneChannel[] => [
         SEND_TIMEOUT_MS,
       ),
     verdict: apnsVerdict,
+    // Apple's token is made here, of the key alone.
+    passes: () => false,
     down: APNS ? null : "apns not configured",
+    waits: false,
     refused: null,
     ok: false,
   },
@@ -204,7 +218,9 @@ const phoneChannels = (): PhoneChannel[] => [
         SEND_TIMEOUT_MS,
       ),
     verdict: fcmVerdict,
+    passes: (failure) => !(failure instanceof FcmKeyError),
     down: FCM ? null : "fcm not configured",
+    waits: false,
     refused: null,
     ok: false,
   },
@@ -216,9 +232,10 @@ async function sendToPhone(channel: PhoneChannel, job: ClaimedJob, phone: Phone)
     const answer = await channel.send(job, phone);
     return { ...answer, verdict: channel.verdict(answer.status, answer.reason) };
   } catch (e) {
-    // The key does not parse or gives no token, the address is malformed: nothing was sent.
+    // The key does not parse or gives no token: nothing was sent.
     const error = `${channel.name}: ${String(e instanceof Error ? e.message : e).slice(0, 180)}`;
-    return { status: 0, reason: null, error, verdict: "provider" as const };
+    const verdict = channel.passes(e) ? ("later" as const) : ("provider" as const);
+    return { status: 0, reason: null, error, verdict };
   }
 }
 
@@ -326,14 +343,19 @@ async function run() {
         for (const phone of channel.phones(job)) {
           phones++;
           if (channel.down) {
-            // Not the phone's fault and nothing a retry would change: passed by.
+            // Not the phone's fault. Without a key a retry would change nothing: passed by.
+            if (channel.waits) left++;
             lastError ??= channel.down;
             continue;
           }
           const answer = await sendToPhone(channel, job, phone);
-          if (answer.verdict === "provider") {
-            // Our key, team or project is refused: no more requests there in this run.
-            channel.down = channel.refused = answer.error ?? `${channel.name} refused`;
+          if (answer.verdict === "provider" || answer.verdict === "later") {
+            // Our key, team or project is refused, or Google gives no token for a
+            // moment: no more requests there in this run.
+            channel.down = answer.error ?? `${channel.name} refused`;
+            channel.waits = answer.verdict === "later";
+            if (channel.waits) left++;
+            else channel.refused = channel.down;
             report[channel.name] = channel.down;
             lastError = channel.down;
             continue;
