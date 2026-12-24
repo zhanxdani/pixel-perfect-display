@@ -45,7 +45,10 @@ export default defineConfig(({ command, mode }) => {
       ],
       ignoreOutdatedRequests: true,
     },
-    server: { host: "::", port: 8080 },
+    // This computer only (health audit HA-0093): a development server open to the
+    // network runs other people's requests. To open it on a phone in your own
+    // network: bun run dev --host.
+    server: { host: "localhost", port: 8080 },
     plugins: [
       tailwindcss(),
       tsConfigPaths({ projects: ["./tsconfig.json"] }),
