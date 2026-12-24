@@ -374,7 +374,7 @@
 Новую функцию включают без выкладки кода: сначала сотрудникам, потом части посетителей, потом всем.
 
 - Выключатели «да / нет»: shop, `shop_rent`, `investors_link`, `agents_credit`. На `/admin/switches` меняют shop и `agents_credit`, `shop_rent` — на `/admin/shop`, `investors_link` — на `/admin/about`.
-- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`.
+- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`, `android_app`.
 - Этапы: никому, сотрудникам, проценту посетителей, всем. Можно ограничить языками.
 - Кому включено сейчас, хранит боевая база, снимок на 22 декабря 2026 — в `docs/project-tree.md`. В миграциях все флаги выключены.
 - Новый ключ добавляют в трёх местах: проверка `site_flags_key_check` в новой миграции, `ROLLOUT_FLAGS` в коде, название в словаре админки.
@@ -478,7 +478,7 @@ GitHub на каждый pull request проверяет код, формат, �
 - Между применением миграции и концом выкладки на новой базе работает прежний код сайта: миграция не должна его ломать.
 
 - **Адреса:** `/api/health`
-- **Код:** `.github/workflows/deploy.yml`, `.github/workflows/deploy-functions.yml`, `.github/workflows/android.yml`, `scripts/smoke.mjs`, `scripts/migrations-applied.mjs`
+- **Код:** `.github/workflows/deploy.yml`, `.github/workflows/deploy-functions.yml`, `.github/workflows/android.yml`, `.github/workflows/android-release.yml`, `scripts/smoke.mjs`, `scripts/migrations-applied.mjs`
 - **Таблицы:** `cc_migration_marks`
 - **Функции базы:** `cc_migration_marks`
 - **Edge-функции:** `apple-auth`, `booking-emails`, `contest-emails`, `esim-installation`, `esim-orders`, `push-notify`, `telegram-auth`, `telegram-notify`, `telegram-webhook`, `wallet-pass`, `whatsapp-auth`
