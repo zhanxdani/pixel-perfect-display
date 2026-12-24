@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AchievementPageView } from "@/components/xp/AchievementPageView";
 import { parseInviteSearch } from "@/lib/invite";
 import { achievementHead } from "@/lib/socialSeo";
-import { fetchAchievementPage } from "@/lib/xpSocial";
+import { loadAchievementPage } from "@/lib/xpSocial";
 
 // An achievement of a traveller (docs/xp.md, «Страница достижения»): read on
 // the server as a guest. Only an unlocked achievement in a section open to
@@ -13,8 +13,8 @@ export const Route = createFileRoute("/ky/u/$username_/a/$code")({
   // ?ref=1 — the owner's invitation link (src/lib/invite.ts).
   validateSearch: parseInviteSearch,
   loader: async ({ params }) => {
-    const page = await fetchAchievementPage(params.username, params.code, "ky");
-    if (!page) throw notFound();
+    const page = await loadAchievementPage(params.username, params.code, "ky");
+    if (page === null) throw notFound();
     return { page };
   },
   head: ({ loaderData }) => achievementHead("ky", loaderData?.page),

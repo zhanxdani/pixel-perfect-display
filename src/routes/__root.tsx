@@ -55,7 +55,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // the same page in that language (docs/i18n.md, «Запомненный язык»). On
   // the server for a page load, in the browser for a link inside the site.
   beforeLoad: ({ location }) => {
-    const to = rememberedLangPath(location.pathname, rememberedLang());
+    const to = rememberedLangPath(location.pathname, rememberedLang(), location.searchStr);
     // The texts of the page's language, before anything of the page is drawn.
     if (!to) return loadPageTexts(location.pathname, rememberedLang())?.then(() => undefined);
     throw redirect({

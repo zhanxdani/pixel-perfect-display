@@ -304,13 +304,20 @@ export function useMarkXpEventsSeen() {
   return useMutation({
     mutationFn: markXpEventsSeen,
     // Off the cache at once, and a read of get_my_xp already on its way (from
-    // before the mark) is dropped: it would bring the congratulation back.
+    // before the mark) is dropped: it would bring the congratulation back. The
+    // rest of the answer keeps its age — it is not news for a visit that has
+    // just begun (XpCongrats) — and is read again after the mark.
     onMutate: async (ids) => {
-      await qc.cancelQueries({ queryKey: xpKeys.my(uid) });
-      qc.setQueryData<MyXp | null>(xpKeys.my(uid), (d) =>
-        d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
+      const key = xpKeys.my(uid);
+      await qc.cancelQueries({ queryKey: key });
+      const updatedAt = qc.getQueryState(key)?.dataUpdatedAt;
+      qc.setQueryData<MyXp | null>(
+        key,
+        (d) =>
+          d ? { ...d, unseen_events: d.unseen_events.filter((e) => !ids.includes(e.id)) } : d,
+        updatedAt ? { updatedAt } : undefined,
       );
     },
-    onError: () => void qc.invalidateQueries({ queryKey: xpKeys.my(uid) }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: xpKeys.my(uid) }),
   });
 }

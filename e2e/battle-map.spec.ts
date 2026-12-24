@@ -1,4 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import en from "../src/i18n/en";
+import ky from "../src/i18n/ky";
+import ru from "../src/i18n/ru";
 import {
   BATTLE_CITY_CODES,
   BATTLE_MAP,
@@ -295,6 +298,18 @@ test.describe("360 × 740 phone", () => {
 test("the regions are named as in the database: the map and the ranking say the same", () => {
   const rows = sql(`select json_object_agg(code, names order by sort) from public.battle_regions`);
   expect(BATTLE_REGION_NAMES).toEqual(JSON.parse(rows));
+});
+
+test("the short names (the leader, the podium, the feed) are spelled as the full ones", () => {
+  for (const lang of ["ru", "en", "ky"] as const) {
+    const short = { ru, en, ky }[lang].battle.short;
+    for (const [code, names] of Object.entries(BATTLE_REGION_NAMES)) {
+      const name: string = short[code as keyof typeof short];
+      // «Чуй» of «Чуйская область», "Osh (region)" of "Osh Region"; a city in full.
+      const root = code.endsWith("_city") ? name : name.replace(/ \(.*\)$/, "");
+      expect(names[lang].startsWith(root), `${lang}: «${name}» of «${names[lang]}»`).toBe(true);
+    }
+  }
 });
 
 test("1280 px: the map is no wider than its container; the OpenStreetMap attribution", async ({

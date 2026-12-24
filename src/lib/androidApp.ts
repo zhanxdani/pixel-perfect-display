@@ -2,7 +2,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { formatNumberIn, type SiteLang } from "@/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { loaderRead } from "@/lib/loaderRead";
-import { staticHead } from "@/lib/pageSeo";
+import { flaggedHead } from "@/lib/pageSeo";
 import { serverCached } from "@/lib/serverCache";
 import { loadSiteFlags, searchLangs } from "@/lib/siteFlags";
 
@@ -61,15 +61,12 @@ export function useAndroidRelease(initial: AndroidReleaseAnswer | null, enabled 
 /** What the loader of /app gives the page and its head. */
 export type AndroidAppLoaderData = {
   answer: AndroidReleaseAnswer | null;
-  /** Search may show the page: the flag «android_app» is open to every visitor in this language. */
-  listed: boolean;
+  /** The languages search may show the page in: those the flag «android_app» is open to every visitor in. */
+  langs: readonly SiteLang[];
 };
 
 /** The loader of /app: the version within 2.5 s, or null — then the page reads it itself. */
-export async function loadAndroidAppPage(
-  lang: SiteLang,
-  queryClient?: QueryClient,
-): Promise<AndroidAppLoaderData> {
+export async function loadAndroidAppPage(queryClient?: QueryClient): Promise<AndroidAppLoaderData> {
   const [flags, answer] = await Promise.all([
     loadSiteFlags(queryClient),
     loaderRead({
@@ -80,12 +77,12 @@ export async function loadAndroidAppPage(
       label: "android release",
     }),
   ]);
-  return { answer, listed: searchLangs(flags, "android_app").includes(lang) };
+  return { answer, langs: searchLangs(flags, "android_app") };
 }
 
 /** head() of /app: noindex while the flag is not open to everyone. */
 export const androidAppHead = (lang: SiteLang, data: AndroidAppLoaderData | undefined) =>
-  staticHead(lang, "androidApp", "/app", data?.listed ? {} : { robots: "noindex,follow" });
+  flaggedHead(lang, "androidApp", "/app", data?.langs ?? []);
 
 /** People know Android by its version, the file by its API level. */
 const ANDROID_VERSIONS: Record<number, string> = {

@@ -181,6 +181,29 @@ test("1b. hours without a touch end the visit: the next congratulation comes in 
   sql(`update public.xp_events set seen_at = now() where user_id = '${G.id}' and seen_at is null`);
 });
 
+test("1c. a congratulation left open until the next visit: its «Отлично» does not lose the new one", async ({
+  page,
+}) => {
+  const news = (kind: string, payload: string) =>
+    sql(`insert into public.xp_events (user_id, kind, payload)
+         values ('${G.id}', '${kind}', '${payload}')`);
+  await page.clock.install();
+  await enter(page, G.email);
+  await seeCongrats(page);
+  // The congratulation of the evening visit: it is there, nobody touches it.
+  news("achievement_unlocked", '{"code": "first_tour"}');
+  await page.evaluate(() => sessionStorage.removeItem("xp-congrats-entry"));
+  await open(page, "/about");
+  const evening = page.getByRole("dialog", { name: "Новое достижение: Первый шаг" });
+  await expect(evening).toBeVisible();
+  // Overnight the league goes up; the first touch of the morning is «Отлично».
+  news("league_up", '{"from": "silver", "to": "gold", "total": 1420}');
+  await page.clock.fastForward("09:00:00");
+  await evening.getByRole("button", { name: "Отлично" }).click();
+  await expect(page.getByRole("dialog", { name: "Новая лига: Золото" })).toBeVisible();
+  sql(`update public.xp_events set seen_at = now() where user_id = '${G.id}' and seen_at is null`);
+});
+
 test("2. home: the card above the feed, no layout shift", async ({ page }) => {
   await enter(page, G.email);
   await seeCongrats(page);

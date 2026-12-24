@@ -126,7 +126,8 @@ export type AchievementPage = {
  * The achievement page /u/<ник>/a/<код>: null when the database does not
  * show it — the section is not open to everyone, the achievement is not
  * unlocked, the account is closed, the battle is off — and before the
- * migration. The page answers 404 then, without saying why.
+ * migration. The page answers 404 then, without saying why. A read that failed
+ * is not that answer: it throws.
  */
 export async function fetchAchievementPage(
   username: string,
@@ -141,10 +142,20 @@ export async function fetchAchievementPage(
     });
     return page ?? null;
   } catch (e) {
-    if (!isMissingFunction(e)) console.error("[xp] achievement page", e);
-    return null;
+    if (isMissingFunction(e)) return null;
+    throw e;
   }
 }
+
+/**
+ * For the loaders of the page: undefined — the database could not be asked,
+ * so there is nothing to answer 404 to; the page asks again in the browser.
+ */
+export const loadAchievementPage = (username: string, code: string, lang: SiteLang) =>
+  fetchAchievementPage(username, code, lang).catch((e: unknown) => {
+    console.error("[xp] achievement page", e);
+    return undefined;
+  });
 
 /**
  * The preview drawn in advance for every achievement, without a nick

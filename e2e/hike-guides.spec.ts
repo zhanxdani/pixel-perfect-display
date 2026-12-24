@@ -269,8 +269,21 @@ test.describe("Hike guides", () => {
       0,
     );
 
-    sql(`update public.site_flags set audience = 'all' where key = 'hike_guides'`);
+    // Open in Russian only: search is told of no other language.
+    const versions = page.locator("link[rel='alternate'][hreflang]");
+    const setLangs = (langs: string) =>
+      sql(
+        `update public.site_flags set audience = 'all', langs = ${langs} where key = 'hike_guides'`,
+      );
+    setLangs("array['ru']");
     await open(page, "/guides");
+    await expect(versions).toHaveCount(2);
+    for (const lang of ["ru", "x-default"])
+      await expect(page.locator(`link[hreflang='${lang}']`)).toHaveCount(1);
+
+    setLangs("null");
+    await open(page, "/guides");
+    await expect(versions).toHaveCount(4);
     await expect(page.getByRole("heading", { level: 1, name: "В походе" })).toBeVisible();
     await expect(page.locator("meta[name='robots']")).not.toHaveAttribute("content", /noindex/);
     const main = page.getByRole("main");
