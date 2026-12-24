@@ -201,10 +201,11 @@ export function achievementShareText(
 /**
  * The link and the QR of a picture «Поделиться» (docs/xp-share.md): the
  * person's profile with ?ref=1 — the invitation link of spec 5 (task 11 makes
- * it count); without a nick, the battle's page.
+ * it count); without a nick, the home page: the battle's page may be closed to
+ * the friend. The apps make the same link (XpScreen.swift, XpScreen.kt).
  */
 export function xpInviteUrl(nick: string | null | undefined): string {
-  return absolute(nick ? `/u/${encodeURIComponent(nick)}?ref=1` : "/battle");
+  return absolute(nick ? `/u/${encodeURIComponent(nick)}?ref=1` : "/");
 }
 
 /** The catalog's leagues as the components take them (LeagueDef: the catalog's order). */

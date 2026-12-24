@@ -407,6 +407,55 @@ test("the admin: seasons, a new one, «Скачать» the results, a recount",
   await expect(list.locator(`[data-season="Весна ${STAMP}"]`)).toContainText("Скоро");
 });
 
+// The home page calls «Выйди на батл заранее» between the seasons: the battle's
+// page shows the last one then, and still takes, hides and lets go of people.
+test("between the seasons: one joins ahead, hides and leaves; a past season does not call", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  // The current season ends and is closed; the next one is a month away.
+  sql(`update public.battle_seasons set ends_at = now() - interval '1 minute'
+    where names ->> 'ru' = 'Зима 2027'`);
+  sql(`select public.battle_close_seasons()`);
+  markXpSeen(mail(JOINER.n));
+
+  await open(page, "/");
+  await expect(page.getByTestId("home-battle")).toContainText("Выйди на батл заранее");
+  await open(page, "/battle");
+  await expect(page.getByTestId("battle-season")).toContainText("Зима 2027");
+  await expect(page.getByTestId("battle-hero-cta")).toHaveText("Войти и выйти на батл");
+  await expect(page.getByTestId("battle-guest-cta")).toBeVisible();
+  // Where «Как заработать очки» of the hero leads.
+  await expect(page.locator("#battle-earn")).toBeVisible();
+
+  await signIn(page, mail(JOINER.n));
+  await open(page, "/battle");
+  await expect(page.getByTestId("battle-hero-cta")).toHaveText("Вернуться в батл");
+  await page.getByTestId("battle-join").click();
+  const dialog = page.getByTestId("battle-join-dialog");
+  await dialog.getByRole("button", { name: "Нарынская область" }).click();
+  await dialog.getByTestId("battle-join-rules").click();
+  await dialog.getByTestId("battle-join-submit").click();
+  await expect(page.getByText("Вы в батле за Нарынскую область!")).toBeVisible();
+  await page.getByTestId("battle-settings").click();
+  await page.getByTestId("battle-show-in-ranking").click();
+  await expect(page.getByTestId("battle-me")).toContainText("Вы скрыты в рейтинге");
+  await page.getByTestId("battle-leave").click();
+  await page.getByTestId("battle-leave-confirm").click();
+  await expect(page.getByText("Вы покинули батл")).toBeVisible();
+  await expect(page.getByTestId("battle-join")).toHaveText("Вернуться в батл");
+  expect(await hasNoSideScroll(page)).toBe(true);
+
+  // A season of the past, chosen by hand, is only looked at.
+  await page.getByTestId("battle-season-picker").selectOption({ label: "Осень 2026" });
+  await expect(page.getByTestId("battle-winner")).toContainText("Нарынская область");
+  await expect(page.getByTestId("battle-me")).toHaveCount(0);
+  await expect(page.getByTestId("battle-hero-actions")).toHaveCount(0);
+  // Back to the last one: the call is there again.
+  await page.getByTestId("battle-season-picker").selectOption({ label: "Зима 2027" });
+  await expect(page.getByTestId("battle-join")).toBeVisible();
+});
+
 test("a traveller cannot open the seasons nor save one", async () => {
   const r = await rpcAs(mail("aidai"), "admin_battle_save_season", {
     p_id: null,

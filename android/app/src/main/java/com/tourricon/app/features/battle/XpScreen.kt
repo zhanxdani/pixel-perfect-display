@@ -1,5 +1,6 @@
 package com.tourricon.app.features.battle
 
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -64,12 +66,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tourricon.app.R
-import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.Route
 import com.tourricon.app.core.AppConfig
 import com.tourricon.app.core.BISHKEK
+import com.tourricon.app.core.backend.quietly
 import com.tourricon.app.core.design.AppButton
 import com.tourricon.app.core.design.AppSheet
 import com.tourricon.app.core.design.ButtonKind
@@ -105,6 +107,10 @@ fun XpScreen(onBack: () -> Unit) = Arena {
     val user = session?.user?.id
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
+    // Not known without a network: the link then leads to the home page.
+    val nick by produceState<String?>(null, user, online) {
+        if (user != null) quietly { graph.battle.api.nick(user) }.onSuccess { value = it }
+    }
     LaunchedEffect(user, online) {
         model.open(user)
         model.ask(force = true)
@@ -124,7 +130,7 @@ fun XpScreen(onBack: () -> Unit) = Arena {
                     }
                 },
                 Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
-            ) { Experience(xp, home.catalog, home.claimsOpen, isOld = problem != null) }
+            ) { Experience(xp, home.catalog, home.claimsOpen, nick, isOld = problem != null) }
 
             problem == null && (home == null || user == null) -> LoadingState(Modifier.padding(insets))
             else -> ErrorState(
@@ -137,7 +143,7 @@ fun XpScreen(onBack: () -> Unit) = Arena {
 }
 
 @Composable
-private fun Experience(xp: MyXp, catalog: XpCatalog, claimsOpen: Boolean, isOld: Boolean) {
+private fun Experience(xp: MyXp, catalog: XpCatalog, claimsOpen: Boolean, nick: String?, isOld: Boolean) {
     val navigator = LocalNavigator.current
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     val open: (Achievement) -> Unit = { opened = it.code }
@@ -151,7 +157,7 @@ private fun Experience(xp: MyXp, catalog: XpCatalog, claimsOpen: Boolean, isOld:
             if (isOld) OfflineNote(R.string.battle_kept, piece)
             val summary = @Composable {
                 LeagueShowcase(xp, catalog)
-                Total(xp, catalog)
+                Total(xp, catalog, nick)
             }
             val claims = @Composable {
                 if (claimsOpen) {
@@ -180,7 +186,7 @@ private fun Experience(xp: MyXp, catalog: XpCatalog, claimsOpen: Boolean, isOld:
         }
     }
     catalog.achievements.firstOrNull { it.code == opened }?.let { item ->
-        AchievementSheet(item, xp.achievements.firstOrNull { it.code == item.code }?.at) { opened = null }
+        AchievementSheet(item, xp.achievements.firstOrNull { it.code == item.code }?.at, nick) { opened = null }
     }
 }
 
@@ -238,7 +244,7 @@ private fun LeagueShowcase(xp: MyXp, catalog: XpCatalog) {
 }
 
 @Composable
-private fun Total(xp: MyXp, catalog: XpCatalog) = ArenaCard(highlighted = true) {
+private fun Total(xp: MyXp, catalog: XpCatalog, nick: String?) = ArenaCard(highlighted = true) {
     val context = LocalContext.current
     val format = rememberFormat()
     val boast = stringResource(R.string.battle_xp_share_league, catalog.leagueName(xp.league, format.language))
@@ -260,14 +266,18 @@ private fun Total(xp: MyXp, catalog: XpCatalog) = ArenaCard(highlighted = true) 
             if (xp.left == null) stringResource(R.string.battle_xp_topLeague_short) else leagueLine(xp, catalog, format),
         )
         AppButton(
-            stringResource(R.string.battle_xp_share), { context.shareText("$boast\n${inviteUrl(format.language)}") },
+            stringResource(R.string.battle_xp_share), { context.shareText("$boast\n${inviteUrl(nick, format.language)}") },
             Modifier.padding(top = Space.s), ButtonKind.SECONDARY, Icons.Rounded.Share,
         )
     }
 }
 
-/** What a friend opens from a shared medal: the page of the battle. */
-private fun inviteUrl(language: String) = AppConfig.siteUrl(AppTab.BATTLE.rootPath, language)
+/**
+ * What a friend opens from a shared medal (the site's xpInviteUrl): the
+ * person's page, which counts the invitation; without a nick, the home page.
+ */
+private fun inviteUrl(nick: String?, language: String) =
+    AppConfig.siteUrl(if (nick == null) "/" else "/u/${Uri.encode(nick)}?ref=1", language)
 
 @Composable
 private fun Achievements(xp: MyXp, catalog: XpCatalog, onOpen: (Achievement) -> Unit) {
@@ -317,7 +327,7 @@ private fun day(at: Instant, format: ToursFormat) = format.long(at.atZone(BISHKE
 
 /** An achievement up close: its medal to turn, what it is for and when it was earned. */
 @Composable
-private fun AchievementSheet(item: Achievement, at: Instant?, onClose: () -> Unit) = AppSheet(onClose) { _ ->
+private fun AchievementSheet(item: Achievement, at: Instant?, nick: String?, onClose: () -> Unit) = AppSheet(onClose) { _ ->
     val context = LocalContext.current
     val format = rememberFormat()
     val name = item.names.text(format.language)
@@ -340,7 +350,7 @@ private fun AchievementSheet(item: Achievement, at: Instant?, onClose: () -> Uni
         } else {
             Quiet(stringResource(R.string.battle_xp_unlockedOn, day(at, format)))
             AppButton(
-                stringResource(R.string.battle_xp_share), { context.shareText("$text\n${inviteUrl(format.language)}") },
+                stringResource(R.string.battle_xp_share), { context.shareText("$text\n${inviteUrl(nick, format.language)}") },
                 Modifier.padding(top = Space.s), icon = Icons.Rounded.Share,
             )
         }

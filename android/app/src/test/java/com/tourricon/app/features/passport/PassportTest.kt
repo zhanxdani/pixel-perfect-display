@@ -46,13 +46,15 @@ class PassportTest : ScreenTest() {
     @Before fun server() {
         now = { Instant.parse("2026-12-20T09:20:00Z") }
         passport()
-        answer(
-            "/rest/v1/rpc/get_battle",
-            """{"open":true,"season":{"code":"winter","status":"active","starts_at":"2026-12-01T00:00:00Z","ends_at":"2027-03-01T00:00:00Z"},
-              "regions":[${BattleRules.REGIONS.mapIndexed { i, code -> """{"code":"$code","points":${900 - i * 100},"place":${i + 1}}""" }.joinToString()}],
-              "me":{"joined":true,"region":"naryn","points":340}}""",
-        )
+        season("active")
     }
+
+    private fun season(status: String) = answer(
+        "/rest/v1/rpc/get_battle",
+        """{"open":true,"season":{"code":"winter","status":"$status","starts_at":"2026-12-01T00:00:00Z","ends_at":"2027-03-01T00:00:00Z"},
+          "regions":[${BattleRules.REGIONS.mapIndexed { i, code -> """{"code":"$code","points":${900 - i * 100},"place":${i + 1}}""" }.joinToString()}],
+          "me":{"joined":true,"region":"naryn","points":340}}""",
+    )
 
     private fun open(look: Appearance = Appearance.LIGHT) {
         navigator.open(Route.Passport)
@@ -73,6 +75,14 @@ class PassportTest : ScreenTest() {
         compose.onNodeWithText("Сезон").performClick()
         await("Ваша область: Нарынская область — 5 место в сезоне")
         shot("passport-season")
+    }
+
+    /** Before the first season the regions come in their order, all at zero: those are no places. */
+    @Test fun aSeasonThatHasNotBegunHasNoPlaces() {
+        season("upcoming")
+        open()
+        compose.onNodeWithText("Сезон").performClick()
+        await("Сезон сейчас не идёт.")
     }
 
     @Test

@@ -48,8 +48,6 @@ struct BattleRoot: View {
             }
         }
         .task(id: session.user?.id) {
-            // Claims saved before a relaunch are sent from here on.
-            ClaimQueue.register(in: outbox)
             await model.load(signedIn: session.isSignedIn)
             await ClaimSupport.shared.refresh()
         }
@@ -134,7 +132,7 @@ struct BattleHomeView: View {
     // MARK: - The season
 
     @ViewBuilder private func seasonLine(_ battle: Battle) -> some View {
-        if let season = battle.season {
+        if battle.running, let season = battle.season {
             let days = BattleDates.daysLeft(until: season.ends_at)
             Text([season.names.text(), days.map { BT.f($0 == 0 ? "home.lastDay" : "home.daysLeft", String($0)) }]
                 .compactMap { $0 }.joined(separator: " · "))
