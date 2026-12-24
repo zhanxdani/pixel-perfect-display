@@ -530,7 +530,7 @@ GitHub на каждый pull request проверяет код, формат, �
 - **Код:** `e2e/run.sh`, `e2e/playwright.config.ts`, `e2e/support/local-supabase.mjs`, `e2e/support/postgrest-lite.mjs`, `e2e/support/helpers.ts`, `e2e/support/shards.mjs`, `e2e/webkit-specs.txt`, `e2e/db/seed.sql`
 - **Приложения:** Спеки проверяют только страницы сайта для приложений (ios-app, android-app). Сами приложения они не собирают.
 - **Подробно:** `e2e/README.md`
-- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/wallet-pass.test.mjs`
+- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`
 
 ### Обновления пакетов
 

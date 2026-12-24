@@ -308,7 +308,9 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
       .getByRole("button", { name: /^Поделиться: / })
       .first()
       .click();
-    await expect(share.getByRole("textbox", { name: "Ссылка" })).toHaveValue(/^https?:\/\/[^/]+\/$/);
+    await expect(share.getByRole("textbox", { name: "Ссылка" })).toHaveValue(
+      /^https?:\/\/[^/]+\/$/,
+    );
     await page.keyboard.press("Escape");
   } finally {
     sql(`update public.profiles set username = '${G.username}' where id = '${G.id}'`);

@@ -71,7 +71,8 @@
 
 - Пока батл закрыт флагом или сезона нет, вкладка показывает «сезон сейчас не идёт», опыт и конкурсы и никого не зовёт участвовать.
 - «Отметить поход»: снимок только камерой приложения, к нему координаты, высота и время. Из галереи выбрать нельзя. Место читается, только пока открыт этот экран, без сервисов Google.
-- Отметка ждёт сеть в телефоне вместе со снимком и уходит сама (ClaimQueue.kt). Повтор не создаёт вторую, чужой аккаунт её не отправит.
+- Отметка ждёт сеть в телефоне вместе со снимком и уходит сама (ClaimQueue.kt). Повтор не создаёт вторую; отметка другого аккаунта ждёт своего автора.
+- Отказ на время (лимит, заявки закрыты, сбой) не теряет отметку: есть «Отправить ещё раз».
 - «Отметить поход» открывается ещё с плитки в шторке и долгим нажатием на значок приложения (CheckinShortcuts.kt).
 - Конкурсы: список, страница, галерея, голос, комментарии, жалоба, подача фото с камеры или из галереи, «Мои работы».
 - Отказ базы человек видит на языке телефона: русский текст пишет сама база, английский и кыргызский лежат в приложении.
@@ -140,12 +141,13 @@
 - **Edge-функции:** `push-notify`
 - **Приложения:** Android: свой экран настроек. Нужны секреты `ANDROID_GOOGLE_SERVICES` (GitHub) и `FCM_SERVICE_ACCOUNT` (Supabase).
 - **Подробно:** `docs/android-app.md`, `docs/push.md`, `docs/health.md`
-- **Тесты:** `android/app/src/test/java/com/tourricon/app/features/chats/PhonePushTest.kt`, `android/app/src/test/java/com/tourricon/app/features/chats/NoticesTest.kt`, `supabase/tests/cc_push_android_test.sql`, `e2e/support/fcm.test.mjs`, `e2e/push-notify.spec.ts`
+- **Тесты:** `android/app/src/test/java/com/tourricon/app/features/chats/PhonePushTest.kt`, `android/app/src/test/java/com/tourricon/app/features/chats/NoticesTest.kt`, `supabase/tests/cc_push_android_test.sql`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/push-notify.spec.ts`
 
 ### Android: вход и «Профиль»
 
 Экран входа и вкладка «Профиль» — свои. Почта с паролем и Google работают в самом приложении. Telegram, WhatsApp, регистрация и забытый пароль открываются страницами сайта поверх экрана входа.
 
+- После выхода на телефоне не остаётся ничего личного, кроме неотправленных отметок: их видит только автор. Проверяет SignOutTest.
 - Гость смотрит всё, вход просят только в момент действия: SignInGate открывает экран входа и после него продолжает начатое.
 - Сессия лежит в телефоне зашифрованной ключом Android Keystore и в резервную копию не попадает. Без сети человек остаётся в аккаунте.
 - Вход через Google открывается во вкладке браузера и возвращается на https://tourricon.com/auth/google. Он работает, только если отпечаток ключа сборки есть в `assetlinks.json`.
@@ -159,7 +161,7 @@
 - **Функции базы:** `current_organizer_id`
 - **Приложения:** Android: экран входа и «Профиль» свои, разделы кабинета — страницы сайта.
 - **Подробно:** `docs/android-app.md`, `docs/whatsapp.md`
-- **Тесты:** `android/app/src/test/java/com/tourricon/app/core/SessionStoreTest.kt`, `android/app/src/test/java/com/tourricon/app/ScreenshotTest.kt`
+- **Тесты:** `android/app/src/test/java/com/tourricon/app/core/SessionStoreTest.kt`, `android/app/src/test/java/com/tourricon/app/app/SignOutTest.kt`, `android/app/src/test/java/com/tourricon/app/ScreenshotTest.kt`
 
 ### Android: страницы сайта внутри
 
@@ -383,6 +385,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Получателей решает `_push_enqueue()` при постановке и пишет в `push_notifications`.targets: web, ios, android.
 - В браузеры пускает флаг `web_push`. На приложения он не действует: им достаточно зарегистрированного телефона.
 - `trip_reminder` идёт только в браузер, приложения напоминают сами. Опыт и батл в приложениях выключены, пока человек не включит.
+- Сбой у Google оставляет уведомления Android в очереди до следующего запуска; отказ ключу завершает их и виден на пульте.
 - Без VAPID, ключа Apple и ключа Firebase функция ничего не отправляет, очередь ждёт. Состояние ключей Apple и Firebase видно на `/admin/health`.
 - Отправку запускает `pg_cron` каждую минуту (push-notify-kick), а сразу после события — сайт и приложения (не чаще раза в 10 секунд на всех).
 - О магазине, друзьях, команде и модерации туров push нет.
@@ -394,7 +397,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - **Флаг:** web_push
 - **Приложения:** iPhone через Apple, Android через Firebase. Настоящая доставка на телефоны не проверена.
 - **Подробно:** `docs/push.md`, `docs/health.md`, `docs/deploy.md`
-- **Тесты:** `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `e2e/push-notify.spec.ts`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`
+- **Тесты:** `supabase/tests/cc_web_push_test.sql`, `supabase/tests/cc_push_devices_test.sql`, `supabase/tests/cc_push_android_test.sql`, `e2e/push-notify.spec.ts`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`
 
 ### Уведомления в браузере
 

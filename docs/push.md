@@ -303,6 +303,7 @@
 | Отправка в Google | `supabase/functions/_shared/fcm.ts` (ключ, запрос, разбор ответа), вызывает `push-notify/index.ts`              |
 | SQL-тест          | `supabase/tests/cc_push_android_test.sql`                                                                       |
 | Тест запроса      | `e2e/support/fcm.test.mjs` — с ключом, созданным в тесте; в Google ничего не уходит                             |
+| Тест очереди      | `e2e/support/push-notify.test.mjs` — вся функция с подставным Google: сбой, отказ ключа, следующий запуск       |
 | e2e               | `e2e/push-notify.spec.ts` (тест 7: телефон регистрируется, без ключа пропускается), `e2e/admin-health.spec.ts`  |
 | Приложение        | `android/app/src/main/java/com/tourricon/app/features/chats/` ([android-app.md](android-app.md), «Уведомления») |
 | Пульт             | `/admin/health`, карточка «Уведомления Android (Firebase)» (`docs/health.md`)                                   |
@@ -342,7 +343,8 @@
 
 - 200 — принято, `failures = 0`, `last_ok_at`;
 - **`UNREGISTERED`** (404: приложение удалено или идентификатор сменился) и **`SENDER_ID_MISMATCH`** (403: телефон зарегистрирован в другом проекте Firebase) — устройство удаляется; приложение зарегистрируется заново при следующем запуске. Второе ещё и показывает карточка пульта: если таких много, приложение собрано с одним проектом, а ключ — от другого;
-- **401 и 403** с другой причиной, и когда Google не выдал токен по ключу — виноват не телефон: запуск больше не обращается к Google, отказ в `push_settings.fcm_last_error` (`push_fcm_report`), карточка краснеет;
+- **401 и 403** с другой причиной, и когда Google отказал ключу (токен не выдан с ответом 400, 401 или 403, секрет — не ключ) — виноват не телефон: запуск больше не обращается к Google, отказ в `push_settings.fcm_last_error` (`push_fcm_report`), карточка краснеет. Повтор ничего не изменит, уведомление завершается с ошибкой;
+- **токен не выдан из-за сбоя у Google** (нет ответа, 408, 429, 5xx) — запуск больше не обращается к Google, а все уведомления для Android остаются в очереди и уйдут следующими запусками (до пяти попыток, как у остальных). Телефоны и ключ ни при чём: `failures` не растёт, карточка не краснеет, причина — в `last_error` уведомления;
 - остальное (429, 5xx, нет ответа) — `failures + 1`, следующая попытка.
 
 ### Ключ Firebase
@@ -370,7 +372,7 @@
 
 - **Устройства и очередь** — запросы из раздела iOS, с `platform = 'android'` и `'android' = any (targets)`.
 - **Ключ глазами функции:** `select fcm_configured, fcm_checked_at, fcm_last_ok_at, fcm_last_error, fcm_last_error_at from public.push_settings;`
-- **Тесты:** `PG_ADMIN_URL=… scripts/sql-tests.sh supabase/tests/cc_push_android_test.sql`; `node --test e2e/support/fcm.test.mjs` (Node 22).
+- **Тесты:** `PG_ADMIN_URL=… scripts/sql-tests.sh supabase/tests/cc_push_android_test.sql`; `node --test e2e/support/fcm.test.mjs e2e/support/push-notify.test.mjs` (Node 22).
 - **На своём телефоне:** войти, разрешить уведомления, «Проверить» в «Профиль» → «Уведомления»: придёт «Уведомления включены».
 
 ## Интерфейс
