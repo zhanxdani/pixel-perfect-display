@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AchievementPageView } from "@/components/xp/AchievementPageView";
+import { parseInviteSearch } from "@/lib/invite";
 import { achievementHead } from "@/lib/socialSeo";
 import { fetchAchievementPage } from "@/lib/xpSocial";
 
@@ -9,6 +10,8 @@ import { fetchAchievementPage } from "@/lib/xpSocial";
 // A signed-in visitor's page asks again with their session (staff while the
 // battle is open to staff only; a block turns it into the 404).
 export const Route = createFileRoute("/ky/u/$username_/a/$code")({
+  // ?ref=1 — the owner's invitation link (src/lib/invite.ts).
+  validateSearch: parseInviteSearch,
   loader: async ({ params }) => {
     const page = await fetchAchievementPage(params.username, params.code, "ky");
     if (!page) throw notFound();
@@ -22,7 +25,12 @@ export const Route = createFileRoute("/ky/u/$username_/a/$code")({
 function Achievement() {
   const { username, code } = Route.useParams();
   return (
-    <AchievementPageView username={username} code={code} initial={Route.useLoaderData().page} />
+    <AchievementPageView
+      username={username}
+      code={code}
+      initial={Route.useLoaderData().page}
+      invite={Route.useSearch().ref === 1}
+    />
   );
 }
 

@@ -2,13 +2,13 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { SiteLang } from "@/i18n";
 import { loadGuides, type Guide } from "@/lib/hikeGuides";
 import { staticHead } from "@/lib/pageSeo";
-import { loadSiteFlags } from "@/lib/siteFlags";
+import { loadSiteFlags, searchLangs } from "@/lib/siteFlags";
 
 /** What the loader of /guides gives the page and its head. */
 export type GuidesLoaderData = {
   guides: Guide[] | null;
-  /** The flag «hike_guides» is open to every visitor in this language. */
-  open: boolean;
+  /** Search may show the page: the flag «hike_guides» is open to every visitor in this language. */
+  listed: boolean;
 };
 
 /**
@@ -24,11 +24,9 @@ export async function loadGuidesPage(
     loadSiteFlags(queryClient),
     loadGuides(lang, queryClient),
   ]);
-  const flag = flags.hike_guides;
-  const open = flag?.audience === "all" && (!flag.langs?.length || flag.langs.includes(lang));
-  return { guides, open };
+  return { guides, listed: searchLangs(flags, "hike_guides").includes(lang) };
 }
 
 /** head() of /guides: noindex while the flag is not open to everyone. */
 export const guidesHead = (lang: SiteLang, data: GuidesLoaderData | undefined) =>
-  staticHead(lang, "guides", "/guides", data?.open ? {} : { robots: "noindex,follow" });
+  staticHead(lang, "guides", "/guides", data?.listed ? {} : { robots: "noindex,follow" });

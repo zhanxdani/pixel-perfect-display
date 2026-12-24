@@ -295,6 +295,11 @@ test.describe("Hike guides", () => {
     // /guides#water opens that article.
     await open(page, "/guides#water");
     await expect(article.locator("ol > li").first()).toBeVisible();
+    // An address cut in the middle of a letter: the articles, none of them opened.
+    await page.goto("about:blank");
+    await open(page, "/guides#%E0");
+    await expect(article).toContainText("Как пить воду в походе");
+    await expect(article.locator("ol > li").first()).toBeHidden();
 
     await open(page, "/en/guides");
     await expect(page.getByRole("heading", { level: 1, name: "On the trail" })).toBeVisible();

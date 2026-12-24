@@ -8,7 +8,7 @@
  * missing, and the read answers null, so a page keeps working without XP.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { SiteLang } from "@/i18n";
+import { localePath, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import type { AchievementRarity, LeagueCode, LeagueDef } from "@/lib/leagues";
 import { isMissingFunction, rpc } from "@/lib/rpc";
@@ -206,6 +206,16 @@ export function achievementShareText(
  */
 export function xpInviteUrl(nick: string | null | undefined): string {
   return absolute(nick ? `/u/${encodeURIComponent(nick)}?ref=1` : "/");
+}
+
+/**
+ * The link to an achievement's own page (docs/xp.md, «Страница достижения»):
+ * its preview is the badge's picture, and ?ref=1 invites as the profile's link
+ * does. Only while that page is open to anyone (useAchievementLink).
+ */
+export function xpAchievementUrl(nick: string, code: string, lang: SiteLang): string {
+  const path = `/u/${encodeURIComponent(nick)}/a/${encodeURIComponent(code)}`;
+  return absolute(`${localePath(lang, path)}?ref=1`);
 }
 
 /** The catalog's leagues as the components take them (LeagueDef: the catalog's order). */

@@ -24,7 +24,7 @@ import { pageRobots, type PageFacts } from "@/lib/pageLangs";
 import { partnerDescription, type Partner } from "@/lib/partners";
 import type { PublicReview } from "@/lib/reviews";
 import { alternates, notFoundHead, seo, type Robots } from "@/lib/seo";
-import type { SiteFlagsAnswer } from "@/lib/siteFlags";
+import { searchLangs, type SiteFlagsAnswer } from "@/lib/siteFlags";
 import type { ContestEntryPage, ContestPage } from "@/types/contests";
 import type { OrganizerPage } from "@/types/i18n";
 
@@ -417,16 +417,12 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
 /**
  * /hotel-business (docs/hotels-plan.md, О3): in search only once the section
  * is open to everyone in the page's language — until then visitors see that it
- * is closed.
+ * is closed, and the robots are named only the languages it is open in.
  */
-export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | undefined) {
+export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | null | undefined) {
+  const langs = searchLangs(flags, "hotels");
   return staticHead(lang, "hotelBusiness", "/hotel-business", {
-    ...(hotelsListed(flags, lang) ? {} : { robots: "noindex,follow" as const }),
+    langs,
+    ...(langs.includes(lang) ? {} : { robots: "noindex,follow" as const }),
   });
-}
-
-/** «Отели» are open to every visitor in this language: only then in search. */
-export function hotelsListed(flags: SiteFlagsAnswer | undefined, lang: SiteLang): boolean {
-  const rollout = flags?.hotels;
-  return rollout?.audience === "all" && (!rollout.langs?.length || rollout.langs.includes(lang));
 }

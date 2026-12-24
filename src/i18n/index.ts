@@ -75,6 +75,7 @@ export const isHomePath = (pathname: string) => stripLang(pathname) === "/";
 /**
  * Pages that exist in every site language: every public page, sign-in and
  * the traveller's cabinet. The language switch keeps you on the same page.
+ * e2e/seo.spec.ts compares the list with the files of src/routes.
  */
 const TRANSLATED_PAGES = [
   /^\/$/,
@@ -102,11 +103,11 @@ const TRANSLATED_PAGES = [
   /^\/shop\/?$/,
   /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
-  /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
-  // Hike claims for experience (docs/xp-claims.md).
-  /^\/account\/xp\/claims?\/?$/,
-  // The traveller profile and a group trip (docs/social.md).
-  /^\/u\/[^/]+\/?$/,
+  /^\/account(\/(bookings|completed|complete|reviews|contests|esim|profile|friends|messages|notifications|settings))?\/?$/,
+  // «Опыт и награды» (docs/xp.md), hike claims for experience (docs/xp-claims.md).
+  /^\/account\/xp(\/claims?)?\/?$/,
+  // The traveller profile, an achievement's page (docs/xp.md) and a group trip (docs/social.md).
+  /^\/u\/[^/]+(\/a\/[^/]+)?\/?$/,
   /^\/trips\/[^/]+\/?$/,
 ];
 export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));

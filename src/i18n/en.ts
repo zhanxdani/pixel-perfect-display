@@ -3537,10 +3537,10 @@ export const en: Dict = {
   },
   deleteAccount: {
     title: "Delete your Tourricon account",
-    lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon app for Android.",
+    lead: "You can delete your Tourricon account and its data at any time — on tourricon.com or in the Tourricon apps for iPhone and Android.",
     stepsTitle: "How to delete your account",
     steps: [
-      "Sign in to Tourricon the way you signed up: email and password, Google, Telegram or WhatsApp.",
+      "Sign in to Tourricon the way you signed up: email and password, Google, Apple, Telegram or WhatsApp. Sign in with Apple is only in the iPhone app.",
       "Open «Personal details and photo» — the button below leads straight there (on a phone: Profile → Settings → Personal details and photo).",
       "At the bottom of the page, under «Delete account», tap «Delete account» and type the word «delete» to confirm.",
     ],
@@ -3555,7 +3555,7 @@ export const en: Dict = {
       "Write to {email} from the email address linked to your account, or from the linked Telegram, with the subject «Delete account». We will delete the account and reply within 14 days.",
     deletedTitle: "What is deleted",
     deleted: [
-      "your account and sign-in methods: email, password, linked Google, Apple, Telegram and WhatsApp, browser notification subscriptions; the “Sign in with Apple” permission is revoked at Apple as well;",
+      "your account and sign-in methods: email, password, linked Google, Apple, Telegram and WhatsApp, notification subscriptions in the browser and on the phone; the “Sign in with Apple” permission is revoked at Apple as well;",
       "your profile: name, nickname, photo, phone, «about me» and settings;",
       "your chats with tour operators about your trips — whole, with their answers;",
       "your conversations with friends in “Messages” — whole, with their answers;",

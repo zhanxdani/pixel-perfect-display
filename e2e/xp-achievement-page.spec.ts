@@ -66,8 +66,36 @@ test("the owner: «Поделиться» with the picture; a visitor: none", as
   await open(page, `/u/${P.username}/a/first_tour`);
   await page.getByTestId("achievement-share").click();
   const sheet = page.getByRole("dialog", { name: "Поделиться достижением" });
-  await expect(sheet.locator("input")).toHaveValue(new RegExp(`/u/${P.username}/a/first_tour$`));
+  await expect(sheet.locator("input")).toHaveValue(
+    new RegExp(`/u/${P.username}/a/first_tour\\?ref=1$`),
+  );
   await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  await signOut(page);
+});
+
+test("a shared link (?ref=1) invites: the nick is remembered, the profile asks to add a friend", async ({
+  page,
+}) => {
+  privacy("everyone");
+  const remembered = () => page.evaluate(() => localStorage.getItem("tourricon:invite"));
+  await open(page, `/u/${P.username}/a/first_tour`);
+  await expect(page.getByTestId("achievement-name")).toBeVisible();
+  expect(await remembered()).toBeNull();
+
+  await open(page, `/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-profile")).toHaveAttribute(
+    "href",
+    `/u/${P.username}?ref=1`,
+  );
+  await expect.poll(remembered).toContain(P.username);
+
+  // One's own link is nobody's invitation.
+  await page.evaluate(() => localStorage.clear());
+  markXpSeen(P.email);
+  await signIn(page, P.email);
+  await open(page, `/u/${P.username}/a/first_tour?ref=1`);
+  await expect(page.getByTestId("achievement-share")).toBeVisible();
+  expect(await remembered()).toBeNull();
   await signOut(page);
 });
 

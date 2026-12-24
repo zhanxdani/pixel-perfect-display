@@ -30,6 +30,7 @@ import {
 import { FormAlert } from "@/components/auth/AuthForm";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
+import type { ShopCabinetStatus, ShopCabinetTab } from "@/components/shop/cabinetSearch";
 import {
   ShopRating,
   ShopReportButton,
@@ -50,13 +51,7 @@ import { Switch } from "@/components/ui/switch";
 import { OwnerTrash } from "@/components/trash/TrashList";
 import ru from "@/i18n/ru";
 import { errorText } from "@/lib/errors";
-import {
-  removeShopMedia,
-  SHOP_REPLY_MAX,
-  ShopFileError,
-  uploadShopPhoto,
-  type ShopRequestStatus,
-} from "@/lib/shop";
+import { removeShopMedia, SHOP_REPLY_MAX, ShopFileError, uploadShopPhoto } from "@/lib/shop";
 import { useSiteFlags } from "@/lib/siteFlags";
 import {
   sellerProfilePayload,
@@ -89,10 +84,6 @@ import { cn } from "@/lib/utils";
 const t = ru.shopCabinet;
 const message = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 const n = (v: number) => new Intl.NumberFormat("ru-RU").format(v);
-
-export const SHOP_CABINET_TABS = ["items", "requests", "reviews", "profile", "stats"] as const;
-export type ShopCabinetTab = (typeof SHOP_CABINET_TABS)[number];
-export type ShopCabinetStatus = ShopRequestStatus | "all";
 
 const primary =
   "inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-[14px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90 disabled:opacity-60";

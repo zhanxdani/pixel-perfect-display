@@ -138,6 +138,49 @@ test("1. the congratulation on a new league is shown once", async ({ page }) => 
   await expect(page.getByRole("dialog", { name: /Новая лига/ })).toHaveCount(0);
 });
 
+test("1b. hours without a touch end the visit: the next congratulation comes in the same tab", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await enter(page, G.email);
+  await seeCongrats(page);
+  await open(page, "/about");
+  const news = () =>
+    sql(`insert into public.xp_events (user_id, kind, payload) values
+      ('${G.id}', 'league_up', '{"from": "silver", "to": "gold", "total": 1420}')`);
+  const dialog = page.getByRole("dialog", { name: "Новая лига: Золото" });
+  const heading = page.getByRole("heading", { level: 1 });
+  news();
+  // An hour later it is the same visit: nothing covers the page the person is on.
+  await page.clock.fastForward("01:00:00");
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await heading.click();
+  await page.waitForTimeout(1000);
+  await expect(dialog).toHaveCount(0);
+  // Back in the tab after a night: a new visit.
+  await page.clock.fastForward("09:00:00");
+  await heading.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Отлично" }).click();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      sql(
+        `select count(*) from public.xp_events where user_id = '${G.id}' and kind = 'league_up' and seen_at is null`,
+      ),
+    )
+    .toBe("0");
+  // The new visit has its own events: what comes now waits again.
+  news();
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await heading.click();
+  await page.waitForTimeout(1000);
+  await expect(dialog).toHaveCount(0);
+  sql(`update public.xp_events set seen_at = now() where user_id = '${G.id}' and seen_at is null`);
+});
+
 test("2. home: the card above the feed, no layout shift", async ({ page }) => {
   await enter(page, G.email);
   await seeCongrats(page);
@@ -296,8 +339,28 @@ test("6. /account/xp: total, leagues, achievements, how to earn", async ({ page 
     .click();
   const share = page.getByRole("dialog", { name: "Поделиться достижением" });
   await expect(share.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  // The link is the achievement's own page: its preview is the picture.
+  const link = share.getByRole("textbox", { name: "Ссылка" });
+  await expect(link).toHaveValue(new RegExp(`/u/${G.username}/a/first_tour\\?ref=1$`));
   await page.keyboard.press("Escape");
   await expect(share).toBeHidden();
+
+  // «Достижения» not open to everyone: that page is a 404, so the link is the profile.
+  sql(`insert into public.profile_privacy (user_id, achievements) values ('${G.id}', 'friends')
+    on conflict (user_id) do update set achievements = 'friends'`);
+  try {
+    await page.reload();
+    const asked = page.waitForResponse("**/rpc/get_achievement_page*");
+    await ach
+      .getByRole("button", { name: /^Поделиться: / })
+      .first()
+      .click();
+    await asked;
+    await expect(link).toHaveValue(new RegExp(`/u/${G.username}\\?ref=1$`));
+    await page.keyboard.press("Escape");
+  } finally {
+    sql(`update public.profile_privacy set achievements = 'everyone' where user_id = '${G.id}'`);
+  }
 
   // Without a nick there is no page of the person to lead to, and the battle's
   // page may be closed to the friend: the link is the home page.

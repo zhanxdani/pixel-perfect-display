@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loaderRead } from "@/lib/loaderRead";
 import { staticHead } from "@/lib/pageSeo";
 import { serverCached } from "@/lib/serverCache";
-import { loadSiteFlags } from "@/lib/siteFlags";
+import { loadSiteFlags, searchLangs } from "@/lib/siteFlags";
 
 /*
  * The version of the Android app on the site (docs/android-app.md, «Выпуск на
@@ -61,8 +61,8 @@ export function useAndroidRelease(initial: AndroidReleaseAnswer | null, enabled 
 /** What the loader of /app gives the page and its head. */
 export type AndroidAppLoaderData = {
   answer: AndroidReleaseAnswer | null;
-  /** The flag «android_app» is open to every visitor in this language. */
-  open: boolean;
+  /** Search may show the page: the flag «android_app» is open to every visitor in this language. */
+  listed: boolean;
 };
 
 /** The loader of /app: the version within 2.5 s, or null — then the page reads it itself. */
@@ -80,14 +80,12 @@ export async function loadAndroidAppPage(
       label: "android release",
     }),
   ]);
-  const flag = flags.android_app;
-  const open = flag?.audience === "all" && (!flag.langs?.length || flag.langs.includes(lang));
-  return { answer, open };
+  return { answer, listed: searchLangs(flags, "android_app").includes(lang) };
 }
 
 /** head() of /app: noindex while the flag is not open to everyone. */
 export const androidAppHead = (lang: SiteLang, data: AndroidAppLoaderData | undefined) =>
-  staticHead(lang, "androidApp", "/app", data?.open ? {} : { robots: "noindex,follow" });
+  staticHead(lang, "androidApp", "/app", data?.listed ? {} : { robots: "noindex,follow" });
 
 /** People know Android by its version, the file by its API level. */
 const ANDROID_VERSIONS: Record<number, string> = {

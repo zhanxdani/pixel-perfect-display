@@ -5,7 +5,7 @@ import {
   BATTLE_REGION_NAMES,
   type BattleRegionCode,
 } from "../src/lib/battleMap";
-import { open } from "./support/helpers";
+import { open, sql } from "./support/helpers";
 
 // The map of «Батл областей» (docs/battle-map.md): KyrgyzstanMap on its dev-only
 // showcase page, /dev/battle-map (and /en/…, /ky/…). Nine regions on a 360 px
@@ -290,6 +290,11 @@ test.describe("360 × 740 phone", () => {
     expect(dark.pageLum).toBeLessThan(0.05);
     check(dark);
   });
+});
+
+test("the regions are named as in the database: the map and the ranking say the same", () => {
+  const rows = sql(`select json_object_agg(code, names order by sort) from public.battle_regions`);
+  expect(BATTLE_REGION_NAMES).toEqual(JSON.parse(rows));
 });
 
 test("1280 px: the map is no wider than its container; the OpenStreetMap attribution", async ({
