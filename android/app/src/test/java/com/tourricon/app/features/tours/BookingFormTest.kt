@@ -28,6 +28,8 @@ class BookingFormTest {
         assertTrue(BookingForm.isEmail(" a@b.kg "))
         assertFalse(BookingForm.isEmail("a@b"))
         assertEquals("", BookingForm.open(tour, "", "", "tg123@users.tourricon.app").email)
+        // Apple returns the letters an organizer writes to a hidden address.
+        assertEquals("", BookingForm.open(tour, "", "", "x7k2@PrivateRelay.appleid.com ").email)
         assertEquals("a@b.kg", BookingForm.open(tour, "", "", "a@b.kg").email)
     }
 
