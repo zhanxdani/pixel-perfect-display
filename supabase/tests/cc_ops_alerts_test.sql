@@ -79,6 +79,8 @@ delete from public.telegram_shop_notifications;
 delete from public.telegram_chat_notifications;
 delete from public.esim_emails;
 delete from public.contest_emails;
+delete from public.push_notifications;
+delete from public.booking_nudge_log;
 delete from public.app_errors;
 delete from public.storage_purge;
 delete from public.ops_alert_state;
@@ -86,6 +88,7 @@ update public.booking_email_settings set last_run_at = now();
 update public.telegram_settings set last_run_at = now();
 update public.esim_settings set last_run_at = now(), paused_at = null, paused_reason = null;
 update public.contest_email_settings set last_run_at = now();
+update public.push_settings set last_run_at = now(), apns_configured = null, fcm_configured = null;
 
 -- 1 — an administrator with Telegram; 2 — an administrator who turned the
 -- alerts off; 3 — a moderator; 4 — a blocked administrator; 5 — a traveller;
@@ -112,8 +115,9 @@ select pg_temp.check(
   (select count(*) from information_schema.columns
    where table_schema = 'public' and column_name = 'failed_at'
      and table_name in ('booking_emails', 'telegram_notifications', 'telegram_social_notifications',
-       'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails')) = 7,
-  '0) failed_at on the seven queues');
+       'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails',
+       'push_notifications')) = 8,
+  '0) failed_at on the eight queues');
 select pg_temp.check(pg_temp.error_of($$
     insert into public.telegram_chat_notifications (dedupe_key, kind, chat_id) values ('ops-kind-test', 'ops_alert', 1)
   $$) is null, '0) the chat queue takes the kind ops_alert');
@@ -574,6 +578,97 @@ declare
   _r jsonb := pg_temp.run();
 begin
   perform pg_temp.check(pg_temp.status(_r, 'files_stuck') = 'recovered', '10) the files are removed: «Восстановлено»');
+end $$;
+
+-- ====================================================================
+-- Notices to phones and browsers (health audit HA-0098)
+-- ====================================================================
+delete from public.app_errors;
+delete from public.ops_alert_state;
+insert into public.push_notifications (user_id, kind, dedupe_key, status, targets, created_at)
+values (pg_temp.u(5), 'chat_message', 'ops-push-1', 'pending', '{ios}', now() - interval '20 minutes');
+update public.push_settings set last_run_at = now() - interval '30 minutes';
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:push_notifications') = 'alert'
+    and (pg_temp.item(_r, 'queue_stuck:push_notifications') ->> 'pending')::int = 1,
+    'push) a notice waits 20 minutes: the queue stands');
+  perform pg_temp.check(pg_temp.status(_r, 'worker_silent:push-notify') = 'alert',
+    'push) …and its worker has not run for 30: it is silent');
+end $$;
+-- The worker marks it failed: 410 from Apple is a failure of ours, with its time.
+update public.push_settings set last_run_at = now();
+update public.push_notifications set status = 'sending' where dedupe_key = 'ops-push-1';
+select public.push_notifications_mark((select id from public.push_notifications where dedupe_key = 'ops-push-1'),
+  false, 'apns 403 InvalidProviderToken', true);
+select pg_temp.check((select failed_at = now() from public.push_notifications where dedupe_key = 'ops-push-1'),
+  'push) a notice that becomes failed gets failed_at');
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'queue_failed:push_notifications') = 'alert'
+    and pg_temp.item(_r, 'queue_failed:push_notifications') ->> 'last_error' = 'apns 403 InvalidProviderToken',
+    'push) Apple refused our key: a failure, with its answer');
+  perform pg_temp.check(pg_temp.status(_r, 'queue_stuck:push_notifications') = 'recovered'
+    and pg_temp.status(_r, 'worker_silent:push-notify') = 'recovered', 'push) the queue moves, the worker runs');
+end $$;
+-- No key yet, no phone or browser left: nothing is broken.
+delete from public.push_notifications;
+delete from public.ops_alert_state;
+insert into public.push_notifications (user_id, kind, dedupe_key, status, failed_at, last_error, targets)
+select pg_temp.u(5), 'chat_message', 'ops-push-' || n, 'failed', now(), e, '{ios}'
+from unnest(array['apns not configured', 'fcm not configured', 'no VAPID keys', 'no devices left', 'no browsers left'])
+  with ordinality x(e, n);
+insert into public.push_notifications (user_id, kind, dedupe_key, status, last_error, targets, attempts, created_at)
+values (pg_temp.u(5), 'chat_message', 'ops-push-keys', 'pending', 'no VAPID keys', '{web}', 2, now() - interval '20 minutes');
+select pg_temp.check(jsonb_array_length(pg_temp.run() -> 'items') = 0,
+  'push) «not configured», no phone left, a browser waiting for the keys: no alert');
+delete from public.push_notifications;
+
+-- ====================================================================
+-- Booking requests nobody answers for 48 hours (health audit HA-0052)
+-- ====================================================================
+delete from public.ops_alert_state where rule = 'bookings_unanswered';
+insert into public.organizer_profiles (id, user_id, display_name, type)
+values (pg_temp.u(50), pg_temp.u(3), 'Молчун', 'company');
+insert into public.tours (id, organizer_id, slug, title, price_kgs, duration_hours, format, status, published_at)
+values (pg_temp.u(51), pg_temp.u(50), 'ops-silent', 'Тур без ответа', 1000, 5, 'group', 'published', now());
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+select pg_temp.u(n), 'ops-' || n || '@test.kg', '{"name": "Гость"}', now() from generate_series(61, 64) n;
+create function pg_temp.ask(_n integer, _days integer) returns void language sql as $$
+  insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, status, created_at)
+  values (pg_temp.u(_n), pg_temp.u(51), pg_temp.u(_n), 'Гость', '+996555000005', current_date + _days, 'new', now() - interval '49 hours') $$;
+select pg_temp.ask(61, 9), pg_temp.ask(62, 9), pg_temp.ask(63, 9);
+select public.booking_nudges();
+-- One of the three is answered, so two are left.
+update public.bookings set status = 'accepted' where id = pg_temp.u(63);
+do $$
+declare
+  _r jsonb := pg_temp.run();
+begin
+  perform pg_temp.check(pg_temp.status(_r, 'bookings_unanswered') = 'alert'
+    and (pg_temp.item(_r, 'bookings_unanswered') ->> 'count')::int = 2
+    and (pg_temp.item(_r, 'bookings_unanswered') ->> 'fresh')::int = 2
+    and (_r ->> 'sent')::int = 1,
+    '48 h) two requests without an answer: the administrators are told');
+  perform pg_temp.check(position('Гость' in _r::text) = 0 and position('996555' in _r::text) = 0,
+    '48 h) …the number only: no names, no phones');
+  perform pg_temp.check(pg_temp.status(pg_temp.run(), 'bookings_unanswered') is null, '48 h) not again at the next check');
+end $$;
+select pg_temp.ask(64, 9);
+select public.booking_nudges();
+update public.booking_nudge_log set created_at = now() + interval '1 second' where booking_id = pg_temp.u(64);
+do $$
+begin
+  perform pg_temp.check(pg_temp.status(pg_temp.run(), 'bookings_unanswered') is null, '48 h) one more the same day: it waits');
+  update public.ops_alert_state set last_sent_at = last_sent_at - interval '24 hours 1 minute' where rule = 'bookings_unanswered';
+  perform pg_temp.check((pg_temp.item(pg_temp.run(), 'bookings_unanswered') ->> 'count')::int = 3, '48 h) a day later: three');
+  update public.ops_alert_state set last_sent_at = last_sent_at - interval '24 hours 1 minute' where rule = 'bookings_unanswered';
+  update public.booking_nudge_log set created_at = now() - interval '2 days';
+  perform pg_temp.check(pg_temp.status(pg_temp.run(), 'bookings_unanswered') is null, '48 h) nothing new since: no message');
 end $$;
 
 rollback;

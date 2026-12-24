@@ -92,6 +92,8 @@ insert into public.tours (id, organizer_id, slug, title, price_kgs, status, publ
 insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message)
 values (pg_temp.u(4), 7700004, 7700004, true);
 
+-- Experience and the battle are open: the leagues give their discounts.
+update public.site_flags set audience = 'all' where key = 'battle';
 -- The eSIM shop: open, markup 100 % — a package that costs us $5 sells for $10.
 update public.esim_settings set sales_enabled = true, markup_percent = 100 where id;
 insert into public.esim_packages (id, code, name, destination_code, data_allowance_type, cost_usd, currency, is_available)
@@ -463,6 +465,27 @@ select pg_temp.check(exists (select 1 from jsonb_array_elements(public.my_league
 select pg_temp.act_as(pg_temp.u(4));
 select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.my_league_rewards() -> 'tours') x
     where x ->> 'id' in (pg_temp.t('A')::text, pg_temp.t('B')::text)), '5) its organizer, Gold too, does not see his own');
+select pg_temp.owner();
+
+-- ====================================================================
+-- 6) The eSIM discount belongs to the experience: no battle, no discount (health audit HA-0062)
+-- ====================================================================
+update public.site_flags set audience = 'off' where key = 'battle';
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(public.my_esim_league_discount() is null and (public.my_league_rewards() ->> 'esim_percent')::int = 0,
+  '6) the flag «battle» off: leagues are not shown and give no discount');
+insert into ids select 'e_closed', public.esim_create_order(pg_temp.pkg());
+select pg_temp.owner();
+select pg_temp.check((select price_usd = 10.00 and league_percent is null
+    from pg_temp.order_of((select id from ids where name = 'e_closed'))), '6) …the order is at the full price');
+update public.site_flags set audience = 'staff' where key = 'battle';
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(public.my_esim_league_discount() is null, '6) at the staff stage a traveller has none');
+select pg_temp.owner();
+insert into public.traveller_xp (user_id, total, league_code) values (pg_temp.u(6), 1200, 'gold')
+on conflict (user_id) do update set total = 1200, league_code = 'gold';
+select pg_temp.act_as(pg_temp.u(6));
+select pg_temp.check((public.my_esim_league_discount() ->> 'percent')::int = 5, '6) …the team does');
 select pg_temp.owner();
 
 rollback;

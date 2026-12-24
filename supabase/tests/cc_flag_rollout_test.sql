@@ -203,4 +203,28 @@ select pg_temp.check(has_function_privilege('anon', 'public.get_site_flags()', '
 select pg_temp.check(not has_function_privilege('authenticated', 'public._site_flags_log()', 'execute'),
   '7) nobody calls the log trigger');
 
+-- 8) _flag_on: the one answer in the database to «is the flag on for this person» (HA-0073).
+select pg_temp.owner();
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at)
+values (pg_temp.u(4), 'fr-4@test.kg', '{"name": "Бывший модератор"}', now());
+update public.profiles set is_moderator = true, status = 'blocked' where id = pg_temp.u(4);
+create function pg_temp.on_for(_audience text) returns text language plpgsql as $$
+begin
+  update public.site_flags set audience = _audience, percent = case when _audience = 'percent' then 10 end where key = 'battle';
+  return (select string_agg(case when public._flag_on('battle', case when n > 0 then pg_temp.u(n) end) then n::text else '-' end, '' order by n)
+    from generate_series(0, 4) n);
+end $$;
+select pg_temp.check(pg_temp.on_for('off') = '-----', '8) off: for nobody');
+select pg_temp.check(pg_temp.on_for('staff') = '-12--', '8) staff: an admin and a moderator; not a guest, a traveller or a blocked moderator');
+select pg_temp.check(pg_temp.on_for('percent') = '01234' and pg_temp.on_for('all') = '01234',
+  '8) a share or everyone: the database lets everybody in, the page keeps to the share');
+select pg_temp.check(not public._flag_on('no_such_flag', pg_temp.u(1)), '8) an unknown key is off');
+select pg_temp.check(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p
+   where p.pronamespace = 'public'::regnamespace and p.prosrc ~ 'site_flags' and p.prosrc ~ 'audience')
+    = array['_flag_on', 'admin_set_site_flag_rollout', 'get_site_flags', 'push_notifications_ping'],
+  '8) nobody else reads the audience of a flag: a new check calls _flag_on (the ping asks whether anybody has it)');
+select pg_temp.check(not has_function_privilege('authenticated', 'public._flag_on(text, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public._flag_on(text, uuid)', 'execute'), '8) _flag_on is for the functions only');
+
 rollback;

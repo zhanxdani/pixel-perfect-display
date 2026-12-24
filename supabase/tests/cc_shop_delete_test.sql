@@ -87,6 +87,8 @@ insert into public.shop_requests (id, item_id, seller_id, user_id, item_title, m
   (pg_temp.r(2), pg_temp.i(2), pg_temp.s(1), pg_temp.u(4), 'Палатка', 'buy', 1, 'Айжан', '+996555000004', 9000, 9000,
     'accepted', now()),
   (pg_temp.r(3), pg_temp.i(1), pg_temp.s(1), pg_temp.u(4), 'Фонарь', 'buy', 1, 'Айжан', '+996555000004', 1200, 1200,
+    'done', now() - interval '1 day'),
+  (pg_temp.r(4), pg_temp.i(1), pg_temp.s(1), pg_temp.u(4), 'Фонарь', 'buy', 1, 'Айжан', '+996555000004', 1200, 1200,
     'done', now() - interval '1 day');
 insert into public.shop_reviews (seller_id, request_id, user_id, item_title, rating, text)
 values (pg_temp.s(1), pg_temp.r(3), pg_temp.u(4), 'Фонарь', 5, 'Хороший фонарь, всё честно.');
@@ -130,10 +132,10 @@ select pg_temp.check(
    from public.trash t where t.kind = 'shop' and t.entity_id = pg_temp.s(1)),
   '2) in the trash for 14 days, deleted by the team');
 select pg_temp.check(
-  (select string_agg(r.status, ',' order by r.id) = 'rejected,rejected,done'
+  (select string_agg(r.status, ',' order by r.id) = 'rejected,rejected,done,done'
      and bool_and(r.status = 'done' or r.seller_note like 'Магазин удалён%')
    from public.shop_requests r where r.seller_id = pg_temp.s(1)),
-  '2) open requests are rejected with a note; the done one stays');
+  '2) open requests are rejected with a note; the done ones stay');
 select pg_temp.check(pg_temp.shop_messages('shop_request_status') = 2, '2) the traveller is told of each');
 select pg_temp.check(
   (select count(*) = 1 and bool_and(n.data ->> 'reason' = 'Продавал подделки под видом брендов'
@@ -163,6 +165,15 @@ select pg_temp.check(
   (select bool_and((x -> 'seller' ->> 'deleted')::boolean) and not bool_or((x ->> 'can_review')::boolean)
    from jsonb_array_elements(public.my_shop_requests('ru')) x where x -> 'seller' ->> 'name' = 'Перевал'),
   '2) the traveller''s requests say the shop is deleted; no review on it');
+-- The base says the same as can_review and can_edit (health audit HA-0051).
+select pg_temp.check((select bool_and(not (x -> 'review' ->> 'can_edit')::boolean)
+    from jsonb_array_elements(public.my_shop_requests('ru')) x where jsonb_typeof(x -> 'review') = 'object'),
+  '2) …and the review left before is not edited');
+select pg_temp.check(pg_temp.fails(format('select public.submit_shop_review(%L, 1, %L)', pg_temp.r(4), 'Уже закрылись, а жаль'),
+  'shop_review_shop_deleted'), '2) a review of a deleted shop is refused by the base too');
+select pg_temp.check(pg_temp.fails(format('select public.update_shop_review(%L, 1, %L)',
+    (select x -> 'review' ->> 'id' from jsonb_array_elements(public.my_shop_requests('ru')) x where x ->> 'id' = pg_temp.r(3)::text),
+    'Передумал: всё плохо'), 'shop_review_shop_deleted'), '2) …and so is a change of the review left before');
 
 -- ====================================================================
 -- 3) The team brings it back
@@ -209,7 +220,7 @@ select pg_temp.check(
    from public.storage_purge where bucket = 'shop-media'),
   '4) the logo and the photos go to the files'' queue');
 select pg_temp.check(
-  (select count(*) = 3 from public.shop_requests r where r.seller_id = pg_temp.s(1)),
+  (select count(*) = 4 from public.shop_requests r where r.seller_id = pg_temp.s(1)),
   '4) the traveller''s requests stay');
 select pg_temp.act_as(pg_temp.u(3));
 select pg_temp.check(

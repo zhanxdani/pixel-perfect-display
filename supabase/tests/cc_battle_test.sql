@@ -509,4 +509,23 @@ select pg_temp.check(not exists (select 1 from public.battle_participants where 
   and not exists (select 1 from public.battle_season_points where user_id = pg_temp.u(1)),
   '12) a deleted account takes its participation and season points');
 
+-- ====================================================================
+-- 13) my_battle_region: the home page's one line, without get_battle (health audit HA-0072)
+-- ====================================================================
+select pg_temp.act_as(pg_temp.u(8));
+select pg_temp.check(public.my_battle_region() ->> 'region' = public.get_battle() -> 'me' ->> 'region'
+    and (public.my_battle_region() ->> 'points')::int = (public.get_battle() -> 'me' ->> 'points')::int,
+  '13) a participant: the region and the season points, as get_battle says');
+select public.battle_leave();
+select pg_temp.check(public.my_battle_region() is null and not (public.get_battle() -> 'me' ->> 'joined')::boolean,
+  '13) who has left the battle: nothing');
+select pg_temp.owner();
+update public.battle_participants set left_at = null where user_id = pg_temp.u(8);
+update public.site_flags set audience = 'off', percent = null where key = 'battle';
+select pg_temp.act_as(pg_temp.u(8));
+select pg_temp.check(public.my_battle_region() is null, '13) the flag is off: nothing');
+select pg_temp.anon();
+select pg_temp.check(pg_temp.error_of('select public.my_battle_region()') is not null, '13) a guest does not ask');
+select pg_temp.owner();
+
 rollback;
