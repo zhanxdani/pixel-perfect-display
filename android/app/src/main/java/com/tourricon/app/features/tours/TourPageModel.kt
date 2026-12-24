@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.tourricon.app.R
 import com.tourricon.app.core.backend.SessionUser
 import com.tourricon.app.core.backend.isOffline
@@ -149,7 +148,7 @@ class TourPageModel(private val section: ToursSection, val slug: String, val lan
 
     fun track(kind: String) {
         val id = page?.tour?.id ?: return
-        viewModelScope.launch { quietly { api.track(id, kind) } }
+        section.scope.launch { quietly { api.track(id, kind) } }
     }
 
     /** 👍 and back; [tell] gets the words of a failure. */
@@ -159,7 +158,7 @@ class TourPageModel(private val section: ToursSection, val slug: String, val lan
         if (isLikeBusy) return
         if (before?.own == true) return tell(R.string.likes_own)
         isLikeBusy = true
-        viewModelScope.launch {
+        section.scope.launch {
             quietly { api.setLike(id, on = before?.liked != true) }.onSuccess { like = it }.onFailure { tell(commonError(it)) }
             isLikeBusy = false
         }
@@ -168,7 +167,7 @@ class TourPageModel(private val section: ToursSection, val slug: String, val lan
     /** «Сообщить, если освободится» and back. */
     fun toggleWaiting(departure: TourDeparture, tell: (Int) -> Unit) {
         if (!waitlistBusy.add(departure.id)) return
-        viewModelScope.launch {
+        section.scope.launch {
             quietly { api.setWaiting(departure.id, !departure.waiting) }.onSuccess { waiting ->
                 departures = departures.copy(
                     departures = departures.departures.map { if (it.id == departure.id) it.copy(waiting = waiting) else it },

@@ -89,7 +89,8 @@ export type StaticPage =
   | "shopNoRent"
   | "shopSell"
   | "shopSellNoRent"
-  | "deleteAccount";
+  | "deleteAccount"
+  | "androidApp";
 
 /**
  * head() of the home page, the catalog, «О проекте», «Организаторам», «Инвесторам» and

@@ -44,4 +44,16 @@
     <string name="widget_sample_days">через 5 дней</string>
     <string name="widget_sample_of">из 9</string>
     <string name="widget_sample_left">ещё 12 дней</string>
+    <!-- New versions from the site (features/updates). -->
+    <string name="update_title">Есть новая версия</string>
+    <string name="update_news">Что нового</string>
+    <string name="update_permission">Телефон спросит, можно ли Tourricon устанавливать приложения. Разрешите один раз: дальше обновления ставятся в два нажатия.</string>
+    <string name="update_loading">Загружаем: {done} из {all}</string>
+    <string name="update_get">Обновить</string>
+    <string name="update_install">Установить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_failed">Не загрузилось. Проверьте сеть и повторите.</string>
+    <string name="update_broken">Файл пришёл повреждённым. Повторите загрузку.</string>
+    <string name="update_check">Проверить обновление</string>
+    <string name="update_none">У вас последняя версия.</string>
 </resources>

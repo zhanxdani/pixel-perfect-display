@@ -11,17 +11,17 @@
 
 **Админка → WhatsApp** (`/admin/whatsapp`, только администратор) — эти же шаги настройки для владельца, девять: сначала бесплатный вход сообщением (бизнес-аккаунт, приложение, номер, три секрета, миграция и функции, webhook, режим Live, проверка), последним и необязательным — платные коды. Ссылки на нужные страницы Meta, имена секретов, адрес webhook и ссылка на политику с кнопкой «Скопировать», отметки «Сделано» (только в этом браузере, `localStorage`). Там же живое состояние (`/health`, ничего не отправляет): отвечает ли функция и не старая ли она, заданы ли секреты входа сообщением и входа по коду, включён ли вход на сайте.
 
-| Что       | Где                                                                                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Миграции  | `supabase/migrations/20261105230000_cc_whatsapp_login.sql` (код), `20261106090000_cc_whatsapp_message_login.sql` (сообщение, BSUID)                                   |
-| SQL-тесты | `supabase/tests/cc_whatsapp_test.sql` (31 проверка), `cc_whatsapp_message_test.sql` (75 проверок)                                                                     |
-| Функция   | `supabase/functions/whatsapp-auth/`: `index.ts` (`/start`, `/verify`, `/health`, маршруты), `message.ts` (`/msg-start`, `/msg-poll`, `/webhook`), `common.ts` (общее) |
-| Сайт      | `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx` (кнопка и шаги), `WhatsAppQr.tsx` (QR, грузится лениво), `LoginPage.tsx`, `RegisterPage.tsx`          |
-| Профиль   | `src/components/account/WhatsAppSection.tsx` — в профиле туриста и организатора, под блоком Telegram                                                                  |
-| Тексты    | `auth.whatsapp` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; политика конфиденциальности (`src/i18n/legal/privacy.*.ts`); тексты сообщения — в `message.ts`                  |
-| Telegram  | «Новый вход через WhatsApp» — вид `whatsapp_login` в `supabase/functions/telegram-notify/templates.ts`                                                                |
-| Админка   | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/ru.ts`                                                 |
-| E2E       | `e2e/whatsapp-message.spec.ts`, `e2e/whatsapp.spec.ts`; заглушка Cloud API в `e2e/support/transitpay-mock.mjs` (`/whatsapp-api/<версия>/<id>/messages`)               |
+| Что       | Где                                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Миграции  | `supabase/migrations/20261105230000_cc_whatsapp_login.sql` (код), `20261106090000_cc_whatsapp_message_login.sql` (сообщение, BSUID)                                     |
+| SQL-тесты | `supabase/tests/cc_whatsapp_test.sql` (31 проверка), `cc_whatsapp_message_test.sql` (75 проверок)                                                                       |
+| Функция   | `supabase/functions/whatsapp-auth/`: `index.ts` (`/start`, `/verify`, `/health`, маршруты), `message.ts` (`/msg-start`, `/msg-poll`, `/webhook`), `common.ts` (общее)   |
+| Сайт      | `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx` (кнопка и шаги), `src/components/QrCode.tsx` (QR, грузится лениво), `LoginPage.tsx`, `RegisterPage.tsx` |
+| Профиль   | `src/components/account/WhatsAppSection.tsx` — в профиле туриста и организатора, под блоком Telegram                                                                    |
+| Тексты    | `auth.whatsapp` в `src/i18n/ru.ts`, `en.ts`, `ky.ts`; политика конфиденциальности (`src/i18n/legal/privacy.*.ts`); тексты сообщения — в `message.ts`                    |
+| Telegram  | «Новый вход через WhatsApp» — вид `whatsapp_login` в `supabase/functions/telegram-notify/templates.ts`                                                                  |
+| Админка   | `src/routes/admin.whatsapp.tsx`, `src/components/admin/WhatsAppSetup.tsx`; тексты `admin.whatsapp` в `src/i18n/ru.ts`                                                   |
+| E2E       | `e2e/whatsapp-message.spec.ts`, `e2e/whatsapp.spec.ts`; заглушка Cloud API в `e2e/support/transitpay-mock.mjs` (`/whatsapp-api/<версия>/<id>/messages`)                 |
 
 ![Шаг с сообщением на телефоне](images/whatsapp-message-mobile.png)
 

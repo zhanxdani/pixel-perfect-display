@@ -1,0 +1,80 @@
+# Builds the version of the Android app that people install, signed with the
+# owner's key, and puts it on the site (docs/android-app.md, «Выпуск на сайт»).
+# By hand only: GitHub → Actions → Android release → Run workflow, from main.
+# Without «Положить на сайт» it only builds and checks: the .apk for the site
+# and the bundle for Google Play (.aab) are among the run's artifacts.
+#
+# The key and the storage's key come from the repository's secrets, and only
+# this workflow uses the owner's key.
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Положить на сайт: приложение получат все"
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    # What people install is what main has.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANDROID_GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      # Also checks that gradle-wrapper.jar is a genuine Gradle release.
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The owner's key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Нет секрета ANDROID_UPLOAD_KEYSTORE_BASE64: сначала ключ владельца (docs/android-app.md, «Ключ владельца»)."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/owner.p12"
+          echo "TOURRICON_UPLOAD_KEYSTORE=$RUNNER_TEMP/owner.p12" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: android
+        env:
+          TOURRICON_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          TOURRICON_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          TOURRICON_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease bundlePlay
+      - name: The key leaves the machine
+        if: always()
+        run: rm -f "$RUNNER_TEMP/owner.p12"
+      - name: Check the version
+        run: node scripts/android-release.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tourricon-android-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/release/android.json
+            android/app/build/outputs/bundle/play/*.aab
+          if-no-files-found: error
+          retention-days: 30
+      - name: Put it on the site
+        if: inputs.publish
+        run: node scripts/android-release.mjs --publish
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

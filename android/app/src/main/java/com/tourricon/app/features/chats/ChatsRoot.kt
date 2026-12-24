@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,14 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +30,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,9 +58,9 @@ import com.tourricon.app.app.AppTab
 import com.tourricon.app.app.LocalGraph
 import com.tourricon.app.app.LocalNavigator
 import com.tourricon.app.app.Route
+import com.tourricon.app.app.routeBeside
 import com.tourricon.app.core.PollPlan
 import com.tourricon.app.core.Polling
-import com.tourricon.app.core.backend.BackendJson
 import com.tourricon.app.core.design.AppCard
 import com.tourricon.app.core.design.GroupGap
 import com.tourricon.app.core.design.GroupPiece
@@ -82,62 +78,31 @@ import com.tourricon.app.features.tours.rememberFormat
 import com.tourricon.app.features.tours.words
 import kotlinx.coroutines.launch
 
-/**
- * «Чаты»: the conversations of the account and, next to them, the bell. On a
- * tablet or an open foldable the conversation stands beside the list.
- */
+/** «Чаты»: the conversations of the account and, next to them, the bell. */
 @Composable
 fun ChatsRoot() {
     val graph = LocalGraph.current
     val navigator = LocalNavigator.current
     val unread by graph.chats.unread.collectAsStateWithLifecycle()
     var bell by rememberSaveable { mutableStateOf(false) }
-    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val reselected = navigator.reselectCount(AppTab.CHATS)
     LaunchedEffect(reselected) { if (reselected > 0) bell = false }
 
-    BoxWithConstraints(
+    Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val wide = maxWidth >= 760.dp
-        val beside = chosen?.takeIf { wide }?.let { BackendJson.decodeFromString<ChatKey>(it) }
-        Row {
-            Column(
-                (if (wide) Modifier.width(380.dp) else Modifier.weight(1f)).fillMaxHeight()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(Modifier.widthIn(max = ReadableWidth).padding(Space.l, Space.l, Space.l, Space.s), Arrangement.spacedBy(Space.l)) {
-                    Text(
-                        stringResource(R.string.chats_root_title),
-                        Modifier.padding(horizontal = Space.xs).semantics { heading() },
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Parts(bell, unread.bell) { bell = it }
-                }
-                AnimatedContent(bell, label = "part") { showsBell ->
-                    if (showsBell) {
-                        FeedList()
-                    } else {
-                        ChatList(beside) { row ->
-                            if (wide) {
-                                chosen = BackendJson.encodeToString(row.key)
-                            } else {
-                                navigator.push(row.key.route(row.organizerSide))
-                            }
-                        }
-                    }
-                }
-            }
-            if (wide) {
-                VerticalDivider()
-                Box(Modifier.weight(1f)) {
-                    if (beside == null) NoConversation() else key(beside) { ConversationScreen(beside, onBack = null) { chosen = null } }
-                }
-            }
+        Column(Modifier.widthIn(max = ReadableWidth).padding(Space.l, Space.l, Space.l, Space.s), Arrangement.spacedBy(Space.l)) {
+            Text(
+                stringResource(R.string.chats_root_title),
+                Modifier.padding(horizontal = Space.xs).semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+            )
+            Parts(bell, unread.bell) { bell = it }
         }
+        AnimatedContent(bell, label = "part") { showsBell -> if (showsBell) FeedList() else ChatList() }
     }
 }
 
@@ -178,9 +143,10 @@ fun listPadding(): PaddingValues =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatList(beside: ChatKey?, onOpen: (ChatRow) -> Unit) {
+private fun ChatList() {
     val graph = LocalGraph.current
     val navigator = LocalNavigator.current
+    val beside = routeBeside()
     val chats = graph.chats
     val model = viewModel { ChatListModel(chats) }
     val session by graph.sessions.session.collectAsStateWithLifecycle()
@@ -217,8 +183,9 @@ private fun ChatList(beside: ChatKey?, onOpen: (ChatRow) -> Unit) {
             val piece = Modifier.widthIn(max = ReadableWidth)
             if (model.isOffline) item("offline") { OfflineNote(R.string.chats_list_offline, piece.padding(bottom = Space.m)) }
             itemsIndexed(rows.orEmpty(), key = { _, row -> row.key.id }) { index, row ->
+                val route = row.key.route(row.organizerSide)
                 GroupPiece(index, rows.orEmpty().lastIndex, piece.animateItem()) {
-                    ChatRowView(row, waiting = row.key in waiting, chosen = row.key == beside) { onOpen(row) }
+                    ChatRowView(row, waiting = row.key in waiting, chosen = route == beside) { navigator.push(route) }
                 }
             }
             if (rows.orEmpty().all { it.key.kind == ChatKey.Kind.TEAM }) {
@@ -251,7 +218,7 @@ private fun ChatRowView(row: ChatRow, waiting: Boolean, chosen: Boolean, onOpen:
     val isUnread = row.unread > 0
     val last = row.last?.body?.ifBlank { null }
     Row(
-        Modifier.background(if (chosen) colors.primaryContainer else colors.surfaceContainerLowest)
+        Modifier.background(if (chosen) colors.primaryContainer else colors.surfaceContainerLowest).semantics { if (chosen) selected = true }
             .clickable(role = Role.Button, onClick = onOpen).fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m),
         Arrangement.spacedBy(Space.m),
     ) {

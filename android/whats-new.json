@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "oldestGood": 0,
+  "ru": [
+    "Туры, заявки и билет, который открывается без сети",
+    "«Отметить поход»: снимок и место, очки уходят, когда появится связь",
+    "Живая карточка в день тура и уведомления о заявках"
+  ],
+  "en": [
+    "Tours, requests and a ticket that opens without a network",
+    "“Check in a hike”: a photo and the place; the points go when there is a connection",
+    "A live card on the day of the tour and notifications about your requests"
+  ],
+  "ky": [
+    "Турлар, өтүнмөлөр жана тармаксыз ачылган билет",
+    "«Жортуулду белгилөө»: сүрөт жана жер, байланыш чыкканда упайлар жөнөтүлөт",
+    "Тур күнү жандуу карточка жана өтүнмөлөр боюнча билдирмелер"
+  ]
+}

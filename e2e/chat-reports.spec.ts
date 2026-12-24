@@ -81,13 +81,13 @@ test.afterAll(() => {
 // The new edition came into force on 5 December 2026 in Bishkek
 // (src/lib/legalEdition.ts): its additions are part of the text now, and the
 // database opens reporting from the same moment (chat_reports_from()). The
-// policy has had an edition since (the iPhone app, docs/ios-app-store.md).
+// policy has had an edition since (the apps, docs/ios-app-store.md, docs/android-app.md).
 test("the new edition is in force: the policy pages, the banner, reporting open", async ({
   page,
 }) => {
   await open(page, "/privacy");
   await expect(page.getByTestId("legal-banner")).toHaveCount(0); // a guest: no banner
-  await expect(page.getByText("Редакция от 22 декабря 2026")).toBeVisible();
+  await expect(page.getByText("Редакция от 24 декабря 2026")).toBeVisible();
   await expect(page.getByTestId("legal-next")).toHaveCount(0);
   await expect(page.getByTestId("legal-upcoming")).toHaveCount(0);
   await expect(

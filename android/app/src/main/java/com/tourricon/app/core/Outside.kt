@@ -37,7 +37,8 @@ fun Context.openAppSettings() =
 /** Where the phone's own geolocation is turned on. */
 fun Context.openLocationSettings() = launchOutside(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
 
-private fun Context.launchOutside(intent: Intent) {
+/** Another app; a word when the phone has none for it. */
+fun Context.launchOutside(intent: Intent) {
     try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {

@@ -6,4 +6,4 @@ import androidx.compose.runtime.staticCompositionLocalOf
 val LocalGraph = staticCompositionLocalOf<AppGraph> { error("no AppGraph") }
 
 /** How a screen moves the person around: `LocalNavigator.current.open(…)`. */
-val LocalNavigator = staticCompositionLocalOf<Navigator> { error("no Navigator") }
+val LocalNavigator = staticCompositionLocalOf<Navigation> { error("no Navigator") }

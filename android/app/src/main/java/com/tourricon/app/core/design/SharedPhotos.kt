@@ -20,6 +20,11 @@ fun SharedPhotos(content: @Composable (SharedTransitionScope) -> Unit) = SharedT
     CompositionLocalProvider(LocalSharedPhotos provides this) { content(this) }
 }
 
+/** Here photos stay where they are. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun WithoutSharedPhotos(content: @Composable () -> Unit) = CompositionLocalProvider(LocalSharedPhotos provides null, content)
+
 /** The same [key] on two screens is one photo that moves between them. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable

@@ -44,4 +44,16 @@
     <string name="widget_sample_days">in 5 days</string>
     <string name="widget_sample_of">of 9</string>
     <string name="widget_sample_left">12 days left</string>
+    <!-- New versions from the site (features/updates). -->
+    <string name="update_title">New version available</string>
+    <string name="update_news">What is new</string>
+    <string name="update_permission">The phone will ask whether Tourricon may install apps. Allow it once: after that updates install in two taps.</string>
+    <string name="update_loading">Downloading: {done} of {all}</string>
+    <string name="update_get">Update</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_failed">It did not download. Check the network and try again.</string>
+    <string name="update_broken">The file came damaged. Try again.</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_none">You have the latest version.</string>
 </resources>

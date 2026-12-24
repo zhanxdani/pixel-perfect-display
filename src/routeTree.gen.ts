@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AppRouteImport } from './routes/app'
 import { Route as BattleRouteImport } from './routes/battle'
 import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as EsimRouteImport } from './routes/esim'
@@ -94,6 +95,7 @@ import { Route as DevXpShareRouteImport } from './routes/dev.xp-share'
 import { Route as EnIndexRouteImport } from './routes/en.index'
 import { Route as EnAboutRouteImport } from './routes/en.about'
 import { Route as EnAccountRouteImport } from './routes/en.account'
+import { Route as EnAppRouteImport } from './routes/en.app'
 import { Route as EnBattleRouteImport } from './routes/en.battle'
 import { Route as EnDeleteAccountRouteImport } from './routes/en.delete-account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
@@ -116,6 +118,7 @@ import { Route as HotelsSlugRouteImport } from './routes/hotels.$slug'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
 import { Route as KyAboutRouteImport } from './routes/ky.about'
 import { Route as KyAccountRouteImport } from './routes/ky.account'
+import { Route as KyAppRouteImport } from './routes/ky.app'
 import { Route as KyBattleRouteImport } from './routes/ky.battle'
 import { Route as KyDeleteAccountRouteImport } from './routes/ky.delete-account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
@@ -275,6 +278,11 @@ const AccountRoute = AccountRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/app',
+  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BattleRoute = BattleRouteImport.update({
@@ -682,6 +690,11 @@ const EnAccountRoute = EnAccountRouteImport.update({
   path: '/en/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnAppRoute = EnAppRouteImport.update({
+  id: '/en/app',
+  path: '/en/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnBattleRoute = EnBattleRouteImport.update({
   id: '/en/battle',
   path: '/en/battle',
@@ -790,6 +803,11 @@ const KyAboutRoute = KyAboutRouteImport.update({
 const KyAccountRoute = KyAccountRouteImport.update({
   id: '/ky/account',
   path: '/ky/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyAppRoute = KyAppRouteImport.update({
+  id: '/ky/app',
+  path: '/ky/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyBattleRoute = KyBattleRouteImport.update({
@@ -1512,6 +1530,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/app': typeof AppRoute
   '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
@@ -1589,6 +1608,7 @@ export interface FileRoutesByFullPath {
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/app': typeof EnAppRoute
   '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
@@ -1609,6 +1629,7 @@ export interface FileRoutesByFullPath {
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/app': typeof KyAppRoute
   '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
@@ -1758,6 +1779,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/app': typeof AppRoute
   '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
@@ -1834,6 +1856,7 @@ export interface FileRoutesByTo {
   '/dev/xp': typeof DevXpRoute
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
+  '/en/app': typeof EnAppRoute
   '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
@@ -1853,6 +1876,7 @@ export interface FileRoutesByTo {
   '/en/tutorials': typeof EnTutorialsRoute
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
+  '/ky/app': typeof KyAppRoute
   '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
@@ -2004,6 +2028,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/app': typeof AppRoute
   '/battle': typeof BattleRoute
   '/delete-account': typeof DeleteAccountRoute
   '/esim': typeof EsimRoute
@@ -2081,6 +2106,7 @@ export interface FileRoutesById {
   '/dev/xp-share': typeof DevXpShareRoute
   '/en/about': typeof EnAboutRoute
   '/en/account': typeof EnAccountRouteWithChildren
+  '/en/app': typeof EnAppRoute
   '/en/battle': typeof EnBattleRoute
   '/en/delete-account': typeof EnDeleteAccountRoute
   '/en/esim': typeof EnEsimRoute
@@ -2101,6 +2127,7 @@ export interface FileRoutesById {
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
+  '/ky/app': typeof KyAppRoute
   '/ky/battle': typeof KyBattleRoute
   '/ky/delete-account': typeof KyDeleteAccountRoute
   '/ky/esim': typeof KyEsimRoute
@@ -2255,6 +2282,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/app'
     | '/battle'
     | '/delete-account'
     | '/esim'
@@ -2332,6 +2360,7 @@ export interface FileRouteTypes {
     | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
+    | '/en/app'
     | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
@@ -2352,6 +2381,7 @@ export interface FileRouteTypes {
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/app'
     | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
@@ -2501,6 +2531,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/app'
     | '/battle'
     | '/delete-account'
     | '/esim'
@@ -2577,6 +2608,7 @@ export interface FileRouteTypes {
     | '/dev/xp'
     | '/dev/xp-share'
     | '/en/about'
+    | '/en/app'
     | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
@@ -2596,6 +2628,7 @@ export interface FileRouteTypes {
     | '/en/tutorials'
     | '/hotels/$slug'
     | '/ky/about'
+    | '/ky/app'
     | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
@@ -2746,6 +2779,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/admin'
+    | '/app'
     | '/battle'
     | '/delete-account'
     | '/esim'
@@ -2823,6 +2857,7 @@ export interface FileRouteTypes {
     | '/dev/xp-share'
     | '/en/about'
     | '/en/account'
+    | '/en/app'
     | '/en/battle'
     | '/en/delete-account'
     | '/en/esim'
@@ -2843,6 +2878,7 @@ export interface FileRouteTypes {
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
+    | '/ky/app'
     | '/ky/battle'
     | '/ky/delete-account'
     | '/ky/esim'
@@ -2996,6 +3032,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  AppRoute: typeof AppRoute
   BattleRoute: typeof BattleRoute
   DeleteAccountRoute: typeof DeleteAccountRoute
   EsimRoute: typeof EsimRoute
@@ -3038,6 +3075,7 @@ export interface RootRouteChildren {
   DevXpShareRoute: typeof DevXpShareRoute
   EnAboutRoute: typeof EnAboutRoute
   EnAccountRoute: typeof EnAccountRouteWithChildren
+  EnAppRoute: typeof EnAppRoute
   EnBattleRoute: typeof EnBattleRoute
   EnDeleteAccountRoute: typeof EnDeleteAccountRoute
   EnEsimRoute: typeof EnEsimRoute
@@ -3058,6 +3096,7 @@ export interface RootRouteChildren {
   HotelsSlugRoute: typeof HotelsSlugRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
+  KyAppRoute: typeof KyAppRoute
   KyBattleRoute: typeof KyBattleRoute
   KyDeleteAccountRoute: typeof KyDeleteAccountRoute
   KyEsimRoute: typeof KyEsimRoute
@@ -3168,6 +3207,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/app': {
+      id: '/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/battle': {
@@ -3737,6 +3783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/app': {
+      id: '/en/app'
+      path: '/en/app'
+      fullPath: '/en/app'
+      preLoaderRoute: typeof EnAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/battle': {
       id: '/en/battle'
       path: '/en/battle'
@@ -3889,6 +3942,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/account'
       fullPath: '/ky/account'
       preLoaderRoute: typeof KyAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/app': {
+      id: '/ky/app'
+      path: '/ky/app'
+      fullPath: '/ky/app'
+      preLoaderRoute: typeof KyAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/battle': {
@@ -5149,6 +5209,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccountRoute: AccountRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  AppRoute: AppRoute,
   BattleRoute: BattleRoute,
   DeleteAccountRoute: DeleteAccountRoute,
   EsimRoute: EsimRoute,
@@ -5191,6 +5252,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevXpShareRoute: DevXpShareRoute,
   EnAboutRoute: EnAboutRoute,
   EnAccountRoute: EnAccountRouteWithChildren,
+  EnAppRoute: EnAppRoute,
   EnBattleRoute: EnBattleRoute,
   EnDeleteAccountRoute: EnDeleteAccountRoute,
   EnEsimRoute: EnEsimRoute,
@@ -5211,6 +5273,7 @@ const rootRouteChildren: RootRouteChildren = {
   HotelsSlugRoute: HotelsSlugRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
+  KyAppRoute: KyAppRoute,
   KyBattleRoute: KyBattleRoute,
   KyDeleteAccountRoute: KyDeleteAccountRoute,
   KyEsimRoute: KyEsimRoute,

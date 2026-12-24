@@ -129,12 +129,12 @@ sealed interface ThreadLine {
 /**
  * A conversation: the chat of a booking, the messages with a friend or the
  * chat with the team. The rules live in the database
- * (src/components/chat/ChatThread.tsx on the site). [onBack]: null beside the
- * list, on a wide screen; [onGone]: the person blocked the other side.
+ * (src/components/chat/ChatThread.tsx on the site). [onGone]: the person
+ * blocked the other side.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConversationScreen(key: ChatKey, onBack: (() -> Unit)?, onGone: () -> Unit) {
+fun ConversationScreen(key: ChatKey, onBack: () -> Unit, onGone: () -> Unit) {
     val graph = LocalGraph.current
     val chats = graph.chats
     val model = viewModel(key = key.id) { ConversationModel(key, chats) }
@@ -163,7 +163,7 @@ fun ConversationScreen(key: ChatKey, onBack: (() -> Unit)?, onGone: () -> Unit) 
         topBar = {
             TopAppBar(
                 title = { Title(key, thread) },
-                navigationIcon = { if (onBack != null) BackButton(onBack) },
+                navigationIcon = { BackButton(onBack) },
                 actions = {
                     // The team is not reported; reporting needs the database's step 2 (docs/chat-safety.md).
                     if (key.kind != ChatKey.Kind.TEAM && thread != null && model.safety != null) {

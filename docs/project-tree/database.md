@@ -93,11 +93,11 @@ Supabase открывает каждую новую таблицу и функц
 
 ### Файлы и корзина
 
-Фото и документы лежат в десяти бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
+Фото и документы лежат в одиннадцати бакетах Supabase Storage. Удалённые туры, товары и магазины 14 дней ждут в корзине, потом стираются вместе с файлами.
 
-- Бакетов 10: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, hotels, partner-requests, shop-documents, xp-claim-photos. Счёт сделан по условиям `bucket_id` в политиках миграций. Пустой nomad-homes от убранного раздела сюда не входит: его владелец удаляет в панели.
+- Бакетов 11: avatars, organizer-logos, tour-media, contest-entries, site-media, shop-media, hotels, partner-requests, shop-documents, xp-claim-photos и app (выпуски приложения для Android). Счёт сделан по условиям `bucket_id` в политиках миграций; у app политик нет, писать туда может только ключ сервера. Пустой nomad-homes от убранного раздела сюда не входит: его владелец удаляет в панели.
 - Закрытые бакеты: partner-requests, shop-documents и xp-claim-photos. Остальные открываются по ссылке.
-- Миграции создают только shop-media, shop-documents, xp-claim-photos и hotels, каждый до 10 МБ на файл. Остальные шесть заводят руками.
+- Миграции создают только shop-media, shop-documents, xp-claim-photos, hotels (до 10 МБ на файл) и app (до 50 МБ). Остальные шесть заводят руками.
 - Путь начинается с id владельца, его проверяют политики на storage.objects (их 34). Исключения: contest-entries (сначала id конкурса) и site-media, куда пишет только администратор.
 - Удалить файл, который ещё используется, политика не даёт в shop-media, hotels, partner-requests, xp-claim-photos и shop-documents. Документ отклонённой анкеты может удалить команда.
 - Тур, на который были заявки, из корзины не стирается никогда. Тур с открытыми заявками удалить нельзя.
@@ -438,8 +438,8 @@ Supabase открывает каждую новую таблицу и функц
 
 То, чем команда управляет без выкладки: выключатели и флаги новых функций, фон и тексты главной, превью ссылки, страница «О нас», видеоуроки и статьи «В походе».
 
-- В `site_flags` 16 ключей: 4 выключателя сайта (shop, `shop_rent`, `investors_link`, `agents_credit`) и 12 флагов выкатки.
-- Выключатель читают по `is_on`. Флаг выкатки — по audience: off, staff, percent, all, и по языкам. По миграциям все 12 флагов выключены.
+- В `site_flags` 17 ключей: 4 выключателя сайта (shop, `shop_rent`, `investors_link`, `agents_credit`) и 13 флагов выкатки.
+- Выключатель читают по `is_on`. Флаг выкатки — по audience: off, staff, percent, all, и по языкам. По миграциям все 13 флагов выключены.
 - Долю посетителей решает страница. Функция базы при percent пропускает всех, при staff проверяет роль.
 - `site_flag`(ключ) годится только для четырёх выключателей: для незнакомого ключа она отвечает true.
 - Не прочитались — это не «выключено»: сайт держит последние известные и спрашивает снова (`src/lib/siteFlags.ts`).
@@ -842,7 +842,7 @@ Supabase открывает каждую новую таблицу и функц
 - «Отели» держатся на частях магазина: очередь `telegram_shop_notifications`, функции `shop_account_notify`, `shop_lang`, `shop_text`, `shop_text_list`. Меняя их, проверяйте оба раздела (`supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`).
 - Вид type-hotels нельзя просто включить или удалить: на его slug смотрят триггер `tour_categories_not_hotels`, сайт и оба приложения (`src/lib/hotelsCategory.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
 - `delete_own_account()` проверяет открытые заявки на туры, в магазине и на жильё по отдельности. Новый раздел с заявками надо добавить туда же, иначе люди останутся ждать (`supabase/migrations/20261223040000_cc_hotels.sql`).
-- Шесть бакетов из десяти миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).
+- Шесть бакетов из одиннадцати миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).
 - Правило «кто заблокировал бота, не сбой» записано дважды: в функции telegram-notify и в `_telegram_recipient_gone()`. Менять их нужно вместе (`supabase/functions/telegram-notify/index.ts`, `supabase/migrations/20261201161000_cc_ops_noise.sql`).
 - После изменения правил в старой миграции тест не должен применять её заново: вернётся старый текст функции. Это ловит `scripts/sql-tests-guard.mjs`.
 - `scripts/gen-types.sh` и `scripts/sql-tests.sh` удаляют и создают свои базы. Направлять их на рабочую базу нельзя (`scripts/gen-types.sh`).

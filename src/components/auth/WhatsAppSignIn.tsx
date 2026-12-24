@@ -26,9 +26,7 @@ import {
 const WA_GREEN = "#128C7E";
 
 // The QR code (uqr) is loaded only for the desktop view.
-const WhatsAppQr = lazy(() =>
-  import("@/components/auth/WhatsAppQr").then((m) => ({ default: m.WhatsAppQr })),
-);
+const QrCode = lazy(() => import("@/components/QrCode").then((m) => ({ default: m.QrCode })));
 
 /**
  * «Войти через WhatsApp» (docs/whatsapp.md): the same size and look as the
@@ -624,7 +622,7 @@ function MessageStep({
                   <div className="h-[152px] w-[152px] shrink-0 rounded-[12px] bg-secondary" />
                 }
               >
-                <WhatsAppQr value={request.waLink} label={m.qrLabel} size={152} />
+                <QrCode value={request.waLink} label={m.qrLabel} size={152} testId="whatsapp-qr" />
               </Suspense>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <p className="text-[15px] text-foreground">{m.scan}</p>

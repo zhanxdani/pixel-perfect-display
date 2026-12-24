@@ -346,7 +346,7 @@ fun StampArrival() {
     val graph = LocalGraph.current
     val navigator = LocalNavigator.current
     val section = graph.passport
-    val top = navigator.stack(navigator.selectedTab).last().route
+    val top = navigator.top
     // Not over the camera or the sign-in; and the passport strikes them itself.
     if (section.news.isEmpty() || top == Route.Checkin || graph.gate.request != null) return
     if (top == Route.Passport) {

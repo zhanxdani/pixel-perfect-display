@@ -71,3 +71,5 @@ apple.spec.ts
 # The page behind a ticket's QR code: a guide opens it with an iPhone's camera
 # (docs/departures.md, «Отметка по билету»).
 checkin.spec.ts
+# The page of the Android app (docs/android-app.md, «Страница /app»): an iPhone opens the link too.
+android-app.spec.ts

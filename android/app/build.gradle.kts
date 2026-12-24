@@ -62,10 +62,12 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"https://${shared("SUPABASE_HOST")}\"")
         buildConfigField("String", "SUPABASE_KEY", "\"${shared("SUPABASE_PUBLISHABLE_KEY")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${shared("GOOGLE_CLIENT_ID")}\"")
+        // Only the build for the site looks for new versions there (features/updates).
+        buildConfigField("String", "UPDATES", "\"\"")
     }
 
     // Keys come from the environment only, never from the repository
-    // (docs/android-app.md, «Подпись»).
+    // (docs/android-app.md, «Ключ владельца»).
     signingConfigs {
         env("TOURRICON_UPLOAD_KEYSTORE")?.let { path ->
             create("owner") {
@@ -99,6 +101,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("owner")
             firebase("com.tourricon.app")
+            buildConfigField("String", "UPDATES", "\"https://${shared("SUPABASE_HOST")}/storage/v1/object/public/app/android.json\"")
+        }
+        // The same for Google Play: the store brings new versions itself.
+        create("play") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            buildConfigField("String", "UPDATES", "\"\"")
         }
         // What the owner tries on a phone: built like the release, installed
         // next to it under its own name.
@@ -109,6 +118,7 @@ android {
             signingConfig = signingConfigs.findByName("trial") ?: signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             firebase("com.tourricon.app.preview")
+            buildConfigField("String", "UPDATES", "\"\"")
         }
     }
 

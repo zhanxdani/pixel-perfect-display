@@ -1,5 +1,7 @@
 package com.tourricon.app.core.design
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +43,10 @@ fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
         Column(content = content)
     }
 }
+
+/** Round the card whose page stands beside, on a big screen. */
+@Composable
+fun openBorder(isOpen: Boolean): BorderStroke? = if (isOpen) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
 
 /** The title over a group of rows or cards. */
 @Composable
@@ -82,7 +90,10 @@ fun GroupPiece(index: Int, last: Int, modifier: Modifier = Modifier, content: @C
     )
 }
 
-/** One row: an icon, a title with a note under it, a value on the right, an arrow when the row opens a screen. */
+/**
+ * One row: an icon, a title with a note under it, a value on the right, an
+ * arrow when the row opens a screen. [isOpen]: that screen stands beside.
+ */
 @Composable
 fun ListRow(
     title: String,
@@ -91,9 +102,11 @@ fun ListRow(
     note: String? = null,
     value: String? = null,
     opens: Boolean = true,
+    isOpen: Boolean = false,
     onClick: () -> Unit,
 ) {
-    ListRowLayout(modifier.clickable(role = Role.Button, onClick = onClick), icon) {
+    val ground = if (isOpen) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    ListRowLayout(modifier.background(ground).semantics { if (isOpen) selected = true }.clickable(role = Role.Button, onClick = onClick), icon) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             if (note != null) {

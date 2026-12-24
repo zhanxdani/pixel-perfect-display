@@ -16,15 +16,44 @@ import kotlinx.serialization.json.Json
 @Serializable
 data class Screen(val tab: AppTab, val route: Route? = null, val id: Long = 0)
 
+/** How a screen moves the person around: `LocalNavigator.current.open(Route.Tour("horse-trek"))`. */
+interface Navigation {
+    /** What the person sees: the top of the chosen tab. */
+    val top: Route?
+
+    /** What is open from this screen. On a big screen both are seen, and the list marks the row. */
+    val opened: Route?
+
+    /** Grows when the person taps the tab they are on: a tab's own page returns to its start. */
+    fun reselectCount(tab: AppTab): Int
+
+    /** Opens a route on top of this screen: «Назад» returns to it. */
+    fun push(route: Route)
+
+    /** Opens a route in its tab, on top of what is open there: a link from outside, another section's place. */
+    fun open(route: Route)
+
+    /** Shows a tab's own page. */
+    fun show(tab: AppTab)
+
+    /** Closes this screen, unless it is a tab's own or already closed. */
+    fun close(screen: Screen): Boolean
+
+    /** A place in its own tab; null leads nowhere. */
+    fun open(target: RouteTarget?) {
+        when (target) {
+            is RouteTarget.Tab -> show(target.tab)
+            is RouteTarget.To -> open(target.route)
+            null -> Unit
+        }
+    }
+}
+
 /**
  * Where the app is: the chosen tab and what is open on top of each tab.
- * Sections move people around only through it:
- *
- *     LocalNavigator.current.open(Route.Tour("horse-trek"))
- *
  * It outlives a rotation, and a kill of the app in the background.
  */
-class Navigator(private val saved: SavedStateHandle) : ViewModel() {
+class Navigator(private val saved: SavedStateHandle) : ViewModel(), Navigation {
     var selectedTab by mutableStateOf(AppTab.TOURS)
         private set
 
@@ -32,7 +61,6 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
         AppTab.entries.associateWith { mutableStateListOf(Screen(it)) }
     private var lastId = 0L
 
-    /** Grows when the person taps the tab they are on: a tab's own page returns to its start. */
     private val reselected = mutableStateMapOf<AppTab, Int>()
 
     private val badges = mutableStateMapOf<AppTab, Int>()
@@ -45,7 +73,11 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
 
     fun routes(tab: AppTab): List<Route> = stack(tab).mapNotNull { it.route }
 
-    fun reselectCount(tab: AppTab): Int = reselected[tab] ?: 0
+    override fun reselectCount(tab: AppTab): Int = reselected[tab] ?: 0
+
+    override val top: Route? get() = stack(selectedTab).last().route
+
+    override val opened: Route? get() = null
 
     /** The number on a tab's icon (unread messages on «Чаты»); the section sets it. */
     fun badge(tab: AppTab): Int = badges[tab] ?: 0
@@ -54,11 +86,25 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
         badges[tab] = maxOf(0, count)
     }
 
-    /** Opens a route in its tab, on top of what is open there: a link from outside, another section's place. */
-    fun open(route: Route) = open(route, route.tab)
+    override fun open(route: Route) = open(route, route.tab)
 
-    /** Opens a route on top of the current screen: «Назад» returns to it. */
-    fun push(route: Route) = open(route, selectedTab)
+    override fun push(route: Route) = open(route, selectedTab)
+
+    /** What one screen moves by. On a big screen it may lie beside the page opened from it: the next one takes that page's place. */
+    fun from(screen: Screen): Navigation = object : Navigation by this {
+        override val opened: Route? get() = stack(screen.tab).let { it.getOrNull(it.indexOf(screen) + 1)?.route }
+
+        override fun push(route: Route) {
+            // A second tap on the same row.
+            if (opened == route && stack(screen.tab).last().route == route) return
+            closeAbove(screen)
+            open(route, screen.tab)
+        }
+
+        override fun open(route: Route) = if (route.tab == screen.tab) push(route) else this@Navigator.open(route)
+
+        override fun open(target: RouteTarget?) = super.open(target)
+    }
 
     private fun open(route: Route, tab: AppTab) {
         selectedTab = tab
@@ -66,8 +112,7 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
         save()
     }
 
-    /** Shows a tab's own page. */
-    fun show(tab: AppTab) {
+    override fun show(tab: AppTab) {
         selectedTab = tab
         toStart(tab)
         save()
@@ -76,8 +121,7 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
     /** Closes the top screen of the current tab. False: nothing was open. */
     fun back(): Boolean = close(stack(selectedTab).last())
 
-    /** Closes this screen, unless it is a tab's own or already closed. */
-    fun close(screen: Screen): Boolean {
+    override fun close(screen: Screen): Boolean {
         if (screen.route == null || !stack(screen.tab).remove(screen)) return false
         save()
         return true
@@ -97,18 +141,12 @@ class Navigator(private val saved: SavedStateHandle) : ViewModel() {
     /** A https://tourricon.com/… link from a letter, a messenger or a notification. */
     fun open(uri: Uri) = open(RouteParser.parse(uri))
 
-    /** A place in its own tab; null leads nowhere. */
-    fun open(target: RouteTarget?) {
-        when (target) {
-            is RouteTarget.Tab -> show(target.tab)
-            is RouteTarget.To -> open(target.route)
-            null -> Unit
-        }
-    }
+    private fun toStart(tab: AppTab) = closeAbove(stack(tab).first())
 
-    private fun toStart(tab: AppTab) {
-        val stack = stack(tab)
-        if (stack.size > 1) stack.removeRange(1, stack.size)
+    private fun closeAbove(screen: Screen) {
+        val stack = stack(screen.tab)
+        val place = stack.indexOf(screen)
+        if (place in 0..<stack.lastIndex) stack.removeRange(place + 1, stack.size)
     }
 
     @Serializable

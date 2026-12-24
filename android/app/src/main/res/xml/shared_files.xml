@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Where the phone's camera puts a photo for a contest (SubmitEntryScreen.kt). -->
 <paths>
+    <!-- Where the phone's camera puts a photo for a contest (SubmitEntryScreen.kt). -->
     <cache-path name="photos" path="photos/" />
+    <!-- The new version of the app, for the phone's installer (features/updates). -->
+    <cache-path name="updates" path="updates/" />
 </paths>

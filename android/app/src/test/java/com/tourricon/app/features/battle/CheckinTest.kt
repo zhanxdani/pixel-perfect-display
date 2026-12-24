@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.LifecycleOwner
 import com.tourricon.app.ScreenTest
 import com.tourricon.app.app.AppGraph
@@ -84,7 +85,7 @@ class CheckinTest : ScreenTest() {
         navigator.show(AppTab.BATTLE)
         navigator.push(Route.Checkin)
         compose.runOnUiThread { graph.start() }
-        show(graph) { RootView() }
+        show(graph) { RootView(navigator) }
         return graph
     }
 
@@ -184,7 +185,10 @@ class CheckinTest : ScreenTest() {
         val graph = open()
         await("Снимите вид с точки")
         shoot()
-        compose.onAllNodesWithText("Место").onLast().performScrollTo().performTextInput("Ала-Арча")
+        compose.onAllNodesWithText("Место").onLast().performScrollTo().performTextInput("ала")
+        // The whole name says which place it is once the catalogue has come.
+        await("Озеро Ала-Куль")
+        compose.onAllNodesWithText("Место").onLast().performTextReplacement("Ала-Арча")
         compose.onNodeWithText("Это правда", substring = true).performScrollTo().performClick()
         compose.onNodeWithText("Отправить заявку").performScrollTo().performClick()
         await("Отметка не принята")
