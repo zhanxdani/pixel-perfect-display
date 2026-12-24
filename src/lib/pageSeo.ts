@@ -412,17 +412,24 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
   });
 }
 
-/* ---------------- «Отельный бизнес» ---------------- */
+/* ---------------- Pages behind a rollout flag ---------------- */
 
 /**
- * /hotel-business (docs/hotels-plan.md, О3): in search only once the section
- * is open to everyone in the page's language — until then visitors see that it
- * is closed, and the robots are named only the languages it is open in.
+ * A page behind a flag (docs/seo.md, «Страница за выключателем»): in search
+ * only once the flag is open to everyone in the page's language, and the
+ * robots are named only the languages it is open in (searchLangs).
  */
-export function hotelBusinessHead(lang: SiteLang, flags: SiteFlagsAnswer | null | undefined) {
-  const langs = searchLangs(flags, "hotels");
-  return staticHead(lang, "hotelBusiness", "/hotel-business", {
+export const flaggedHead = (
+  lang: SiteLang,
+  page: StaticPage,
+  path: string,
+  langs: readonly SiteLang[],
+) =>
+  staticHead(lang, page, path, {
     langs,
     ...(langs.includes(lang) ? {} : { robots: "noindex,follow" as const }),
   });
-}
+
+/** /hotel-business (docs/hotels-plan.md, О3). */
+export const hotelBusinessHead = (lang: SiteLang, flags: SiteFlagsAnswer | null | undefined) =>
+  flaggedHead(lang, "hotelBusiness", "/hotel-business", searchLangs(flags, "hotels"));

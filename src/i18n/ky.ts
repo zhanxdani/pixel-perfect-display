@@ -4855,7 +4855,7 @@ export const ky: Dict = {
     },
     short: {
       bishkek: "Бишкек",
-      osh_city: "Ош шаары",
+      osh_city: "Ош (шаар)",
       chui: "Чүй",
       issyk_kul: "Ысык-Көл",
       naryn: "Нарын",

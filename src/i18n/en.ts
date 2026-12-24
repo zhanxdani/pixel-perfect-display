@@ -4813,7 +4813,7 @@ export const en: Dict = {
     short: {
       bishkek: "Bishkek",
       osh_city: "Osh (city)",
-      chui: "Chuy",
+      chui: "Chüy",
       issyk_kul: "Issyk-Kul",
       naryn: "Naryn",
       talas: "Talas",

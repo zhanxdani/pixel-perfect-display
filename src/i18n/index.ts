@@ -153,14 +153,28 @@ export function rememberLang(lang: SiteLang) {
   }
 }
 
+/** A traveller's page or an achievement's, opened by a friend's invitation link (src/lib/invite.ts). */
+const isInvitation = (pathname: string, search: string) =>
+  /^\/u\//.test(stripLang(pathname)) && new URLSearchParams(search).get("ref") === "1";
+
 /**
  * Where an address without a language goes for a person who reads another
  * one: the same page under that language's prefix. null — the address stays:
  * Russian is remembered (or nothing), the address has a language already, or
  * the page has no translations (the tour operator's cabinet, the admin panel,
- * the sign-in return pages, an unknown address).
+ * the sign-in return pages, an unknown address). An invitation link carries
+ * the language of the friend who sent it: it opens in the reader's own.
  */
-export function rememberedLangPath(pathname: string, remembered: SiteLang | null): string | null {
+export function rememberedLangPath(
+  pathname: string,
+  remembered: SiteLang | null,
+  search = "",
+): string | null {
+  if (remembered && isInvitation(pathname, search)) {
+    return langFromPath(pathname) === remembered
+      ? null
+      : localePath(remembered, stripLang(pathname));
+  }
   if (!remembered || remembered === "ru") return null;
   if (langFromPath(pathname) !== "ru" || !hasTranslatedPage(pathname)) return null;
   return localePath(remembered, pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);

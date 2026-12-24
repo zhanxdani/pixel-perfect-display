@@ -164,7 +164,16 @@ test.describe("the app's page", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");
     await expect(footer(page)).toHaveCount(0);
 
+    // Open in Russian only: search is told of no other language.
     flag("all");
+    sql("update public.site_flags set langs = array['ru'] where key = 'android_app'");
+    await open(page, "/app");
+    const versions = page.locator("link[rel='alternate'][hreflang]");
+    await expect(versions).toHaveCount(2);
+
+    flag("all");
+    await open(page, "/app");
+    await expect(versions).toHaveCount(4);
     await open(page, "/");
     await footer(page).click();
     await expect(page).toHaveURL(/\/app$/);
