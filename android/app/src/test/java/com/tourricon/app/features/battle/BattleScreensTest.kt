@@ -19,7 +19,9 @@ import com.tourricon.app.app.Route
 import com.tourricon.app.core.backend.Session
 import java.time.Instant
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
+import mockwebserver3.MockResponse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -197,6 +199,22 @@ class BattleScreensTest : ScreenTest() {
         // The site does not congratulate on the same league again; the achievement is still its to say.
         until { sent["/rest/v1/rpc/mark_xp_events_seen"] != null }
         assertEquals("""{"p_ids":[7]}""", sent["/rest/v1/rpc/mark_xp_events_seen"])
+    }
+
+    /** The phone has already remembered the league: whoever leaves the tab now would never be congratulated. */
+    @Test fun theCelebrationDoesNotWaitForTheNetwork() = runBlocking {
+        val graph = open(person)
+        until { runBlocking { graph.battle.seenLeague("u") } == "gold" }
+        experience(
+            2600, "platinum",
+            """{"id":7,"kind":"league_up","payload":{"to":"platinum"},"created_at":"2026-12-20T09:20:00Z"}""",
+        )
+        answers["/rest/v1/rpc/mark_xp_events_seen"] =
+            MockResponse.Builder().code(204).headersDelay(20, TimeUnit.SECONDS).build()
+        now = { Instant.parse("2026-12-20T09:22:00Z") }
+        compose.onNodeWithText("Туры").performClick()
+        compose.onNodeWithText("Батл").performClick()
+        await("Новая лига!")
     }
 
     @Test fun aLeagueTheSiteHasCelebratedIsOnlyRemembered() = runBlocking {

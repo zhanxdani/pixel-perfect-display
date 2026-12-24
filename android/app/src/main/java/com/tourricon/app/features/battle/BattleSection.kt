@@ -104,8 +104,10 @@ class BattleSection(
         val events = xp.unseen
         if (events != null) {
             if (events.none { it.kind == LEAGUE_UP }) return null
-            // An achievement is not marked: the site says it.
-            quietly { api.markSeen(events.filter { it.kind == LEAGUE_UP || it.kind == LEAGUE_DOWN }.map { it.id }) }
+            // An achievement is not marked: the site says it. Nobody waits for the
+            // mark: the league is remembered, and who leaves now is not told again.
+            val leagues = events.filter { it.kind == LEAGUE_UP || it.kind == LEAGUE_DOWN }.map { it.id }
+            scope.launch { quietly { api.markSeen(leagues) } }
         }
         return catalog.leagues.first { it.code == xp.league }
     }
