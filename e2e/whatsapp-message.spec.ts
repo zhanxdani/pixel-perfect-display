@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { devices, expect, test, type Page } from "@playwright/test";
+import { extractCode } from "../supabase/functions/whatsapp-auth/code";
 import { mock } from "./support/esim";
 import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
 
@@ -153,6 +154,16 @@ test("the handshake: the verify token answers the challenge, another token is re
     await fetch(`${SUPABASE_URL}/functions/v1/whatsapp-auth/health`)
   ).json()) as Record<string, unknown>;
   expect(health).toEqual({ ok: true, configured: true, message_login: true, code_login: true });
+});
+
+test("the code is read out of the message, also when it begins with TR itself", () => {
+  const read = (code: string) => extractCode(`Вход на Tourricon: ${code}\nНе отправляйте это`);
+  expect(read("TR-7KQ4-M2XD")).toBe("7KQ4M2XD");
+  expect(read("TR-TR6V-1S4F")).toBe("TR6V1S4F");
+  expect(read("TR-TRTR-TRTR")).toBe("TRTRTRTR");
+  // Typed by hand: no dashes, small letters, O for 0 and l for 1.
+  expect(read("tr tr6vls4f")).toBe("TR6V1S4F");
+  expect(read("TR-TR6V-1S4")).toBeNull();
 });
 
 test.describe("a phone", () => {

@@ -466,7 +466,7 @@ GitHub Actions сверяет тексты, гоняет тесты и соби�
 - Шаги настройки и состояние — на странице `/admin/whatsapp`.
 
 - **Адреса:** `/admin/whatsapp`, `/login`
-- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/account/WhatsAppSection.tsx`, `src/components/admin/WhatsAppSetup.tsx`
+- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/code.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/account/WhatsAppSection.tsx`, `src/components/admin/WhatsAppSetup.tsx`
 - **Таблицы:** `whatsapp_accounts`, `whatsapp_login_requests`
 - **Функции базы:** `whatsapp_request_issue`, `whatsapp_request_confirm`, `whatsapp_request_poll`
 - **Edge-функции:** `whatsapp-auth`

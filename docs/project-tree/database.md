@@ -610,7 +610,7 @@ Supabase открывает каждую новую таблицу и функц
 - Номера и коды не пишутся в логи, код хранится как HMAC.
 - `/health` показывает, какой способ настроен.
 
-- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/admin/WhatsAppSetup.tsx`
+- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/code.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/admin/WhatsAppSetup.tsx`
 - **Функции базы:** `whatsapp_code_issue`, `whatsapp_code_sent`, `whatsapp_code_check`, `whatsapp_request_issue`, `whatsapp_request_confirm`, `whatsapp_request_poll`, `whatsapp_sign_in_identity`, `whatsapp_user_by_phone`, `whatsapp_user_by_bsuid`
 - **Edge-функции:** `whatsapp-auth`
 - **Флаг:** VITE_WHATSAPP_LOGIN

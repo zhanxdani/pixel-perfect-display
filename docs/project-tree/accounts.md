@@ -237,7 +237,7 @@
 - Перед включением входа надо решить, пускать ли платным кодом администратора и модератора: сейчас эта проверка есть только у входа сообщением.
 
 - **Адреса:** `/login`, `/admin/whatsapp`
-- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/admin/WhatsAppSetup.tsx`
+- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/code.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/auth/WhatsAppSignIn.tsx`, `src/components/admin/WhatsAppSetup.tsx`
 - **Таблицы:** `whatsapp_accounts`, `whatsapp_login_requests`, `whatsapp_auth_codes`
 - **Функции базы:** `whatsapp_request_issue`, `whatsapp_request_confirm`, `whatsapp_request_poll`, `whatsapp_sign_in_identity`, `my_whatsapp_status`, `unlink_whatsapp`
 - **Edge-функции:** `whatsapp-auth`
