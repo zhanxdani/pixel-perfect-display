@@ -250,9 +250,13 @@ class CheckinTest : ScreenTest() {
 
     @Test fun aHikeOfAnotherAccountGoesWhenItsPersonIsBack() {
         val graph = open(person.copy(user = SessionUser("other", "o@b.kg")))
+        fun inPhone() = runBlocking { graph.outbox.operations(ClaimQueue.KIND) }
         runBlocking { graph.battle.claims.add(draft, picture) }
-        until { graph.battle.claims.pending.value.singleOrNull()?.refusal != null }
+        until { inPhone().single().failedAt != null }
+        compose.waitForIdle()
         assertFalse(sent.containsKey("/rest/v1/rpc/submit_xp_claim"))
+        // Where and when somebody hiked is not shown to another person.
+        assertEquals(emptyList<PendingClaim>(), graph.battle.claims.pending.value)
 
         answer(
             "/auth/v1/token",
@@ -262,7 +266,7 @@ class CheckinTest : ScreenTest() {
             graph.sessions.signOut()
             graph.sessions.signIn("a@b.kg", "secret")
         }
-        until { sent.containsKey("/rest/v1/rpc/submit_xp_claim") && graph.battle.claims.pending.value.isEmpty() }
+        until { sent.containsKey("/rest/v1/rpc/submit_xp_claim") && inPhone().isEmpty() }
     }
 
     @Test fun whatARefusalLeavesToDo() {

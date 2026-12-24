@@ -210,6 +210,21 @@ enum ClaimQueue {
         outbox.register(kind) { operation in try await send(operation, backend: backend) }
     }
 
+    /// The person's claims that are still in the phone. One made in another
+    /// account waits for its person (`signedIn`) and is not shown: the place and
+    /// the day are theirs. One this version cannot read says nothing of anybody.
+    @MainActor
+    static func waiting(of userID: String?, in outbox: Outbox) -> [OutboxItem] {
+        // The counts are what a screen observes: operations() reads the file.
+        _ = outbox.pendingCount(kind)
+        _ = outbox.rejected[kind]
+        guard let userID else { return [] }
+        return outbox.operations(kind).filter { item in
+            guard let claim = try? JSONDecoder().decode(ClaimPayload.self, from: item.payload) else { return true }
+            return claim.userID == userID
+        }
+    }
+
     /// Somebody signed in: the claims refused because another account was
     /// signed in are sent now, and so are those that waited for a sign-in.
     @MainActor

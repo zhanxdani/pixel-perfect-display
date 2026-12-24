@@ -19,11 +19,12 @@ struct BattleRoot: View {
     @State private var newLeague: (code: String, name: String)?
 
     var body: some View {
+        let claims = ClaimQueue.waiting(of: session.user?.id.uuidString.lowercased(), in: outbox)
         BattleHomeView(
             model: model,
             signedIn: session.isSignedIn,
-            waitingClaims: outbox.pendingCount(ClaimQueue.kind),
-            refusedClaims: outbox.rejected[ClaimQueue.kind] ?? 0,
+            waitingClaims: claims.filter { $0.failedAt == nil }.count,
+            refusedClaims: claims.filter { $0.failedAt != nil }.count,
             onCheckin: { gate.require("auth.reason.hike") { checkin = true } },
             onJoin: { gate.require(nil) { joining = true } },
             onSite: { navigator.open(.web(path: $0)) },

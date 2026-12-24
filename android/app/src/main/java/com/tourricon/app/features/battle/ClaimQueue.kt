@@ -128,11 +128,13 @@ class ClaimQueue(private val outbox: Outbox, private val api: ClaimApi, private 
     private val user get() = sessions.session.value?.user?.id
 
     /**
-     * What is still in the phone, newest first. A hike made in another account
-     * is shown too: it is not sent, and the person decides what to do with it.
+     * The person's hikes that are still in the phone, newest first. One made in
+     * another account waits for its person ([signedIn]) and is not shown: the
+     * place and the day are theirs.
      */
     val pending: StateFlow<List<PendingClaim>> = combine(outbox.watch(KIND), sessions.session) { items, session ->
-        if (session == null) emptyList() else items.map(PendingClaim::of).sortedByDescending { it.at }
+        val user = session?.user?.id ?: return@combine emptyList()
+        items.map(PendingClaim::of).filter { it.draft == null || it.draft.author == user }.sortedByDescending { it.at }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Called once, when the app starts; [onSent] comes when the server has taken a hike. */

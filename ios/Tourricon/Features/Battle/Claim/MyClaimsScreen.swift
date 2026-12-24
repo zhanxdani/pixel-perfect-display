@@ -57,9 +57,7 @@ struct MyClaimsScreen: View {
     }
 
     private var waitingClaims: [OutboxItem] {
-        _ = outbox.pendingCount(ClaimQueue.kind)
-        _ = outbox.rejected[ClaimQueue.kind]
-        return outbox.operations(ClaimQueue.kind)
+        ClaimQueue.waiting(of: session.user?.id.uuidString.lowercased(), in: outbox)
     }
 
     private func load() async {

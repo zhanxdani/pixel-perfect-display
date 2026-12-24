@@ -167,6 +167,21 @@ import Testing
         #expect(ClaimDelivery.state(of: id, in: outbox, online: true) == .sent)
     }
 
+    @Test func whatWaitsIsShownToItsPersonOnly() async throws {
+        let bench = OutboxTests.Bench()
+        let outbox = bench.outbox()
+        bench.online = false
+        ClaimQueue.register(in: outbox, backend: FakeBackend())
+        let mine = try enqueue(in: outbox)
+        let theirs = try enqueue(in: outbox, userID: "u2")
+
+        // The place and the day of a hike are the person's own.
+        #expect(ClaimQueue.waiting(of: "u1", in: outbox).map(\.id) == [mine])
+        #expect(ClaimQueue.waiting(of: "u2", in: outbox).map(\.id) == [theirs])
+        #expect(ClaimQueue.waiting(of: nil, in: outbox).isEmpty)
+        #expect(outbox.pendingCount(ClaimQueue.kind) == 2)
+    }
+
     @Test func whatARefusalLeavesToDo() {
         for code in ["xp_claims_off", "xp_claims_banned", "xp_claim_account_young", "xp_claim_account_unverified",
                      "xp_claims_pending_limit", "xp_claims_week_limit", "app_photo_upload", "app_send_failed", "a_new_rule"] {

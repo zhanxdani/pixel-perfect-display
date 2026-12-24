@@ -46,6 +46,8 @@ class SignOutTest : ScreenTest() {
         "hike" to setOf("reminded", "card.dismissed"),
         "push" to setOf("owner", "marks"),
         "appearance" to emptySet(),
+        // The version of the app the phone was told about.
+        "updates" to emptySet(),
         // The session itself: SessionStore forgets it, SessionStoreTest checks.
         "session" to emptySet(),
     )
