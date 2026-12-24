@@ -16,11 +16,11 @@ import {
   rememberLang,
   SITE_LANGS,
   stripLang,
+  useDictionary,
   useLang,
-  useT,
   type SiteLang,
 } from "@/i18n";
-import { hasCabinetLang, setCabinetLang, useCabinetLang, useCabinetT } from "@/i18n/cabinet";
+import { hasCabinetLang, setCabinetLang, useCabinetLang } from "@/i18n/cabinet";
 import { useAuth } from "@/lib/auth";
 import {
   CURRENCIES,
@@ -99,15 +99,15 @@ export function LanguageSwitch({
 }) {
   const pageLang = useLang();
   const cabinetLang = useCabinetLang();
-  const pageT = useT();
-  const cabinetT = useCabinetT();
   const { user } = useAuth();
   const { path, href, go } = useLanguageLinks();
   // The tour editor and the profile of the tour operator's cabinet (src/i18n/cabinet.ts):
   // one address for every language, so the choice changes the page in place.
   const inCabinet = hasCabinetLang(path);
   const lang = inCabinet ? cabinetLang : pageLang;
-  const t = inCabinet ? cabinetT : pageT;
+  // One dictionary, not both: the cabinet's language is Russian on every other
+  // page, and asking for its texts would load them for everyone.
+  const t = useDictionary(lang);
   const currency = useCurrency();
 
   if (isRussianOnly(path) && !inCabinet) return null;

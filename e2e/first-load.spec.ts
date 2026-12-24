@@ -27,10 +27,8 @@ for (const [lang, path] of [
     await page.goto(path);
     // The page is taken over by the browser: the ram's button is drawn there only.
     await expect(page.getByTestId("kochkor-button")).toBeVisible();
-    expect(files).toContain(lang);
-    // The dev server gives whole modules, the staff's Russian ones among them:
-    // that no Russian texts come with a translated page is seen in the build.
-    for (const other of ["en", "ky"]) if (other !== lang) expect(files).not.toContain(other);
+    await page.waitForLoadState("networkidle");
+    expect([...files]).toEqual([lang]);
   });
 }
 
