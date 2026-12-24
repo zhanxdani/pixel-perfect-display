@@ -54,7 +54,7 @@ import {
   type AdminGroupId,
   type AdminSection,
 } from "@/lib/staff";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { cn } from "@/lib/utils";
 
 /*
@@ -185,18 +185,18 @@ export function useAdminNav() {
     const list = sections.filter((s) => s.group === id);
     return {
       id,
-      title: ru.admin.shell.groups[id],
+      title: staffTexts.admin.shell.groups[id],
       sections: list,
       count: list.reduce((n, s) => n + (counts[s.to] ?? 0), 0),
     };
   }).filter((g) => g.sections.length > 0);
 
-  const g = ru.admin.shell.groups;
-  const m = ru.admin.moderatorOverview;
+  const g = staffTexts.admin.shell.groups;
+  const m = staffTexts.admin.moderatorOverview;
   const all: WaitingItem[] = [
     {
       key: "pending",
-      label: ru.admin.nav.moderation,
+      label: staffTexts.admin.nav.moderation,
       group: g.moderation,
       count: pendingTours,
       icon: ClipboardCheck,
@@ -223,7 +223,7 @@ export function useAdminNav() {
     },
     {
       key: "contests",
-      label: ru.admin.shell.waitingContests,
+      label: staffTexts.admin.shell.waitingContests,
       group: g.moderation,
       count: contestsWaiting,
       icon: Trophy,
@@ -232,7 +232,7 @@ export function useAdminNav() {
     },
     {
       key: "contestComments",
-      label: ru.admin.moderatorOverview.contestComments,
+      label: staffTexts.admin.moderatorOverview.contestComments,
       group: g.moderation,
       count: contestComments,
       icon: MessageCircle,
@@ -241,7 +241,7 @@ export function useAdminNav() {
     },
     {
       key: "claims",
-      label: ru.admin.nav.xpClaims,
+      label: staffTexts.admin.nav.xpClaims,
       group: g.moderation,
       count: claimsWaiting,
       icon: Mountain,
@@ -250,7 +250,7 @@ export function useAdminNav() {
     },
     {
       key: "unanswered",
-      label: ru.admin.shell.waitingUnanswered,
+      label: staffTexts.admin.shell.waitingUnanswered,
       group: g.demand,
       count: admin ? unanswered : 0,
       icon: CalendarClock,
@@ -259,7 +259,7 @@ export function useAdminNav() {
     },
     {
       key: "chat",
-      label: ru.admin.shell.waitingChat,
+      label: staffTexts.admin.shell.waitingChat,
       group: g.demand,
       count: teamWaiting,
       icon: MessageSquareWarning,
@@ -268,7 +268,7 @@ export function useAdminNav() {
     },
     {
       key: "shop",
-      label: ru.admin.nav.shop,
+      label: staffTexts.admin.nav.shop,
       group: g.shop,
       count: shopWaiting,
       icon: Backpack,
@@ -277,7 +277,7 @@ export function useAdminNav() {
     },
     {
       key: "hotels",
-      label: ru.admin.nav.hotels,
+      label: staffTexts.admin.nav.hotels,
       group: g.shop,
       count: hotelsWaiting,
       icon: BedDouble,
@@ -286,7 +286,7 @@ export function useAdminNav() {
     },
     {
       key: "esim",
-      label: ru.admin.shell.waitingEsim,
+      label: staffTexts.admin.shell.waitingEsim,
       group: g.shop,
       count: esimWaiting,
       icon: Smartphone,
@@ -295,7 +295,7 @@ export function useAdminNav() {
     },
     {
       key: "partners",
-      label: ru.admin.nav.partnerRequests,
+      label: staffTexts.admin.nav.partnerRequests,
       group: g.shop,
       count: partnerRequestsNew,
       icon: MailOpen,

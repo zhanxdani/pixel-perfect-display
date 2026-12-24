@@ -1732,7 +1732,7 @@
               "docs/moderators.md",
               "src/lib/staff.ts",
               "src/components/admin/AdminNav.tsx",
-              "src/i18n/ru.ts"
+              "src/i18n/staffTexts.ts"
             ],
             "related": ["role-admin", "find-tour"],
             "color": 6

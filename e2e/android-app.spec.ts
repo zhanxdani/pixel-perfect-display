@@ -49,6 +49,11 @@ test("«Удаление аккаунта» in three languages: the steps, the w
   const steps = page.getByRole("region", { name: "Как удалить аккаунт" }).getByRole("listitem");
   await expect(steps).toHaveCount(3);
   await expect(steps.nth(2)).toContainText("«удалить»");
+  // Both apps, the sign-in the iPhone app has, and the phones notifications go to.
+  const main = page.getByRole("main");
+  await expect(main).toContainText("в приложениях Tourricon для iPhone и Android");
+  await expect(steps.nth(0)).toContainText("Google, Apple, Telegram или WhatsApp");
+  await expect(main).toContainText("подписки на уведомления в браузере и на телефоне");
   await expect(page.getByRole("link", { name: "Перейти к удалению" })).toHaveAttribute(
     "href",
     "/account/profile#delete-account",
@@ -78,6 +83,9 @@ test("«Удаление аккаунта» in three languages: the steps, the w
     "href",
     "/en/account/profile#delete-account",
   );
+  await expect(main).toContainText("in the Tourricon apps for iPhone and Android");
+  await expect(main).toContainText("Google, Apple, Telegram or WhatsApp");
+  await expect(main).toContainText("notification subscriptions in the browser and on the phone");
 
   await open(page, "/ky/delete-account");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tourricon аккаунтун өчүрүү");
@@ -85,6 +93,9 @@ test("«Удаление аккаунта» in three languages: the steps, the w
     "href",
     "/ky/account/profile#delete-account",
   );
+  await expect(main).toContainText("iPhone жана Android үчүн Tourricon тиркемелеринде");
+  await expect(main).toContainText("Google, Apple, Telegram же WhatsApp");
+  await expect(main).toContainText("браузердеги жана телефондогу билдирүүлөргө жазылуулар");
 
   const sitemap = await (await page.request.get(`${APP_URL}/sitemap-pages.xml`)).text();
   for (const path of ["/delete-account", "/en/delete-account", "/ky/delete-account"]) {
@@ -153,7 +164,16 @@ test.describe("the app's page", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");
     await expect(footer(page)).toHaveCount(0);
 
+    // Open in Russian only: search is told of no other language.
     flag("all");
+    sql("update public.site_flags set langs = array['ru'] where key = 'android_app'");
+    await open(page, "/app");
+    const versions = page.locator("link[rel='alternate'][hreflang]");
+    await expect(versions).toHaveCount(2);
+
+    flag("all");
+    await open(page, "/app");
+    await expect(versions).toHaveCount(4);
     await open(page, "/");
     await footer(page).click();
     await expect(page).toHaveURL(/\/app$/);

@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { CardGridSkeleton, ListSkeleton } from "@/components/Skeletons";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { TourCatalogCard } from "@/components/tours/TourCatalogCard";
 import { count, formatDateIn, formatRatingIn, routeTo, useLang, useT } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";

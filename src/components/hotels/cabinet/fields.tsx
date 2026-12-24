@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { HOTEL_LIMITS, type HotelAmenity } from "@/lib/hotelCabinet";
 import { cn } from "@/lib/utils";
 
@@ -81,7 +82,7 @@ export function ConfirmDialog({
   title,
   text,
   confirm,
-  cancel = ru.hotelCabinet.cancel,
+  cancel = staffTexts.hotelCabinet.cancel,
   pending = false,
   onConfirm,
 }: {
@@ -226,7 +227,7 @@ export function Translations({
   descriptionMax: number;
   onChange: (key: keyof Translated, value: string) => void;
 }) {
-  const t = ru.hotelCabinet.form;
+  const t = staffTexts.hotelCabinet.form;
   // The whole form comes here: only the translations count.
   const [opened, setOpened] = useState(
     () => !!(value.title_en || value.title_ky || value.description_en || value.description_ky),
@@ -288,7 +289,9 @@ export function Translations({
 export function Counter({ text, max }: { text: string; max: number }) {
   return (
     <span className="self-end text-[13px] tabular-nums text-muted-foreground">
-      {ru.hotelCabinet.form.count.replace("{n}", String(text.length)).replace("{max}", String(max))}
+      {staffTexts.hotelCabinet.form.count
+        .replace("{n}", String(text.length))
+        .replace("{max}", String(max))}
     </span>
   );
 }

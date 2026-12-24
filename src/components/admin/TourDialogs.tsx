@@ -20,11 +20,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { adminErrorMessage, useDeleteTour, useRejectTour, useSetTourHidden } from "@/lib/admin";
 import { REJECTION_CODES, type RejectionCode } from "@/lib/tourRejection";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin;
+const t = staffTexts.admin;
 /** The note's limit: admin_reject_tour's (500). */
 const MAX_NOTE = 500;
 

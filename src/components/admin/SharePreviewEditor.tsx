@@ -3,8 +3,9 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import siteImage from "@/assets/hero-kyrgyzstan.jpg";
 import { AdminPageHeader } from "@/components/admin/AdminUi";
 import { FormAlert, SubmitButton } from "@/components/auth/AuthForm";
-import { dictionary, type SiteLang } from "@/i18n";
+import { type SiteLang, useDictionary } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { MediaFileError } from "@/lib/livingHome";
 import { PRODUCTION_ORIGIN } from "@/lib/site";
@@ -22,7 +23,7 @@ import {
 } from "@/lib/sharePreview";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.share;
+const t = staffTexts.admin.share;
 
 const LANGS: { lang: SiteLang; label: string }[] = [
   { lang: "ru", label: "Русский" },
@@ -96,7 +97,7 @@ export function SharePreviewEditor({ data }: { data: SharePreviewRow | null }) {
     }
   };
 
-  const fallback = dictionary(lang).seo.pages.home;
+  const fallback = useDictionary(lang).seo.pages.home;
   const previewTitle = draft[`title_${lang}`].trim() || fallback.title;
   const previewDescription = draft[`description_${lang}`].trim() || fallback.description;
 

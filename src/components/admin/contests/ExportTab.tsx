@@ -2,12 +2,12 @@ import { Download, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { button, Card } from "@/components/admin/contests/ContestAdminUi";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage } from "@/lib/contests";
 import { downloadContestCsv, useContestEmailStats, type AdminContest } from "@/lib/contestsAdmin";
 import type { ContestEmailStatus } from "@/types/contests";
 
-const t = ru.admin.contests.export;
+const t = staffTexts.admin.contests.export;
 const EMAIL_STATUSES: ContestEmailStatus[] = ["sent", "pending", "sending", "failed", "skipped"];
 
 /** The CSV of all entries (logged) and how the contest's emails are doing. */

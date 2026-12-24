@@ -110,12 +110,16 @@ export const BATTLE_REGION_CODES: readonly BattleRegionCode[] = BATTLE_MAP.regio
 export const isBattleRegionCode = (v: unknown): v is BattleRegionCode =>
   BATTLE_REGION_CODES.includes(v as BattleRegionCode);
 
-/** The full names of the regions: «Нарынская область», not «Нарын». */
+/**
+ * The full names of the regions: «Нарынская область», not «Нарын». The same as
+ * public.battle_regions has (e2e/battle-map.spec.ts compares them): the ranking
+ * takes its names from there, the map and the feed from here.
+ */
 export const BATTLE_REGION_NAMES: Record<BattleRegionCode, { ru: string; en: string; ky: string }> =
   {
-    bishkek: { ru: "Бишкек", en: "Bishkek", ky: "Бишкек шаары" },
-    osh_city: { ru: "Ош (город)", en: "Osh (city)", ky: "Ош шаары" },
-    chui: { ru: "Чуйская область", en: "Chuy Region", ky: "Чүй облусу" },
+    bishkek: { ru: "Бишкек", en: "Bishkek", ky: "Бишкек" },
+    osh_city: { ru: "Ош (город)", en: "Osh (city)", ky: "Ош (шаар)" },
+    chui: { ru: "Чуйская область", en: "Chüy Region", ky: "Чүй облусу" },
     issyk_kul: { ru: "Иссык-Кульская область", en: "Issyk-Kul Region", ky: "Ысык-Көл облусу" },
     naryn: { ru: "Нарынская область", en: "Naryn Region", ky: "Нарын облусу" },
     talas: { ru: "Таласская область", en: "Talas Region", ky: "Талас облусу" },

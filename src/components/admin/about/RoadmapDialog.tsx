@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatDateIn } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   EMPTY_ROADMAP_ITEM,
   ROADMAP_CATEGORIES,
@@ -30,7 +31,7 @@ import {
 import { errorText } from "@/lib/errors";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.about.roadmap;
+const t = staffTexts.admin.about.roadmap;
 const f = t.form;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 

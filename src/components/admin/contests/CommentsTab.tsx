@@ -10,7 +10,7 @@ import {
 } from "@/components/admin/contests/ContestAdminUi";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { ListSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatDateTime } from "@/lib/admin";
 import { contestPhotoUrl } from "@/lib/contests";
 import {
@@ -22,8 +22,8 @@ import {
 import { cn } from "@/lib/utils";
 import type { ContestCommentAction, ContestCommentStatus } from "@/types/contests";
 
-const t = ru.admin.contests.comments;
-const ct = ru.admin.contests;
+const t = staffTexts.admin.contests.comments;
+const ct = staffTexts.admin.contests;
 
 const commentTone: Record<ContestCommentStatus, "muted" | "warning" | "destructive"> = {
   published: "muted",

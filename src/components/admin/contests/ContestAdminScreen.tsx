@@ -15,7 +15,7 @@ import { ModerationTab } from "@/components/admin/contests/ModerationTab";
 import { ResultsTab } from "@/components/admin/contests/ResultsTab";
 import { VotesTab } from "@/components/admin/contests/VotesTab";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   formatBishkekDateTime,
   useAdminContest,
@@ -30,7 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { isAdminProfile } from "@/lib/staff";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.contests;
+const t = staffTexts.admin.contests;
 
 type ContestTab = ContestAdminTab;
 

@@ -3,7 +3,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader, getResponseHeader } from "@tanstack/react-start/server";
 import { useRouterState } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
-import { useLang, type SiteLang } from "@/i18n";
+import { SITE_LANGS, useLang, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { BUCKET_ATTR, bucketFromCookie, bucketSlot, parseBucket } from "@/lib/bucket";
 import { isMissingFunction, rpc } from "@/lib/rpc";
@@ -80,7 +80,7 @@ const STALE = 60_000;
  * keeps what it knew and asks again, so an open section does not close over
  * what a visitor is filling in because the network blinked.
  */
-const readSiteFlags = (): Promise<SiteFlagsAnswer> =>
+export const readSiteFlags = (): Promise<SiteFlagsAnswer> =>
   rpc<SiteFlagsAnswer>("get_site_flags").catch((e: unknown) => {
     if (isMissingFunction(e)) return {};
     throw e;
@@ -101,20 +101,43 @@ const LOADER_FLAGS_TIMEOUT_MS = 1500;
  * header has already made, so a click on a filter asks nothing again.
  *
  * That query asks four times before it gives up, about 7 seconds: the loader
- * does not wait for it. Not read, or not in time — «none» for this page's
- * loader only; the page has the query itself.
+ * does not wait for it. Not read, or not in time — null, «not known», for this
+ * page's loader only; the page has the query itself. Null is not «none»: a
+ * page does not tell the robots to forget it because the network blinked
+ * (searchLangs, health audit HA-0096).
  */
-export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer> {
+export async function loadSiteFlags(queryClient?: QueryClient): Promise<SiteFlagsAnswer | null> {
   if (typeof window === "undefined" || !queryClient) {
-    return serverCached("site-flags", readSiteFlags).catch(() => ({}));
+    return serverCached("site-flags", readSiteFlags).catch(() => null);
   }
-  const flags = await loaderRead({
+  return loaderRead({
     queryKey: KEY,
     read: () => queryClient.ensureQueryData({ queryKey: KEY, queryFn: readSiteFlags }),
     timeoutMs: LOADER_FLAGS_TIMEOUT_MS,
     label: "site flags",
   });
-  return flags ?? {};
+}
+
+/** The languages a rollout flag is open to every visitor in. */
+export function openLangs(flags: SiteFlagsAnswer, key: FlagKey): readonly SiteLang[] {
+  const flag = flags[key];
+  if (flag?.audience !== "all") return [];
+  return flag.langs?.length ? SITE_LANGS.filter((l) => flag.langs!.includes(l)) : SITE_LANGS;
+}
+
+/**
+ * The languages in which search may show a page behind a rollout flag, from
+ * the answer of the page's loader: those the flag is open to every visitor
+ * in. The flags could not be read (null): every language — the page stays as
+ * the robots know it, and the next visit says for sure. No loader's answer at
+ * all (undefined: the page failed): none.
+ */
+export function searchLangs(
+  flags: SiteFlagsAnswer | null | undefined,
+  key: FlagKey,
+): readonly SiteLang[] {
+  if (flags === undefined) return [];
+  return flags ? openLangs(flags, key) : SITE_LANGS;
 }
 
 /**

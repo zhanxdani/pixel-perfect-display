@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatWa, waLink } from "@/lib/contactLinks";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  * with their facts and photos, the dialog of a decision.
  */
 
-const t = ru.admin.shop;
+const t = staffTexts.admin.shop;
 
 /** The filter's pills over a list. */
 export function Filters<V extends string>({

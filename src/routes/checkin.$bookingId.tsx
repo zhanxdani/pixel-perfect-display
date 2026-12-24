@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { RequireRole } from "@/components/auth/RequireRole";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { dbErrorMessage } from "@/i18n/errors";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -18,11 +18,11 @@ import {
   type Participant,
   type ParticipantsList,
 } from "@/lib/participants";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 
-const t = ru.cabinet.organizer.checkin;
-const common = ru.cabinet.organizer.participants;
+const t = staffTexts.organizer.checkin;
+const common = staffTexts.organizer.participants;
 
 /**
  * What the QR code of a traveller's ticket opens (docs/departures.md, «Отметка
@@ -31,7 +31,7 @@ const common = ru.cabinet.organizer.participants;
  * a booking, gets the same answer, with nothing about the booking.
  */
 export const Route = createFileRoute("/checkin/$bookingId")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.organizer.checkin.title} — Tourricon`),
   component: () => (
     <RequireRole need="user">
       <div className="container-page section-y">

@@ -310,9 +310,33 @@ test("a traveller joins, changes the settings and shares", async ({ page }) => {
   await page.getByTestId("battle-share").click();
   await expect(page.getByRole("heading", { name: "Поделиться батлом" })).toBeVisible();
   await expect(page.getByText("Я за Нарынскую область в Батле областей Tourricon")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Картинка для публикации" })).toBeVisible({
-    timeout: 15_000,
-  });
+  const picture = page.getByRole("img", { name: "Картинка для публикации" });
+  await expect(picture).toBeVisible({ timeout: 15_000 });
+  // Its QR is the invitation of the one who shares (docs/xp.md, «Приглашения»):
+  // the same picture drawn with that link, byte for byte.
+  const same = await picture.evaluate(
+    async (img, o) => {
+      const m = await import("/src/lib/xpImage.ts" as string);
+      const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer()).join();
+      const shown = await bytes(await (await fetch((img as HTMLImageElement).src)).blob());
+      const draw = async (inviteUrl: string) =>
+        bytes(await m.drawBattleImage({ ...o, format: "story", inviteUrl }));
+      const origin = window.location.origin;
+      return {
+        invitation: shown === (await draw(`${origin}/u/${o.nick}?ref=1`)),
+        page: shown === (await draw("https://tourricon.com/battle")),
+      };
+    },
+    {
+      lang: "ru",
+      regionCode: "naryn",
+      regionName: "Нарынская область",
+      place: 2,
+      seasonName: "Зима 2027",
+      nick: nick(JOINER.n),
+    },
+  );
+  expect(same).toEqual({ invitation: true, page: false });
   await page.keyboard.press("Escape");
 
   // Leaving: out of the ranking, the experience stays.

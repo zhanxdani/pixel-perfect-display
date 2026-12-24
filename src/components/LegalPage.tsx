@@ -13,12 +13,18 @@ import { nextEditionDate, nextEditionInForce } from "@/lib/legalEdition";
  * edition adds (`upcoming`, src/lib/legalEdition.ts) is shown apart and
  * listed on top until it is in force, then it is part of the text.
  */
-export function LegalPage({ doc }: { doc: "terms" | "privacy" }) {
+export function LegalPage({
+  doc,
+  sections,
+}: {
+  doc: "terms" | "privacy";
+  /** The text (src/i18n/legal/): it comes with the page, not with every page's dictionary. */
+  sections: readonly LegalSection[];
+}) {
   const dict = useT();
   const lang = useLang();
   const t = dict.legal;
   const title = dict.pages[doc].title;
-  const sections: readonly LegalSection[] = t[doc];
   const draft = t.isDraft[doc];
   const changing = sections.some((s) => s.upcoming);
   const inForce = nextEditionInForce();

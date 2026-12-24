@@ -1,10 +1,11 @@
 import { BadgePercent } from "lucide-react";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatPrice } from "@/lib/organizer";
 import type { LeagueDiscountSnapshot } from "@/lib/leagueRewards";
 import { put } from "./text";
 
-const t = ru.leagueDiscounts;
+const t = staffTexts.leagueDiscounts;
 
 /**
  * The lines of a booking's league discount, as the organizer reads them in

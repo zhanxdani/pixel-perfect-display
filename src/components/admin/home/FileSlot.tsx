@@ -2,11 +2,11 @@ import { FileVideo, ImageOff, Loader2, Upload, X } from "lucide-react";
 import { useId, useRef, type ReactNode } from "react";
 import { rowButton } from "@/components/admin/AdminUi";
 import { Progress } from "@/components/ui/progress";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { cn } from "@/lib/utils";
 import type { SlotState } from "@/components/admin/home/slot";
 
-const t = ru.admin.home;
+const t = staffTexts.admin.home;
 
 export function FileSlot({
   name,

@@ -5,8 +5,37 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+
+/**
+ * «virtual:language-files»: the browser's file with the texts of each language
+ * (src/i18n/<lang>.ts), for the server, which asks for the page's one in the
+ * headers of the answer (src/server.ts). The browser's part of the site is
+ * built before the server's; in development there are no such files.
+ */
+function languageFiles(): Plugin {
+  const ID = "virtual:language-files";
+  const files: Record<string, string> = {};
+  return {
+    name: "tourricon:language-files",
+    sharedDuringBuild: true,
+    resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
+    load: (id) => (id === `\0${ID}` ? `export default ${JSON.stringify(files)};` : undefined),
+    generateBundle(_, bundle) {
+      if (this.environment.name !== "client") return;
+      for (const file of Object.values(bundle)) {
+        if (file.type !== "chunk") continue;
+        for (const id of file.moduleIds) {
+          const lang = /\/src\/i18n\/(ru|en|ky)\.ts$/.exec(id)?.[1];
+          if (lang) files[lang] = `/${file.fileName}`;
+        }
+      }
+      if (Object.keys(files).length !== 3)
+        this.error(`Expected a file for each language, got ${JSON.stringify(files)}`);
+    },
+  };
+}
 
 export default defineConfig(({ command, mode }) => {
   // VITE_* from .env and the environment go into the server bundle too: the
@@ -73,6 +102,7 @@ export default defineConfig(({ command, mode }) => {
           ]
         : []),
       viteReact(),
+      languageFiles(),
     ],
   };
 });

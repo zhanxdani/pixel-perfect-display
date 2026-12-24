@@ -3,8 +3,7 @@ import { notFound } from "@tanstack/react-router";
 import type { SiteLang } from "@/i18n";
 import { fetchHotel, fetchHotels, knownHotel, type HotelsSearch } from "@/lib/hotels";
 import { fetchRegions } from "@/lib/organizer";
-import { hotelsListed } from "@/lib/pageSeo";
-import { loadSiteFlags } from "@/lib/siteFlags";
+import { loadSiteFlags, openLangs } from "@/lib/siteFlags";
 
 /*
  * The loaders of /hotels and /hotels/<address> in three languages
@@ -43,6 +42,6 @@ export async function loadHotelPage(
     fetchHotel(slug, lang, dates).catch(() => undefined),
     reading,
   ]);
-  if (hotel === null && hotelsListed(flags, lang)) throw notFound();
+  if (hotel === null && flags && openLangs(flags, "hotels").includes(lang)) throw notFound();
   return { hotel, flags };
 }

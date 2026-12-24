@@ -7,7 +7,7 @@ import { AdminPageHeader, Tag, table, TableMessage } from "@/components/admin/Ad
 import { TrendChart, type TrendPoint } from "@/components/charts/TrendChart";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { StatsSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   activeRules,
   alertsLevel,
@@ -34,13 +34,13 @@ import {
 } from "@/lib/health";
 import { RELEASE } from "@/lib/release";
 import { isMissingFunction } from "@/lib/rpc";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.health;
+const t = staffTexts.admin.health;
 
 export const Route = createFileRoute("/admin/health")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.health.title} — Tourricon`),
   component: HealthPage,
 });
 

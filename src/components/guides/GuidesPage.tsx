@@ -20,7 +20,11 @@ export function GuidesPage({ lang, initial }: { lang: SiteLang; initial: Guide[]
   // The article the address names, opened once the page is in the browser.
   const [fromHash, setFromHash] = useState<string | null>(null);
   useEffect(() => {
-    setFromHash(decodeURIComponent(window.location.hash.slice(1)) || null);
+    try {
+      setFromHash(decodeURIComponent(window.location.hash.slice(1)) || null);
+    } catch {
+      // An address cut in the middle of a letter (#%E0): the articles, none opened.
+    }
   }, []);
 
   if (!on) return <NotFoundPage />;

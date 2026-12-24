@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { EyeOff } from "lucide-react";
 import { useState } from "react";
-import { Tabs } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TelegramLogo } from "@/components/auth/TelegramButton";
 import { useShowChosen } from "@/components/hotels/cabinet/forms";
 import { HotelCalendarTab } from "@/components/hotels/cabinet/HotelCalendar";
@@ -20,7 +20,7 @@ import { warnClass } from "@/components/hotels/styles";
 import { HotelsClosed } from "@/components/hotels/HotelsGate";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
 import { TelegramConnectDialog } from "@/components/telegram/TelegramConnectDialog";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   HOTEL_REQUEST_STATUSES,
   useMyHotelState,
@@ -39,7 +39,7 @@ import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
  * but the requests.
  */
 
-const t = ru.hotelCabinet;
+const t = staffTexts.hotelCabinet;
 
 export function HotelCabinetPage({ search, go }: { search: HotelCabinetSearch; go: GoTo }) {
   const state = useMyHotelState();
@@ -113,7 +113,7 @@ function Cabinet({
 
       {open ? (
         <div ref={tabs} className="mt-6">
-          <Tabs<HotelCabinetTab>
+          <SegmentedTabs<HotelCabinetTab>
             value={tab}
             onChange={(next) => go(next === "items" ? {} : { tab: next }, true)}
             items={HOTEL_CABINET_TABS.map((value) => ({

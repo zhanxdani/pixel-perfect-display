@@ -60,7 +60,7 @@
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Данные   | `src/lib/trash.ts`                                                                                                                                                                         |
 | Страницы | `src/routes/admin.trash.tsx`, `src/components/trash/TrashList.tsx` (`TrashList`, `OwnerTrash`), `src/routes/organizer._cabinet.tours.index.tsx`, `src/components/shop/ShopCabinetPage.tsx` |
-| Тексты   | `trash.*` и окна удаления в `src/i18n/ru.ts`                                                                                                                                               |
+| Тексты   | `trash.*` и окна удаления в `src/i18n/staffTexts.ts`                                                                                                                                       |
 | Telegram | `supabase/functions/telegram-notify/templates.ts` (`tour_purge_soon`), `shop.ts` (`shop_item_purge_soon`), `trash.ts` (файлы)                                                              |
 | Тесты    | `supabase/tests/cc_trash_test.sql`, `supabase/tests/cc_trash_fixes_test.sql`, `supabase/tests/cc_trash_retry_test.sql`, `e2e/trash.spec.ts`, `e2e/trash-rules.spec.ts`                     |
 

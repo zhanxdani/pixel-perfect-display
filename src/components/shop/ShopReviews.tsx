@@ -1,7 +1,7 @@
 import { CircleCheck, Star } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { FormAlert, SubmitButton } from "@/components/auth/AuthForm";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { ReviewReportButton, ReviewReportDialog } from "@/components/reviews/ReviewReport";
 import { StarRatingInput } from "@/components/reviews/StarRatingInput";
 import {

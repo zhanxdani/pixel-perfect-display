@@ -86,7 +86,7 @@
 
 **Политики RLS** — отдельные, только на `select`, с `(select public.is_moderator())`: `tours moderator read`, `organizers moderator read`, `tour_translations moderator read`, `tour_day_translations moderator read`, `organizer_translations moderator read`, `contests moderator read`, `contest entries moderator read`, `contest comments moderator read`, `contest reports moderator read`. Фото туров, дни и места следуют за политиками `tours`. Политики с записью (`… admin all` у переводов), журнал, письма конкурсов, медиа сайта, hero, партнёры, «О нас» и eSIM не расширены. Файлы туров и работ конкурсов лежат в публичных бакетах и открываются по публичной ссылке — политики `storage.objects` не нужны. `contest_is_admin()` по-прежнему используют политики голосов, событий и файлов конкурсов — модератору они не нужны.
 
-**Ошибки** (`код: русский текст`, английские и кыргызские тексты — в `src/i18n/errors.ts`):
+**Ошибки** (`код: русский текст`, английские и кыргызские тексты — в `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`):
 
 | Код                          | Текст                                                          | Функции                                          | `hint`            |
 | ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ----------------- |

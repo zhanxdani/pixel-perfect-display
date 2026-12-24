@@ -566,7 +566,7 @@ const reveal = useReveal<HTMLElement>();
 
 ## Ошибки
 
-Коды ошибок (`'код: Русский текст'`, английский — в `src/i18n/errors.ts`):
+Коды ошибок (`'код: Русский текст'`, английский — в `src/i18n/dbErrors.en.ts`):
 
 - **Файлы:** `site_media_invalid_file`, `site_media_invalid_type`, `site_media_too_large`.
 - **Фон:**

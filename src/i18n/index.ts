@@ -4,9 +4,9 @@
  * so it is known on the server too.
  */
 import { useRouterState } from "@tanstack/react-router";
-import en from "@/i18n/en";
-import ky from "@/i18n/ky";
-import ru from "@/i18n/ru";
+import { useSyncExternalStore } from "react";
+import type ru from "@/i18n/ru";
+import { reloadForNewBuild } from "@/lib/staleBuild";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import type { Lang } from "@/types/i18n";
 
@@ -26,7 +26,99 @@ export type SiteLang = (typeof SITE_LANGS)[number];
 
 export const isSiteLang = (v: unknown): v is SiteLang => SITE_LANGS.includes(v as SiteLang);
 
-const DICTIONARIES: Record<SiteLang, Dict> = { ru, en, ky };
+/**
+ * The texts of each language, a file of its own (docs/i18n.md, «Что
+ * загружается»): a visitor downloads the language of the page only. The server
+ * has all three from the start (src/i18n/all.ts); the browser loads the page's
+ * before it takes the page over (src/router.tsx) and another one before it
+ * opens a page in it (beforeLoad of the root route).
+ */
+const FILES: Record<SiteLang, () => Promise<{ default: Dict }>> = {
+  ru: () => import("@/i18n/ru"),
+  en: () => import("@/i18n/en"),
+  ky: () => import("@/i18n/ky"),
+};
+const loaded: Partial<Record<SiteLang, Dict>> = {};
+const loading: Partial<Record<SiteLang, Promise<Dict>>> = {};
+const listeners = new Set<() => void>();
+
+export function addDictionary(lang: SiteLang, texts: Dict) {
+  loaded[lang] = texts;
+  for (const listener of listeners) listener();
+}
+
+/** Loads a language's texts; at once when they are here. Fails when the file cannot be read; the next call tries again. */
+export function loadDictionary(lang: SiteLang): Promise<Dict> {
+  const have = loaded[lang];
+  if (have) return Promise.resolve(have);
+  return (loading[lang] ??= FILES[lang]()
+    .then((m: { default: Dict } | undefined) => {
+      // Vite gives no module when the page is being reloaded for it (watchForNewBuild).
+      if (!m) return new Promise<never>(() => undefined);
+      addDictionary(lang, m.default);
+      return m.default;
+    })
+    .finally(() => {
+      delete loading[lang];
+    }));
+}
+
+/**
+ * What a page needs before it is drawn: the texts of its language, and on the
+ * pages without a language (the cabinets, the sign-in returns) of the
+ * remembered one too — they speak it in places (src/i18n/cabinet.ts). Null:
+ * everything is here already. Fails only without the page's own language: the
+ * places that speak the other one do with it until theirs comes.
+ */
+export function loadPageTexts(pathname: string, remembered: SiteLang | null) {
+  const lang = langFromPath(pathname);
+  const also = remembered && !hasTranslatedPage(stripLang(pathname)) ? remembered : lang;
+  if (loaded[lang] && loaded[also]) return null;
+  return Promise.all([loadDictionary(lang), loadDictionary(also).catch(() => null)]);
+}
+
+/** Seconds to the next try: a dropped request at first, then a network that is away. */
+const PAUSES_S = [1, 2, 4, 8, 15];
+
+/** The pause, or less: the network is back. */
+const pause = (seconds: number) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = setTimeout(done, seconds * 1000);
+    window.addEventListener("online", done);
+  });
+
+/** The site answers: opening the page again gives the page, not the browser's «no connection». */
+const siteAnswers = () =>
+  fetch(window.location.href, { method: "HEAD", cache: "no-store" }).then(
+    (r) => r.status < 500,
+    () => false,
+  );
+
+/**
+ * The texts of the page the server has drawn, before the browser takes it
+ * over. Never fails: until they come the server's page stays and can be read;
+ * a failure here would leave an empty one (React removes what it cannot take
+ * over). Safari never asks again for a file that failed, and after a deploy
+ * the old file is gone: then the page is opened again, no more than once in 30
+ * seconds (reloadForNewBuild).
+ */
+export async function loadFirstPageTexts(pathname: string, remembered: SiteLang | null) {
+  for (let n = 0; ; n++) {
+    try {
+      await loadPageTexts(pathname, remembered);
+      return;
+    } catch {
+      if (n && (await siteAnswers()) && reloadForNewBuild()) return new Promise<never>(() => {});
+      await pause(PAUSES_S[Math.min(n, PAUSES_S.length - 1)]!);
+    }
+  }
+}
+
 /** URL prefix of each language ('' — no prefix). */
 const PREFIXES: Record<SiteLang, string> = { ru: "", en: "/en", ky: "/ky" };
 
@@ -75,6 +167,7 @@ export const isHomePath = (pathname: string) => stripLang(pathname) === "/";
 /**
  * Pages that exist in every site language: every public page, sign-in and
  * the traveller's cabinet. The language switch keeps you on the same page.
+ * e2e/seo.spec.ts compares the list with the files of src/routes.
  */
 const TRANSLATED_PAGES = [
   /^\/$/,
@@ -102,11 +195,11 @@ const TRANSLATED_PAGES = [
   /^\/shop\/?$/,
   /^\/shop\/sell\/?$/,
   /^\/shop\/[^/]+\/[^/]+\/?$/,
-  /^\/account(\/(bookings|completed|reviews|contests|esim|profile|friends|notifications|settings))?\/?$/,
-  // Hike claims for experience (docs/xp-claims.md).
-  /^\/account\/xp\/claims?\/?$/,
-  // The traveller profile and a group trip (docs/social.md).
-  /^\/u\/[^/]+\/?$/,
+  /^\/account(\/(bookings|completed|complete|reviews|contests|esim|profile|friends|messages|notifications|settings))?\/?$/,
+  // «Опыт и награды» (docs/xp.md), hike claims for experience (docs/xp-claims.md).
+  /^\/account\/xp(\/claims?)?\/?$/,
+  // The traveller profile, an achievement's page (docs/xp.md) and a group trip (docs/social.md).
+  /^\/u\/[^/]+(\/a\/[^/]+)?\/?$/,
   /^\/trips\/[^/]+\/?$/,
 ];
 export const hasTranslatedPage = (path: string) => TRANSLATED_PAGES.some((re) => re.test(path));
@@ -152,14 +245,28 @@ export function rememberLang(lang: SiteLang) {
   }
 }
 
+/** A traveller's page or an achievement's, opened by a friend's invitation link (src/lib/invite.ts). */
+const isInvitation = (pathname: string, search: string) =>
+  /^\/u\//.test(stripLang(pathname)) && new URLSearchParams(search).get("ref") === "1";
+
 /**
  * Where an address without a language goes for a person who reads another
  * one: the same page under that language's prefix. null — the address stays:
  * Russian is remembered (or nothing), the address has a language already, or
  * the page has no translations (the tour operator's cabinet, the admin panel,
- * the sign-in return pages, an unknown address).
+ * the sign-in return pages, an unknown address). An invitation link carries
+ * the language of the friend who sent it: it opens in the reader's own.
  */
-export function rememberedLangPath(pathname: string, remembered: SiteLang | null): string | null {
+export function rememberedLangPath(
+  pathname: string,
+  remembered: SiteLang | null,
+  search = "",
+): string | null {
+  if (remembered && isInvitation(pathname, search)) {
+    return langFromPath(pathname) === remembered
+      ? null
+      : localePath(remembered, stripLang(pathname));
+  }
   if (!remembered || remembered === "ru") return null;
   if (langFromPath(pathname) !== "ru" || !hasTranslatedPage(pathname)) return null;
   return localePath(remembered, pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname);
@@ -187,13 +294,43 @@ export function useLang(): SiteLang {
   return useRouterState({ select: (s) => langFromPath(s.location.pathname) });
 }
 
+/** The language of the texts given last: what the page shows while another language loads. */
+let shown: SiteLang = "ru";
+
+/**
+ * The texts of a language. They are loaded before a page in it is drawn
+ * (loadPageTexts); code that speaks another language than the page loads it
+ * first (loadDictionary, useDictionary). Asked for too early: the texts the
+ * page has, and the right ones are on their way.
+ */
 export function dictionary(lang: SiteLang): Dict {
-  return DICTIONARIES[lang];
+  const texts = loaded[lang];
+  if (texts) {
+    shown = lang;
+    return texts;
+  }
+  void loadDictionary(lang).catch(() => undefined);
+  const other = loaded[shown] ?? loaded.ru ?? loaded.en ?? loaded.ky;
+  if (!other) throw new Error(`No texts are loaded, «${lang}» was asked for`);
+  return other;
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/** The texts of a language in a component: drawn again when they arrive. */
+export function useDictionary(lang: SiteLang): Dict {
+  const texts = () => dictionary(lang);
+  return useSyncExternalStore(subscribe, texts, texts);
 }
 
 /** The UI texts of the current page's language. */
 export function useT(): Dict {
-  return DICTIONARIES[useLang()];
+  return useDictionary(useLang());
 }
 
 /* ---------------- Formatting ---------------- */

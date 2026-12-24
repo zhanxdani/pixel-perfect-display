@@ -10,8 +10,8 @@ import {
   SearchField,
   table,
   TableMessage,
-  Tabs,
 } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { TableSkeleton } from "@/components/Skeletons";
@@ -25,8 +25,9 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { ActivityIcon } from "@/components/world/ActivityIcon";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import {
   ACTIVITY_ICON_KEYS,
@@ -52,11 +53,11 @@ import {
   type StaffWorld,
 } from "@/lib/worldAdmin";
 
-const t = ru.admin.world;
+const t = staffTexts.admin.world;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 export const Route = createFileRoute("/admin/world")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.world.title} — Tourricon`),
   component: WorldAdminPage,
 });
 
@@ -75,7 +76,7 @@ function WorldAdminPage() {
     <div>
       <AdminPageHeader title={t.title} />
       <p className="mb-6 max-w-3xl text-[14px] text-muted-foreground">{t.hint}</p>
-      <Tabs
+      <SegmentedTabs
         value={tab}
         onChange={setTab}
         items={[

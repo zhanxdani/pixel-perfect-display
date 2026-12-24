@@ -34,6 +34,8 @@ import { telegramConnected, useMyTelegramStatus } from "@/lib/telegram";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { formatDate, refName } from "@/i18n";
 import { useCabinetLang, useCabinetT } from "@/i18n/cabinet";
+import staffTexts from "@/i18n/staffTexts";
+import { moderatorEditErrorMessage } from "@/lib/tourModerator";
 import { useAuth } from "@/lib/auth";
 import { useMyOrganizer, useOrganizerTours, useRegions } from "@/lib/organizer";
 import { ramTips, type RamTip, type WizardStep } from "@/lib/ramTips";
@@ -56,7 +58,6 @@ import {
   MAX_PHOTOS,
   editFieldNames,
   emptyDraft,
-  moderatorEditErrorMessage,
   tourErrorMessage,
   uploadTourPhoto,
   useAdminSaveTour,
@@ -416,16 +417,16 @@ export function TourEditor({
       const world = categories.data ? isWorld : null;
       const r = await adminSave.mutateAsync({ id: tour.id, draft, world, note });
       if (r.fields.length === 0) {
-        setNotice({ tone: "success", text: t.moderator.nothingChanged });
+        setNotice({ tone: "success", text: staffTexts.tourModerator.nothingChanged });
         return;
       }
       setNote("");
       setNotice({
         tone: "success",
-        text: (r.notified ? t.moderator.savedNotified : t.moderator.saved).replace(
-          "{fields}",
-          editFieldNames(r.fields),
-        ),
+        text: (r.notified
+          ? staffTexts.tourModerator.savedNotified
+          : staffTexts.tourModerator.saved
+        ).replace("{fields}", editFieldNames(r.fields)),
       });
     } catch (err) {
       setNotice({ tone: "error", text: moderatorEditErrorMessage(err) });
@@ -683,7 +684,7 @@ export function TourEditor({
           error={errors.price_kgs}
           onChange={(v) => set("price_kgs", v)}
           // The price is agreed with the organizer: only they change it.
-          {...(moderator ? { disabled: true, hint: t.moderator.priceLocked } : {})}
+          {...(moderator ? { disabled: true, hint: staffTexts.tourModerator.priceLocked } : {})}
         />
         <NumberField
           id="tr-max"
@@ -921,7 +922,11 @@ export function TourEditor({
         <>
           {notice ? <FormAlert tone={notice.tone}>{notice.text}</FormAlert> : null}
           {moderator ? (
-            <Field id="tr-moderator-note" label={t.moderator.note} hint={t.moderator.noteHint}>
+            <Field
+              id="tr-moderator-note"
+              label={staffTexts.tourModerator.note}
+              hint={staffTexts.tourModerator.noteHint}
+            >
               <textarea
                 id="tr-moderator-note"
                 rows={2}
@@ -959,7 +964,7 @@ export function TourEditor({
                 disabled={busy}
                 className="w-full md:w-auto md:px-6"
               >
-                {moderator ? t.moderator.save : t.saveChanges}
+                {moderator ? staffTexts.tourModerator.save : t.saveChanges}
               </SubmitButton>
             ) : status === "rejected" ? (
               <button
@@ -1014,7 +1019,7 @@ export function TourEditor({
       ) : null}
       {moderator ? (
         <p className="rounded-[12px] border border-warning/30 bg-warning/10 px-4 py-3 text-[15px] text-foreground">
-          {t.moderator.intro}
+          {staffTexts.tourModerator.intro}
         </p>
       ) : tour ? (
         <ModerationEditsNotice tourId={tour.id} />

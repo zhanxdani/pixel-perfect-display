@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { TravellerProfilePage } from "@/components/social/TravellerProfilePage";
+import { parseInviteSearch } from "@/lib/invite";
 import { fetchTravellerProfile } from "@/lib/social";
 import { profileHead } from "@/lib/socialSeo";
 
@@ -11,7 +12,7 @@ import { profileHead } from "@/lib/socialSeo";
 export const Route = createFileRoute("/u/$username")({
   validateSearch: (search: Record<string, unknown>): { add?: 1; ref?: 1 } => ({
     ...(search["add"] === 1 || search["add"] === "1" ? { add: 1 as const } : {}),
-    ...(search["ref"] === 1 || search["ref"] === "1" ? { ref: 1 as const } : {}),
+    ...parseInviteSearch(search),
   }),
   loader: async ({ params }) => ({
     profile: await fetchTravellerProfile(params.username, "ru").catch(() => null),

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { kickTelegramNotifications } from "@/lib/telegram";
 import { kickPushNotifications } from "@/lib/push";
-import { dictionary, formatDate, isSiteLang, type SiteLang } from "@/i18n";
+import { dictionary, formatDate, isSiteLang, useDictionary, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
@@ -706,9 +706,10 @@ export function whatsappLink(phone: string, text: string) {
 /**
  * «WhatsApp» of the organizer to a traveller: the greeting in the traveller's
  * language (the booking's: Russian, English or Kyrgyz) with the tour and the
- * date. Used by the booking's sheet and the participants of a departure.
+ * date. Used by the booking's sheet and the participants of a departure. A
+ * hook: the page is Russian, and the greeting's own texts may still be loading.
  */
-export function organizerWhatsappLink(b: {
+export function useOrganizerWhatsappLink(b: {
   phone: string;
   name: string;
   language: string;
@@ -718,10 +719,11 @@ export function organizerWhatsappLink(b: {
   organizerName: string;
 }) {
   const lang: SiteLang = isSiteLang(b.language) ? b.language : "ru";
+  const t = useDictionary(lang).booking;
   return whatsappLink(
     b.phone,
-    dictionary(lang)
-      .booking.whatsappText.replace("{name}", b.name)
+    t.whatsappText
+      .replace("{name}", b.name)
       .replace("{organizer}", b.organizerName)
       .replace("{tour}", b.tourTitle)
       .replace("{date}", formatBookingDate(b.date, lang)),

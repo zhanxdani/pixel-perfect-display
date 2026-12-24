@@ -44,6 +44,9 @@ jobs:
       - run: bun run format:check
       - run: bunx tsc --noEmit -p tsconfig.json
       - run: bun run build
+      # What a visitor downloads at first: the size, no other language's texts,
+      # none of the staff's (docs/i18n.md, «Что загружается»).
+      - run: node scripts/first-load.mjs
 
   sql:
     name: SQL tests

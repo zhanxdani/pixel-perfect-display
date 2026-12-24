@@ -11,7 +11,7 @@ import {
   textareaClass,
 } from "@/components/hotels/styles";
 import { ErrorBlock } from "@/components/LoadingBlock";
-import { Stars } from "@/components/organizer/ReviewCard";
+import { Stars } from "@/components/reviews/Stars";
 import { StarRatingInput } from "@/components/reviews/StarRatingInput";
 import { ListSkeleton } from "@/components/Skeletons";
 import {

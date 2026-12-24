@@ -15,6 +15,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import { MediaFileError } from "@/lib/livingHome";
 import {
@@ -32,7 +33,7 @@ import {
 } from "@/lib/tutorials";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.tutorials;
+const t = staffTexts.admin.tutorials;
 const f = t.form;
 
 const EMPTY: TutorialPayload = {
@@ -380,8 +381,8 @@ function TutorialForm({
             {posterBusy
               ? f.uploading
               : form.poster_url
-                ? ru.admin.about.replace
-                : ru.admin.about.upload}
+                ? staffTexts.admin.about.replace
+                : staffTexts.admin.about.upload}
           </button>
           {videoFile.current ? (
             <button
@@ -401,7 +402,7 @@ function TutorialForm({
               className={ghostButton}
             >
               <X className="h-4 w-4" />
-              {ru.admin.about.remove}
+              {staffTexts.admin.about.remove}
             </button>
           ) : null}
           <input

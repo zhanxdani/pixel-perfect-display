@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorCode } from "@/lib/errors";
 import {
   formatPrice,
@@ -51,17 +52,15 @@ import {
 } from "@/lib/tours";
 import { CardGridSkeleton } from "@/components/Skeletons";
 import { OwnerTrash } from "@/components/trash/TrashList";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { useMyTrash } from "@/lib/trash";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/")({
-  head: () => ({
-    meta: [{ title: `${ru.cabinet.organizer.tours.title} — Tourricon` }, noindex()],
-  }),
+  head: staffHead((s) => `${s.organizer.tours.title} — Tourricon`),
   component: ToursPage,
 });
 
-const t = ru.cabinet.organizer.tours;
+const t = staffTexts.organizer.tours;
 
 const createButtonClass =
   "inline-flex h-11 items-center gap-2 rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90";
@@ -140,7 +139,7 @@ function ToursPage() {
               className="inline-flex h-10 items-center gap-2 rounded-[12px] border border-border bg-card px-4 text-[14px] font-semibold text-foreground transition-colors duration-150 hover:bg-secondary"
             >
               <Percent className="h-4 w-4 text-primary" aria-hidden />
-              {ru.leagueDiscounts.nav}
+              {staffTexts.leagueDiscounts.nav}
             </Link>
           ) : null}
           {tours.data && tours.data.length > 0 ? (
@@ -211,7 +210,7 @@ function ToursPage() {
         </ul>
       )}
 
-      <OwnerTrash entries={deleted} hint={ru.trash.ownerToursHint} />
+      <OwnerTrash entries={deleted} hint={staffTexts.trash.ownerToursHint} />
 
       <AlertDialog
         open={!!toDelete}

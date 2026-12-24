@@ -8,6 +8,7 @@ import { TextsTab, type DraftSetter } from "@/components/admin/about/TextsTab";
 import { FormAlert, SubmitButton } from "@/components/auth/AuthForm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   removeAboutFiles,
   settingsPayload,
@@ -17,7 +18,7 @@ import {
 } from "@/lib/about";
 import { errorText } from "@/lib/errors";
 
-const t = ru.admin.about;
+const t = staffTexts.admin.about;
 const TABS = ["texts", "team", "roadmap", "investors"] as const;
 
 /**

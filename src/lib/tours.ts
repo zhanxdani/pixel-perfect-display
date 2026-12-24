@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { Dict, SiteLang } from "@/i18n";
-import ru from "@/i18n/ru";
+import { dictionary, type Dict, type SiteLang } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { rpc } from "@/lib/rpc";
 import { normalizeMonths } from "@/lib/season";
@@ -488,7 +487,7 @@ export function useSubmitTour() {
 }
 
 /** save_tour / submit_tour_for_review raise errors with a machine-readable `hint`. */
-export function tourErrorMessage(error: unknown, dict: Dict = ru): string {
+export function tourErrorMessage(error: unknown, dict: Dict = dictionary("ru")): string {
   const hint = (error as { hint?: string } | null)?.hint ?? "";
   const messages: Record<string, string> = dict.tourEditor.errors;
   return messages[hint] ?? dict.auth.errors.generic;
@@ -512,7 +511,7 @@ export const TOUR_EDIT_FIELDS = [
 export type TourEditField = (typeof TOUR_EDIT_FIELDS)[number];
 
 /** «название, вид тура, фото» */
-export function editFieldNames(fields: readonly string[], dict: Dict = ru): string {
+export function editFieldNames(fields: readonly string[], dict: Dict = dictionary("ru")): string {
   const names: Record<string, string> = dict.tourEditor.editFields;
   return fields
     .map((f) => names[f])
@@ -556,13 +555,6 @@ export function useAdminSaveTour() {
     // The tour shows in the admin panel, the catalog and the home page: everything is refetched.
     onSettled: () => void qc.invalidateQueries(),
   });
-}
-
-/** admin_save_tour's own errors first, then the form's (they are the same checks). */
-export function moderatorEditErrorMessage(error: unknown): string {
-  const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const own: Record<string, string> = ru.tourEditor.moderator.errors;
-  return own[hint] ?? tourErrorMessage(error);
 }
 
 export type TourModerationEdit = {

@@ -1,4 +1,5 @@
-import { AdminPageHeader, Tabs } from "@/components/admin/AdminUi";
+import { AdminPageHeader } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { HotelApplicationsTab } from "@/components/admin/hotels/HotelApplicationsTab";
 import { HotelHostsTab } from "@/components/admin/hotels/HotelHosts";
 import { HotelItemsTab } from "@/components/admin/hotels/HotelItemsTab";
@@ -12,7 +13,7 @@ import {
   type HotelsAdminSearch,
   type HotelsAdminTab,
 } from "@/components/admin/hotels/search";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useStaffHotelCounts } from "@/lib/hotelsStaff";
 import { useFlagRollouts } from "@/lib/siteFlags";
 
@@ -23,7 +24,7 @@ import { useFlagRollouts } from "@/lib/siteFlags";
  * works whatever the flag says: owners are entered before the section opens.
  */
 
-const t = ru.admin.hotels;
+const t = staffTexts.admin.hotels;
 
 export function HotelsAdminPage({ search, go }: { search: HotelsAdminSearch; go: GoToAdmin }) {
   if (search.host) return <HotelOwnerPage id={search.host} search={search} go={go} />;
@@ -58,7 +59,7 @@ function Queues({ search, go }: { search: HotelsAdminSearch; go: GoToAdmin }) {
         </p>
       ) : null}
 
-      <Tabs<HotelsAdminTab>
+      <SegmentedTabs<HotelsAdminTab>
         value={tab}
         onChange={open}
         items={HOTELS_ADMIN_TABS.map((value) => ({

@@ -36,7 +36,7 @@
   - `admin_delete_tutorial(p_id) → text[]` — удаляет урок и возвращает адреса файлов, которые больше никем не используются и которые интерфейс удаляет из хранилища.
   - `admin_reorder_tutorials(p_ids uuid[])` — новый порядок: каждый урок ровно один раз.
 - **`site_media_in_use`** переопределена: видео и постеры уроков считаются занятыми (все прежние ветки на месте).
-- **Ошибки** — `код: русский текст`: `tutorial_invalid_data`, `tutorial_not_found`, `tutorial_invalid_title`, `tutorial_text_too_long`, `tutorial_invalid_audience`, `tutorial_invalid_youtube`, `tutorial_invalid_duration`, `tutorial_invalid_slug`, `tutorial_slug_taken`, `tutorial_invalid_order`, плюс общие `site_media_invalid_file`, `site_media_invalid_type`, `site_media_too_large`. Английские тексты — в `src/i18n/errors.ts`.
+- **Ошибки** — `код: русский текст`: `tutorial_invalid_data`, `tutorial_not_found`, `tutorial_invalid_title`, `tutorial_text_too_long`, `tutorial_invalid_audience`, `tutorial_invalid_youtube`, `tutorial_invalid_duration`, `tutorial_invalid_slug`, `tutorial_slug_taken`, `tutorial_invalid_order`, плюс общие `site_media_invalid_file`, `site_media_invalid_type`, `site_media_too_large`. Английские тексты — в `src/i18n/dbErrors.en.ts`.
 - **Журнал:** `tutorial.create`, `tutorial.update` (строка до и после), `tutorial.delete`, `tutorial.reorder` (порядок названий до и после).
 - **Каркас.** Шестнадцать уроков с названиями и описаниями на трёх языках и без файлов, в порядке плана (`docs/tutorials-videos-plan.md`): туристам 1–9, организаторам 10–16.
 

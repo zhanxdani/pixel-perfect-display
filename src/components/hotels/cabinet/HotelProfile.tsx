@@ -5,7 +5,7 @@ import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
 import { invalidProps, type FieldErrors } from "@/components/hotels/cabinet/forms";
 import { panelClass, primaryButtonClass, selectClass } from "@/components/hotels/styles";
 import { SelectBox } from "@/components/hotels/SelectBox";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   HOTEL_LIMITS,
   hotelErrorMessage,
@@ -16,7 +16,7 @@ import {
 import { useRegions } from "@/lib/organizer";
 import { cn } from "@/lib/utils";
 
-const t = ru.hotelCabinet.profile;
+const t = staffTexts.hotelCabinet.profile;
 
 /** «Профиль» (docs/hotels-plan.md, О3): what guests see of the owner. */
 export function HotelHostProfile({ host, canEdit }: { host: HotelHost; canEdit: boolean }) {
@@ -100,7 +100,7 @@ export function HotelHostProfile({ host, canEdit }: { host: HotelHost; canEdit: 
               onChange={(e) => set("region_id", e.target.value)}
               {...invalidProps("host", "region_id", errors)}
             >
-              <option value="">{ru.hotelCabinet.form.regionPick}</option>
+              <option value="">{staffTexts.hotelCabinet.form.regionPick}</option>
               {(regions.data ?? []).map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name_ru}

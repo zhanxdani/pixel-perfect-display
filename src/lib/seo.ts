@@ -2,6 +2,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestUrl } from "@tanstack/react-start/server";
 import shareImage from "@/assets/hero-kyrgyzstan.jpg";
 import { dictionary, langFromPath, localePath, SITE_LANGS, type SiteLang } from "@/i18n";
+import type { StaffTexts } from "@/i18n/staffTexts";
 import { isProductionHost, PRODUCTION_ORIGIN } from "@/lib/site";
 
 export { PRODUCTION_ORIGIN } from "@/lib/site";
@@ -51,6 +52,29 @@ export type Robots = "index,follow" | "noindex,follow" | "noindex,nofollow";
 export function noindex(robots: Exclude<Robots, "index,follow"> = "noindex,nofollow") {
   return { name: "robots", content: robots };
 }
+
+let staffTexts: StaffTexts | undefined;
+
+/**
+ * The head of a page for the team or of a cabinet: its title is in the
+ * Russian-only texts (src/i18n/staffTexts.ts), which come with such a page and
+ * not with the site — a route's head is in the bundle every visitor loads.
+ *
+ * Once the texts are here the head is ready at once: the router waits for a
+ * head at every change of the address, and a switch kept there (a filter's
+ * tick) would jump back for that moment.
+ */
+export const staffHead = (title: (texts: StaffTexts) => string) => () => {
+  // No module: the page is being reloaded for it (watchForNewBuild).
+  const head = () => ({
+    meta: [...(staffTexts ? [{ title: title(staffTexts) }] : []), noindex()],
+  });
+  if (staffTexts) return head();
+  return import("@/i18n/staffTexts").then((m: { default: StaffTexts } | undefined) => {
+    staffTexts = m?.default;
+    return head();
+  });
+};
 
 const TITLE_MAX = 60;
 const DESCRIPTION_MAX = 160;

@@ -23,6 +23,7 @@ import { put } from "@/components/xp/text";
 import { formatNumberIn } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   battleDate,
   bishkekDate,
@@ -36,7 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import { drawSeasonResultImage, xpImageFile, type XpImageFormat } from "@/lib/xpImage";
 
-const t = ru.admin.xpSeasons;
+const t = staffTexts.admin.xpSeasons;
 const errorOf = (e: unknown) => dbErrorMessage(e, "ru", t.errors, t.failed);
 
 type Draft = {

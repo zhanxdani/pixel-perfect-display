@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatDate } from "@/i18n";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import {
   purgeSoon,
   trashErrorMessage,
@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
  * deleted themselves; «Стереть сейчас» for administrators.
  */
 
-const t = ru.trash;
+const t = staffTexts.trash;
 
 const day = (iso: string) => formatDate("ru", new Date(iso), { day: "numeric", month: "long" });
 

@@ -103,7 +103,7 @@
 
    Список скопируйте из последней миграции, которая задаёт `site_flags_key_check`, чтобы не потерять чужой ключ. `get_site_flags()`, `admin_set_site_flag_rollout` и журнал менять не нужно: они берут все ключи, кроме четырёх выключателей. Если флаг уже заведён (десять ключей выше), миграция не нужна.
 
-2. **Ключ в коде:** добавьте его в `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и название для админки в `ru.admin.overview.switches.rollout.names` (`src/i18n/ru.ts`).
+2. **Ключ в коде:** добавьте его в `ROLLOUT_FLAGS` в `src/lib/siteFlags.ts` и название для админки в `admin.overview.switches.rollout.names` (`src/i18n/staffTexts.ts`).
 
 3. **Использование:**
 

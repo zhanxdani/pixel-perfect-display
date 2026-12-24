@@ -8,7 +8,12 @@ import { kickTelegramNotifications } from "@/lib/telegram";
 import { preparePhoto, untypedSupabase } from "@/lib/tours";
 import { rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
-import { loadSiteFlags, useSiteFlagsQuery, type SiteFlags } from "@/lib/siteFlags";
+import {
+  loadSiteFlags,
+  useSiteFlagsQuery,
+  type SiteFlags,
+  type SiteFlagsAnswer,
+} from "@/lib/siteFlags";
 
 /*
  * «Всё для туристов» (docs/shop.md): gear for rent and for sale from partner
@@ -713,9 +718,13 @@ export type ShopSwitches = {
  * HA-0020: rent was known only after the browser asked again).
  */
 export async function fetchShopSwitches(queryClient?: QueryClient): Promise<ShopSwitches> {
-  const flags = await loadSiteFlags(queryClient);
-  return { shopOpen: SHOP_ON && flags.shop !== false, flags };
+  // Not read — as a database without the switches: the section is open.
+  const flags = (await loadSiteFlags(queryClient)) ?? {};
+  return { shopOpen: isShopOpen(flags), flags };
 }
+
+/** The section is open to visitors, by the switches as the database has them. */
+export const isShopOpen = (flags: SiteFlagsAnswer) => SHOP_ON && flags.shop !== false;
 
 /**
  * «Всё для туристов» open to visitors. `initial` is the loader's answer, used

@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { SubmitEntryPage } from "@/components/contests/SubmitEntryPage";
-import en from "@/i18n/en";
 import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/en/contests/$slug_/submit")({
   head: () => ({
-    meta: [{ title: `${en.contests.submit.title} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("en").contests.submit.title} — Tourricon` }, noindex()],
   }),
   component: Submit,
 });

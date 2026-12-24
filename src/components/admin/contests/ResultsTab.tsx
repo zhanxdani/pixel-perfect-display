@@ -12,7 +12,7 @@ import {
 import { formatScore } from "@/components/admin/contests/EntriesTab";
 import { FormAlert } from "@/components/auth/AuthForm";
 import { ListSkeleton } from "@/components/Skeletons";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage } from "@/lib/contests";
 import {
   formatBishkekDateTime,
@@ -26,8 +26,8 @@ import {
 import { cn } from "@/lib/utils";
 import type { AdminContestResults } from "@/types/contests";
 
-const t = ru.admin.contests.results;
-const ct = ru.admin.contests;
+const t = staffTexts.admin.contests.results;
+const ct = staffTexts.admin.contests;
 
 /** The ranking before publishing; places by hand (manual mode); recalculate; publish. */
 export function ResultsTab({ contest: c }: { contest: AdminContest }) {

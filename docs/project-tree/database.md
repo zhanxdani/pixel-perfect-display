@@ -610,7 +610,7 @@ Supabase открывает каждую новую таблицу и функц
 - Номера и коды не пишутся в логи, код хранится как HMAC.
 - `/health` показывает, какой способ настроен.
 
-- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/admin/WhatsAppSetup.tsx`
+- **Код:** `supabase/functions/whatsapp-auth/index.ts`, `supabase/functions/whatsapp-auth/message.ts`, `supabase/functions/whatsapp-auth/code.ts`, `supabase/functions/whatsapp-auth/common.ts`, `src/lib/whatsapp.ts`, `src/components/admin/WhatsAppSetup.tsx`
 - **Функции базы:** `whatsapp_code_issue`, `whatsapp_code_sent`, `whatsapp_code_check`, `whatsapp_request_issue`, `whatsapp_request_confirm`, `whatsapp_request_poll`, `whatsapp_sign_in_identity`, `whatsapp_user_by_phone`, `whatsapp_user_by_bsuid`
 - **Edge-функции:** `whatsapp-auth`
 - **Флаг:** VITE_WHATSAPP_LOGIN
@@ -721,7 +721,7 @@ Supabase открывает каждую новую таблицу и функц
 ### Добавить новую функцию базы
 
 1. Объявить функцию security definer с set `search_path` = public. Первым действием вызвать `assert_active_user()`, `assert_moderator()` или `assert_admin()`, для раздела под флагом ещё и проверку флага.
-2. Ошибки бросать в виде «код: текст» с errcode и hint: по коду сайт показывает перевод (`src/i18n/errors.ts`).
+2. Ошибки бросать в виде «код: текст» с errcode и hint: по коду сайт показывает перевод (`src/i18n/dbErrors.en.ts`, `src/i18n/dbErrors.ky.ts`).
 3. Каждому UPDATE и DELETE дать WHERE. Для всех строк намеренно писать where true.
 4. Закрыть функцию: `revoke all on function public.<имя>(<типы>) from public, anon, authenticated`, затем grant execute нужной роли.
 5. Если функцию должен вызывать гость, добавить её с аргументами в список `supabase/tests/cc_guest_functions_test.sql`.

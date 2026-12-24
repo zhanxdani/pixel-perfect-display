@@ -1,11 +1,12 @@
 import { MapPin } from "lucide-react";
 import { FocalFrame } from "@/components/admin/home/FocalFrame";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useHomeHero } from "@/lib/hero";
 import { cn } from "@/lib/utils";
 import type { HeroMediaKind } from "@/types/living";
 
-const t = ru.admin.home;
+const t = staffTexts.admin.home;
 
 /** What the preview shows: the saved background or the one being edited. */
 export type PreviewMedia = {

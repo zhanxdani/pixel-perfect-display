@@ -1,5 +1,5 @@
 import { count, UNITS } from "@/i18n";
-import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { formatBookingDate, parseISODate } from "@/lib/booking";
 import type { PriceBasis } from "@/lib/hotelCabinet";
 import { formatPrice } from "@/lib/organizer";
@@ -11,12 +11,13 @@ export const placesRu = (n: number) => count("ru", n, UNITS.seat);
 export const guestsRu = (n: number) => `${n} ${plural(n, "гость", "гостя", "гостей")}`;
 /** «до 1 гостя», «до 4 гостей». */
 export const upToGuestsRu = (n: number) =>
-  `${ru.hotelCabinet.units.upTo.replace("{n}", String(n))} ${plural(n, "гостя", "гостей", "гостей")}`;
+  `${staffTexts.hotelCabinet.units.upTo.replace("{n}", String(n))} ${plural(n, "гостя", "гостей", "гостей")}`;
 
-export const som = (price: number) => ru.hotelCabinet.som.replace("{price}", formatPrice(price));
+export const som = (price: number) =>
+  staffTexts.hotelCabinet.som.replace("{price}", formatPrice(price));
 /** «1 200 сом за место», «300 сом с человека». */
 export const somPer = (price: number, basis: PriceBasis) =>
-  `${som(price)} ${ru.hotelCabinet.priceBasis[basis]}`;
+  `${som(price)} ${staffTexts.hotelCabinet.priceBasis[basis]}`;
 
 const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long" });
 export const dayRu = (iso: string) => dayMonth.format(parseISODate(iso));

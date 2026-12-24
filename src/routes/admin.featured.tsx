@@ -14,6 +14,7 @@ import { TableSkeleton } from "@/components/Skeletons";
 import { Switch } from "@/components/ui/switch";
 import { formatDateIn } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { errorText } from "@/lib/errors";
 import {
   dayOf,
@@ -24,14 +25,14 @@ import {
   type StaffFeaturedCategory,
   type StaffTopTour,
 } from "@/lib/featuredAdmin";
-import { noindex } from "@/lib/seo";
+import { staffHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
-const t = ru.admin.featured;
+const t = staffTexts.admin.featured;
 const errorMessage = (e: unknown) => errorText(e) || ru.auth.errors.generic;
 
 export const Route = createFileRoute("/admin/featured")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.admin.featured.title} — Tourricon`),
   component: FeaturedAdminPage,
 });
 

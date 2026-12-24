@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { hasTranslatedPage } from "../src/i18n/index";
 import { APP_URL, sql } from "./support/helpers";
 
 // SEO of the server HTML (docs/seo.md): what a search robot gets with a plain
@@ -403,6 +405,110 @@ test("security headers: only Telegram's web client frames the site, nobody the a
   expect(preview.headers()["x-frame-options"]).toBeUndefined();
   expect(preview.headers()["strict-transport-security"]).toBeUndefined();
   expect(preview.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
+/* ---------------- the route files ---------------- */
+
+const ROUTES = new URL("../src/routes/", import.meta.url);
+const routeFiles = readdirSync(ROUTES).filter((f) => f.endsWith(".tsx"));
+
+test("every page in three languages is known to the language switch", () => {
+  // The showcases of the developers and the return from Telegram's sign-in are not pages to switch.
+  const pages = (lang: "en" | "ky") =>
+    routeFiles
+      .filter((f) => f.startsWith(`${lang}.`) && !/^..\.(dev|auth)\./.test(f))
+      .map((f) => f.slice(3, -".tsx".length))
+      .sort();
+  expect(pages("ky")).toEqual(pages("en"));
+  // contests.$slug_.submit → /contests/x/submit
+  const address = (name: string) =>
+    `/${name
+      .split(".")
+      .filter((part) => part !== "index")
+      .map((part) => part.replace(/^\$\w+?_?$/, "x"))
+      .join("/")}`;
+  expect(pages("en").length).toBeGreaterThan(40);
+  expect(
+    pages("en")
+      .map(address)
+      .filter((path) => !hasTranslatedPage(path)),
+  ).toEqual([]);
+});
+
+test("a route's address check does not bring the page into every page's first load", () => {
+  // What a route's options use, except its components, is in the bundle every
+  // visitor loads (docs/seo.md, «Скорость»): the check of an address lives in
+  // its own file, not in the page's.
+  const heavy: string[] = [];
+  for (const file of routeFiles) {
+    const code = readFileSync(new URL(file, ROUTES), "utf8");
+    const options = /createFileRoute\([^)]*\)\(\{([\s\S]*?\n)\}\);/.exec(code)?.[1] ?? "";
+    const used = options.replace(/^ {2}\w*[cC]omponent:.*\n(?: {4}.*\n| {2}\),?\n)*/gm, "");
+    for (const m of code.matchAll(
+      /import (?!type)\{([^}]*)\} from "(@\/components\/[^"]*\/[A-Z]\w*)"/g,
+    )) {
+      for (const name of m[1]!.split(",").map((n) => n.trim())) {
+        if (!name || name.startsWith("type ")) continue;
+        if (new RegExp(`\\b${name}\\b`).test(used)) heavy.push(`${file}: ${name} from ${m[2]}`);
+      }
+    }
+  }
+  expect(heavy).toEqual([]);
+});
+
+/* ---------------- the switches of the sections ---------------- */
+
+test.describe("sections behind a flag", () => {
+  const KEYS = "('hotels', 'hike_guides', 'android_app')";
+  const flags = (audience: "all" | "off", langs: string[] | null = null) =>
+    sql(`update public.site_flags set audience = '${audience}', percent = null,
+      langs = ${langs ? `array[${langs.map((l) => `'${l}'`).join(", ")}]` : "null"} where key in ${KEYS}`);
+  const readable = (on: boolean) =>
+    sql(
+      `${on ? "grant" : "revoke"} execute on function public.get_site_flags() ${on ? "to" : "from"} anon`,
+    );
+  const robots = async (request: APIRequestContext, path: string) => {
+    const html = await (await request.get(path, { headers: AS_SITE })).text();
+    return /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? null;
+  };
+  test.afterEach(() => {
+    readable(true);
+    flags("off");
+  });
+
+  test("open in two languages: /hotel-business names only them to the robots", async ({
+    request,
+  }) => {
+    flags("all", ["ru", "en"]);
+    const named = async (path: string) => {
+      const html = await (await request.get(path, { headers: AS_SITE })).text();
+      return [...html.matchAll(/hrefLang="([^"]*)"/gi)].map((m) => m[1]!).sort();
+    };
+    expect(await named("/hotels")).toEqual(["en", "ru", "x-default"]);
+    expect(await named("/hotel-business")).toEqual(["en", "ru", "x-default"]);
+    expect(await robots(request, "/hotel-business")).toMatch(/^index,follow/);
+    expect(await robots(request, "/ky/hotel-business")).toBe("noindex,follow");
+  });
+
+  test("the switches cannot be read: the sitemaps say «later», no page asks to be forgotten", async ({
+    request,
+  }) => {
+    flags("all");
+    const PAGES = ["/hotels", "/hotel-business", "/guides", "/app"];
+    const MAPS = ["/sitemap.xml", "/sitemap-pages.xml", "/sitemap-hotels.xml", "/sitemap-shop.xml"];
+    for (const path of PAGES) expect(await robots(request, path), path).toMatch(/^index,follow/);
+    for (const path of MAPS) expect((await request.get(path)).status(), path).toBe(200);
+
+    readable(false);
+    for (const path of MAPS) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(503);
+      expect(res.headers()["retry-after"], path).toBeTruthy();
+    }
+    for (const path of PAGES) expect(await robots(request, path), path).toMatch(/^index,follow/);
+    // A view with filters is not for search whatever the switches say.
+    expect(await robots(request, "/hotels?guests=3")).toBe("noindex,follow");
+  });
 });
 
 /* ---------------- robots.txt and sitemaps ---------------- */

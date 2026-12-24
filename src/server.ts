@@ -1,7 +1,11 @@
 import "./lib/error-capture";
+import "./i18n/all";
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import languageFiles from "virtual:language-files";
+
+import { langFromPath } from "./i18n";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage, renderMaintenancePage } from "./lib/error-page";
 import { SERVER_ERROR_HOOK } from "./lib/errorReport";
@@ -165,6 +169,16 @@ const isAdminPath = (pathname: string) => /^\/admin(\/|$)/.test(pathname);
 const FRAME_ANCESTORS_PREVIEW = "'self' https://web.telegram.org";
 
 /**
+ * The texts of the page's language are a file of their own, which the page
+ * asks for only once its first script runs (src/router.tsx): the header has
+ * the browser download it together with that script.
+ */
+function languagePreload(pathname: string): string | null {
+  const file = languageFiles[langFromPath(pathname)];
+  return file ? `<${file}>; rel=modulepreload; as=script; crossorigin` : null;
+}
+
+/**
  * Response headers every page gets. Not on tourricon.com (previews,
  * localhost): X-Robots-Tag noindex, so a preview never competes with the
  * site. HTML is never cached by the edge: pages are rendered per request.
@@ -183,8 +197,10 @@ function withSiteHeaders(
   const admin = production && isAdminPath(pathname);
   if (timing) headers.append("server-timing", timing);
   if (!production) headers.set("x-robots-tag", "noindex, nofollow");
-  if ((headers.get("content-type") ?? "").includes("text/html") && !headers.has("cache-control")) {
-    headers.set("cache-control", "private, no-cache");
+  if ((headers.get("content-type") ?? "").includes("text/html")) {
+    if (!headers.has("cache-control")) headers.set("cache-control", "private, no-cache");
+    const preload = languagePreload(pathname);
+    if (preload) headers.append("link", preload);
   }
   headers.set(
     "content-security-policy",

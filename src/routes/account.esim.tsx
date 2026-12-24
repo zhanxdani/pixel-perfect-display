@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { MyEsimsPage } from "@/components/account/pages/MyEsimsPage";
-import ru from "@/i18n/ru";
 import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/account/esim")({
   validateSearch: (search: Record<string, unknown>): { id?: string } =>
     typeof search["id"] === "string" ? { id: search["id"] } : {},
-  head: () => ({
-    meta: [{ title: ru.esim.my.seoTitle }, noindex()],
-  }),
+  head: () => ({ meta: [{ title: dictionary("ru").esim.my.seoTitle }, noindex()] }),
   component: MyEsimsPage,
 });

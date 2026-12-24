@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { SiteLang } from "@/i18n";
 import ru from "@/i18n/ru";
+import staffTexts from "@/i18n/staffTexts";
 import { useAuth, type UserRole } from "@/lib/auth";
 import { errorCode } from "@/lib/errors";
 import { isMissingFunction, rpc } from "@/lib/rpc";
@@ -13,6 +14,12 @@ import { fetchPublicTour, fetchTourPage, kickNotifications, type PublicTour } fr
 import type { BookingStatus } from "@/lib/booking";
 import type { TourStatus } from "@/lib/organizer";
 import { rejectionCodesOf, type RejectionCode } from "@/lib/tourRejection";
+import type {
+  AdminTourStatus,
+  UnansweredHours,
+  UserFilterRole,
+  UserStatus,
+} from "@/lib/adminLists";
 
 type Functions = Database["public"]["Functions"];
 export type AdminStats = Functions["admin_overview_stats"]["Returns"][number];
@@ -21,29 +28,12 @@ export type AdminUser = Functions["admin_list_users"]["Returns"][number] & {
   is_moderator?: boolean | null;
 };
 export type AdminTourRow = Functions["admin_list_tours"]["Returns"][number];
-export type UserStatus = "active" | "blocked";
 export type AdminBooking = Functions["admin_list_bookings"]["Returns"][number];
 export type AdminReport = Functions["admin_list_review_reports"]["Returns"][number];
 export type AdminReview = Functions["admin_list_reviews"]["Returns"][number];
 export type AuditEntry = Functions["admin_list_audit_log"]["Returns"][number];
 export type ReportStatus = "new" | "resolved" | "dismissed";
 export type ReviewStatus = "published" | "hidden";
-/** A tour status, or "deleted" for soft-deleted tours. */
-export type AdminTourStatus = TourStatus | "deleted";
-
-export const USER_ROLES: UserRole[] = ["tourist", "organizer", "admin"];
-/** The «Тип» filter of /admin/users: the derived roles plus the moderator flag. */
-export type UserFilterRole = UserRole | "moderator";
-export const USER_FILTER_ROLES: UserFilterRole[] = [...USER_ROLES, "moderator"];
-export const USER_STATUSES: UserStatus[] = ["active", "blocked"];
-export const ADMIN_TOUR_STATUSES: AdminTourStatus[] = [
-  "pending_review",
-  "published",
-  "hidden",
-  "rejected",
-  "draft",
-  "deleted",
-];
 export const PAGE_SIZE = 50;
 
 export type UserFilters = { q?: string; role?: UserFilterRole; status?: UserStatus; page?: number };
@@ -103,10 +93,10 @@ export function canShowTour(tour: {
 /** admin_* functions raise errors with a machine-readable `hint`. */
 export function adminErrorMessage(error: unknown): string {
   const code = errorCode(error);
-  const byCode: Record<string, string> = ru.admin.errorsByCode;
+  const byCode: Record<string, string> = staffTexts.admin.errorsByCode;
   if (code && byCode[code]) return byCode[code];
   const hint = (error as { hint?: string } | null)?.hint ?? "";
-  const messages: Record<string, string> = ru.admin.errors;
+  const messages: Record<string, string> = staffTexts.admin.errors;
   return messages[hint] ?? ru.auth.errors.generic;
 }
 
@@ -398,7 +388,8 @@ export function useTourReviewClaim(tourId: string, active: boolean) {
       return null;
     } catch (e) {
       if (errorCode(e) !== "review_claimed") return null;
-      const name = (e as { details?: string | null }).details || ru.admin.errors.review_claimed;
+      const name =
+        (e as { details?: string | null }).details || staffTexts.admin.errors.review_claimed;
       setClaimedBy(name);
       return name;
     } finally {
@@ -508,9 +499,6 @@ export const useSetTourEditor = () =>
 /* ---------------- Bookings ---------------- */
 
 /** «Без ответа > 24 ч» / «> 48 ч» (docs/booking-emails.md, «Напоминания»). */
-export const UNANSWERED_HOURS = [24, 48] as const;
-export type UnansweredHours = (typeof UNANSWERED_HOURS)[number];
-
 export type BookingFilters = {
   status?: BookingStatus;
   tour?: string;

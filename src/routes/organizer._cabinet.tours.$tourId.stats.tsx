@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, Lightbulb } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Tabs } from "@/components/admin/AdminUi";
+import { SegmentedTabs } from "@/components/SegmentedTabs";
 import { TrendChart, type TrendPoint } from "@/components/charts/TrendChart";
 import { ErrorBlock, LoadingBlock } from "@/components/LoadingBlock";
-import { formatWait } from "@/lib/organizer";
-import ru from "@/i18n/ru";
-import { noindex } from "@/lib/seo";
+import { formatWait } from "@/lib/organizerWait";
+import staffTexts from "@/i18n/staffTexts";
+import { staffHead } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 import {
   TOUR_STATS_DAYS,
@@ -18,10 +18,10 @@ import {
   type TourStatsRow,
 } from "@/lib/tourStats";
 
-const t = ru.cabinet.organizer.stats;
+const t = staffTexts.organizer.stats;
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/$tourId/stats")({
-  head: () => ({ meta: [{ title: `${t.title} — Tourricon` }, noindex()] }),
+  head: staffHead((s) => `${s.organizer.stats.title} — Tourricon`),
   component: TourStatsPage,
 });
 
@@ -89,7 +89,7 @@ function TourStatsPage() {
 
       <div>
         <div aria-label={t.period} role="group">
-          <Tabs
+          <SegmentedTabs
             value={String(days)}
             onChange={(v) => setDays(Number(v) as TourStatsDays)}
             items={TOUR_STATS_DAYS.map((d) => ({

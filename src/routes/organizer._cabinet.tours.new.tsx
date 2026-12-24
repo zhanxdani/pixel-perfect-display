@@ -1,13 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { dictionary } from "@/i18n";
 import { useEffect } from "react";
 import { TourEditor } from "@/components/tours/TourEditor";
-import ru from "@/i18n/ru";
 import { isProfileComplete, useAuth } from "@/lib/auth";
 import { noindex } from "@/lib/seo";
 
 export const Route = createFileRoute("/organizer/_cabinet/tours/new")({
   head: () => ({
-    meta: [{ title: `${ru.tourEditor.newTitle} — Tourricon` }, noindex()],
+    meta: [{ title: `${dictionary("ru").tourEditor.newTitle} — Tourricon` }, noindex()],
   }),
   component: NewTour,
 });
