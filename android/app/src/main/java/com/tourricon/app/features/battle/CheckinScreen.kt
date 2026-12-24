@@ -342,7 +342,7 @@ sealed interface Delivery {
     /** The server has it: it is the moderator's turn. */
     data object Sent : Delivery
 
-    /** The server refused it for good. */
+    /** The server refused it. */
     data class Refused(val reason: String) : Delivery
 
     companion object {
@@ -416,6 +416,10 @@ fun DeliveryNote(state: Delivery, modifier: Modifier = Modifier) = when (state) 
         stringResource(R.string.battle_saved_sent_title), Icons.Rounded.CheckCircle,
     )
     is Delivery.Refused -> Note(
-        LocalContext.current.battleError(state.reason), modifier, Tone.BAD, stringResource(R.string.battle_saved_refused_title),
+        listOfNotNull(
+            LocalContext.current.battleError(state.reason),
+            stringResource(R.string.battle_claims_kept).takeIf { Refusal.of(state.reason) == Refusal.FOR_NOW },
+        ).joinToString("\n"),
+        modifier, Tone.BAD, stringResource(R.string.battle_saved_refused_title),
     )
 }

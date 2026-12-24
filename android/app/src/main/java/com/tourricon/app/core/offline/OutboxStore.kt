@@ -55,6 +55,10 @@ interface OutboxDao {
 
     @Query("UPDATE outbox SET nextAttemptAt = :now WHERE failedAt IS NULL AND nextAttemptAt > :now")
     suspend fun makeDue(now: Long)
+
+    /** What was refused waits again, as if it had never been tried. */
+    @Query("UPDATE outbox SET failedAt = NULL, lastError = NULL, attempts = 0, nextAttemptAt = :now WHERE id = :id AND failedAt IS NOT NULL")
+    suspend fun revive(id: String, now: Long)
 }
 
 /** What must not be lost: it is never rebuilt from the server, so a new version of the app migrates it. */

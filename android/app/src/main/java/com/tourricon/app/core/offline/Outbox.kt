@@ -34,9 +34,9 @@ class OutboxOperation(
 }
 
 /**
- * The server refused the operation and will refuse it again (a rule of the
- * database, a deleted tour): it is not retried. The text is kept for the
- * section to show.
+ * The server refused the operation: it is not retried by itself. The text is
+ * kept for the section to show, and the operation with its files stays in the
+ * phone until the person removes it or sends it again ([Outbox.tryAgain]).
  */
 class OutboxRejected(val reason: String) : Exception(reason)
 
@@ -144,6 +144,14 @@ class Outbox(
     suspend fun remove(id: String) {
         delete(id)
         recount()
+    }
+
+    /** What was refused is sent again: the reason has passed, or the person asked. */
+    suspend fun tryAgain(id: String) {
+        dao.revive(id, now())
+        recount()
+        wakeLater()
+        schedule()
     }
 
     // Sending

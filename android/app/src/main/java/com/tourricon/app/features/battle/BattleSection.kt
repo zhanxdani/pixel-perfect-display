@@ -74,6 +74,7 @@ class BattleSection(
             sessions.session.map { it?.user?.id }.distinctUntilChanged().collect {
                 likes.clear()
                 dao.forgetOthers(it.orEmpty())
+                if (it != null) claims.signedIn(it)
             }
         }
     }

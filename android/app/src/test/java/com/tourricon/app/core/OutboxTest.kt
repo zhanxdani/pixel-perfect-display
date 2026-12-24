@@ -22,6 +22,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +61,30 @@ class OutboxTest {
         assertEquals(listOf("one", "two"), sent)
         assertTrue(outbox.pending.value.isEmpty())
         assertTrue(outbox.operations("note").isEmpty())
+    }
+
+    /** Refused for now (a limit): the person asks again later, and the files are still there. */
+    @Test fun aRefusedOperationIsSentAgainWhenAsked() = runBlocking {
+        val outbox = outbox()
+        var tries = 0
+        outbox.register("note") {
+            assertEquals(1, it.attempt)
+            assertArrayEquals(byteArrayOf(1, 2, 3), it.files.single().readBytes())
+            if (++tries == 1) throw OutboxRejected("limit")
+        }
+        val id = outbox.enqueue("note", Note("x"), listOf(OutboxFile("a.bin", byteArrayOf(1, 2, 3))))
+        outbox.flush()
+        assertEquals(mapOf("note" to 1), outbox.rejected.value)
+
+        outbox.tryAgain(id)
+        assertTrue(outbox.rejected.value.isEmpty())
+        assertEquals(mapOf("note" to 1), outbox.pending.value)
+        assertNull(outbox.operations("note").single().lastError)
+        outbox.flush()
+        assertEquals(2, tries)
+        assertTrue(outbox.operations("note").isEmpty())
+        // Nothing to try: no harm.
+        outbox.tryAgain(id)
     }
 
     @Test fun aFailureIsRetriedWithAGrowingPause() = runBlocking {
