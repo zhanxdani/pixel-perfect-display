@@ -1,0 +1,231 @@
+// The site's search (src/lib/smartSearch.ts, docs/search.md) on a small catalog of its own:
+//   node --test e2e/support/smart-search.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { searchBook, smartSearch, understand } from "../../src/lib/smartSearch.ts";
+
+const place = (id, region, name_ru, name_en, ky, synonyms, lat = null, lng = null) => ({
+  id,
+  region_id: region,
+  name: name_ru,
+  name_ru,
+  name_en,
+  names: ky ? { ky } : {},
+  synonyms,
+  lat,
+  lng,
+});
+const LOCATIONS = [
+  place("ala", "chuy", "Ала-Арча", "Ala-Archa", null, ["Alaarcha"], 42.56, 74.48),
+  place("bish", "city", "Бишкек", "Bishkek", null, [], 42.87, 74.59),
+  place("issyk", "ik", "Иссык-Куль", "Issyk-Kul", "Ысык-Көл", ["Lake Issyk-Kul"], 42.65, 77.08),
+  place("kara", "ik", "Каракол", "Karakol", null, ["Przhevalsk"], 42.49, 78.39),
+  place("son", "naryn", "Сон-Куль", "Son-Kul", "Соң-Көл", ["Song-Kol"], 41.83, 75.13),
+  place("osh", "osh", "Ош", "Osh", null, ["Osh city"]),
+  place("skazka", "ik", "Сказка (каньон)", "Fairy Tale Canyon", null, ["Каньон Сказка"]),
+];
+const REGIONS = [
+  { id: "chuy", bearing: 100, nearBishkek: true },
+  { id: "city", bearing: 0, nearBishkek: true },
+  { id: "ik", bearing: 97, nearBishkek: false },
+  { id: "naryn", bearing: 150, nearBishkek: false },
+  { id: "osh", bearing: 212, nearBishkek: false },
+];
+const kind = (slug, name_ru, name_en) => ({
+  id: slug,
+  slug,
+  name: name_ru,
+  name_ru,
+  name_en,
+  names: {},
+});
+const KINDS = [
+  kind("hiking", "Пешие", "Hiking"),
+  kind("mountain-tours", "Горы", "Mountains"),
+  kind("horseback-tours", "Лошади", "Horses"),
+  kind("road-trips", "Авто", "Road trips"),
+  kind("type-snow", "Снег", "Snow"),
+  kind("type-air", "Воздух", "Air"),
+];
+const tour = (id, title, price, hours, category, places, more = {}) => ({
+  id,
+  title,
+  short_description: more.text ?? null,
+  price_kgs: price,
+  duration_hours: hours,
+  category_ids: [category],
+  location_names: places.map((p) => LOCATIONS.find((l) => l.id === p).name_ru),
+  region_ids: [...new Set(places.map((p) => LOCATIONS.find((l) => l.id === p).region_id))],
+  world: more.world ?? null,
+});
+const TOURS = [
+  tour("walk", "Прогулка по ущелью Ала-Арча", 2500, 6, "hiking", ["ala"]),
+  tour("peak", "Вершина Учитель", 9000, 48, "mountain-tours", ["ala"]),
+  tour("son", "Конный тур к озеру Сон-Куль", 25000, 72, "horseback-tours", ["son"]),
+  tour("ski", "Горнолыжный тур в Каракол", 8700, 72, "type-snow", ["kara"]),
+  tour("fly", "Полёты на параплане", 7000, 8, "type-air", ["kara", "issyk"]),
+  tour("jeep", "Джип-тур по Кыргызстану", 60000, 120, "road-trips", ["son", "kara", "skazka"]),
+  tour("canyon", "Каньоны южного берега", 4000, 12, "road-trips", ["skazka", "issyk"], {
+    text: "Хорошие виды и купание",
+  }),
+  tour("winter", "Зимняя сказка", 1500, 10, "type-snow", ["bish"]),
+  tour("turkey", "Море и солнце", 90000, 168, "world", [], {
+    world: {
+      stops: [{ country_name: "Турция", city_name: "Анталья" }],
+      activities: [{ name: "Пляж" }],
+    },
+  }),
+];
+const book = searchBook({ locations: LOCATIONS, categories: KINDS, regions: REGIONS });
+const find = (q, served) => {
+  const r = smartSearch(TOURS, q, book, served);
+  return { ids: r.tours.map((t) => t.id), exact: r.exact };
+};
+const all = (q, ids) => assert.deepEqual(find(q), { ids, exact: true }, q);
+
+test("a place: as written, in another case, with a slip, in Latin, in Kyrgyz", () => {
+  for (const q of ["Каракол", "в Караколе", "каркол", "karakol", "Przhevalsk"])
+    assert.deepEqual(find(q).ids.sort(), ["fly", "jeep", "ski"], q);
+  for (const q of ["Иссык-Куль", "исык куль", "issyk kul", "ысык-көл"])
+    assert.deepEqual(find(q).ids.sort(), ["canyon", "fly"], q);
+});
+
+test("the keyboard left in English: the words are read as Russian, and it says so", () => {
+  assert.deepEqual(find("rfhfrjk").ids, find("каракол").ids);
+  assert.equal(understand("rfhfrjk", book).layoutFixed, true);
+  assert.equal(understand("karakol", book).layoutFixed, false);
+});
+
+test("a short name is not looked for inside other words", () => {
+  // «хорошие», «лошади» hold «ош»; no tour goes to Osh.
+  assert.deepEqual(find("ош"), { ids: [], exact: false });
+  assert.equal(understand("в Оше", book).parts[0].place.name, "Ош");
+});
+
+test("a kind of trip in the visitor's words, whatever the category is called", () => {
+  all("на лошадях", ["son"]);
+  all("верхом", ["son"]);
+  all("параплан", ["fly"]);
+  assert.deepEqual(find("поход в горы").ids.sort(), ["peak", "walk"]);
+  // A category's own name in a title is a place's name more often («Кашка-Суу», суу — water).
+  const suu = tour("suu", "Кашка-Суу", 1500, 5, "hiking", ["ala"]);
+  const water = { ...kind("lakes", "Вода", "Water"), names: { ky: "Суу" } };
+  const wet = searchBook({ locations: LOCATIONS, categories: [...KINDS, water], regions: REGIONS });
+  assert.equal(understand("суу", wet).parts[0].kind, "type");
+  assert.deepEqual(smartSearch([suu], "дайвинг", wet).tours, []);
+  // «горнолыжный» is snow, not mountains.
+  assert.deepEqual(find("горнолыжный").ids.sort(), ["ski", "winter"]);
+});
+
+test("how long", () => {
+  all("на 5 дней", ["jeep"]);
+  all("3 дня на лошадях", ["son"]);
+  assert.deepEqual(find("на 1 день").ids.sort(), ["canyon", "fly", "walk", "winter"]);
+  assert.deepEqual(find("на один день").ids, find("на 1 день").ids);
+  // Nothing that short: the nearest, no more than three.
+  assert.deepEqual(find("до 4 часов"), { ids: ["walk", "fly", "winter"], exact: false });
+  all("на выходные", ["peak"]);
+  assert.deepEqual(find("на неделю").ids.sort(), ["jeep", "turkey"]);
+});
+
+test("how much", () => {
+  assert.deepEqual(find("до 4000").ids.sort(), ["canyon", "walk", "winter"]);
+  for (const q of ["до 4 тысяч", "до 4к", "дешевле 4 000 сом", "4000 сом"])
+    assert.deepEqual(find(q).ids, find("до 4000").ids, q);
+  assert.deepEqual(find("от 50000").ids.sort(), ["jeep", "turkey"]);
+});
+
+test("people, ages and other money are not a price in som", () => {
+  for (const q of ["до 10 человек", "для 4 взрослых", "до 100 долларов", "до $100", "с 7 лет"])
+    assert.ok(
+      understand(q, book).parts.every((p) => p.kind !== "price"),
+      q,
+    );
+});
+
+test("near Bishkek: every place of the tour is near", () => {
+  assert.deepEqual(find("рядом с Бишкеком").ids.sort(), ["peak", "walk", "winter"]);
+  assert.deepEqual(find("рядом с Бишкеком на 1 день").ids.sort(), ["walk", "winter"]);
+});
+
+test("everything together, and the title first", () => {
+  all("на лошадях к Сон-Кулю", ["son"]);
+  all("Ала-Арча до 3000 сом", ["walk"]);
+  assert.equal(find("зимняя сказка").ids[0], "winter");
+  assert.equal(find("каракол").ids[0], "ski");
+  // The kind asked for before the kind it is filed under.
+  const lift = tour("lift", "Над Караколом", 500, 2, "type-snow", ["kara"]);
+  assert.equal(smartSearch([lift, ...TOURS], "лыжи в Караколе", book).tours[0].id, "ski");
+  // Only mentions winter: after the ones filed under snow.
+  const fly = tour("fly2", "Полёты, зимние горы Каракола", 500, 2, "type-air", ["kara"]);
+  assert.equal(smartSearch([fly, ...TOURS], "лыжи в Караколе", book).tours[0].id, "ski");
+});
+
+test("a whole title is found even when a word of it reads as a filter", () => {
+  const t = tour("x", "Каракол за 1 день", 3000, 30, "excursions", ["kara"]);
+  assert.equal(smartSearch([...TOURS, t], "Каракол за 1 день", book).tours[0].id, "x");
+});
+
+test("abroad: countries, cities and what to do there", () => {
+  all("Турция", ["turkey"]);
+  all("в турцию на неделю", ["turkey"]);
+  all("анталья", ["turkey"]);
+  all("пляж", ["turkey"]);
+});
+
+test("no such tour: the closest ones, and it says they are not exact", () => {
+  assert.deepEqual(find("лыжи до 1000 сом"), { ids: ["winter", "ski"], exact: false });
+  assert.deepEqual(find("параплан ош"), { ids: ["fly"], exact: false });
+  assert.deepEqual(find("жираф"), { ids: [], exact: false });
+});
+
+test("words that say nothing leave the whole catalog", () => {
+  assert.equal(find("туры").ids.length, TOURS.length);
+  assert.equal(find("  ").ids.length, TOURS.length);
+  assert.equal(understand("туры", book).empty, true);
+});
+
+test("a half-typed word already finds", () => {
+  assert.deepEqual(find("кара").ids.sort(), ["fly", "jeep", "ski"]);
+  assert.deepEqual(find("лоша").ids, ["son"]);
+});
+
+test("regular expression characters and very long text are only text", () => {
+  assert.doesNotThrow(() => find("((((*+?\\"));
+  assert.doesNotThrow(() => find("a".repeat(5000)));
+});
+
+test("the compass: where the place lies from Bishkek", () => {
+  const bearing = (q) => Math.round(understand(q, book).bearing ?? -1);
+  assert.equal(bearing("Сон-Куль"), 159);
+  assert.equal(bearing("Каракол"), 98);
+  // No coordinates: the middle of its region.
+  assert.equal(bearing("Ош"), 212);
+  assert.equal(bearing("рядом с Бишкеком"), 0);
+  assert.equal(bearing("джип"), -1);
+});
+
+test("English and Kyrgyz: the numbers are read here, the words go to the server", () => {
+  const u = understand("Karakol under 10000 for 3 days", book);
+  assert.equal(u.serverText, "karakol");
+  assert.deepEqual(u.parts.map((p) => p.kind).sort(), ["hours", "place", "price"]);
+  // Nothing to take out: the text goes as typed.
+  assert.equal(understand("Issyk-Kul horses", book).serverText, "Issyk-Kul horses");
+  assert.equal(understand("one day trip", book).serverText, "");
+  assert.equal(understand("near Bishkek", book).serverText, "");
+  const k = understand("Каракол 10000 сомго чейин 3 күн", book);
+  assert.equal(k.serverText, "каракол");
+  assert.deepEqual(k.parts.map((p) => p.kind).sort(), ["hours", "place", "price"]);
+  assert.equal(understand("Бишкекке жакын 1 күндүк", book).serverText, "");
+});
+
+test("what the server found counts too, best first, within the price and the days", () => {
+  const ids = (q, served) => smartSearch(TOURS, q, book, served).tours.map((t) => t.id);
+  assert.deepEqual(ids("teacher summit", ["peak", "walk"]), ["peak", "walk"]);
+  assert.deepEqual(ids("teacher summit under 3000", ["peak", "walk"]), ["walk"]);
+});
+
+test("a tour without a duration is not promised for a number of days", () => {
+  const t = tour("x", "Без срока", 100, null, "hiking", ["ala"]);
+  assert.ok(!smartSearch([...TOURS, t], "на 1 день", book).tours.some((x) => x.id === "x"));
+});
