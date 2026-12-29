@@ -1,0 +1,127 @@
+/*
+ * The home page's search line (docs/search.md, HomeSearch.tsx): the line that
+ * runs round the field, the hints' caret, the compass's needle, the number
+ * opening on the button and the results arriving. With
+ * prefers-reduced-motion nothing moves: each state is there at once.
+ */
+
+/* The field raised on phones stops under the header (4rem) and its banners. */
+.home-search {
+  scroll-margin-top: calc(4rem + 14px);
+}
+
+/* ---- The outline: one line round the field, there while the visitor is in the search ---- */
+
+.home-search-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.home-search-ring rect {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3;
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100px;
+  opacity: 0;
+  transition:
+    stroke-dashoffset 350ms ease-in,
+    opacity 100ms 300ms;
+}
+.home-search[data-on] .home-search-ring rect {
+  stroke-dashoffset: 0px;
+  opacity: 1;
+  transition:
+    stroke-dashoffset 750ms cubic-bezier(0.5, 0, 0.15, 1),
+    opacity 0s;
+}
+@media (min-width: 64rem) {
+  .home-search-ring rect {
+    rx: 30px;
+  }
+}
+
+/* ---- The hints ---- */
+
+/* A hint longer than the field fades out at its end. */
+.home-search-hint {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+.home-search-caret {
+  width: 2px;
+  height: 20px;
+  margin-left: 2px;
+  background: var(--primary);
+  animation: home-search-blink 1s steps(2) infinite;
+}
+@keyframes home-search-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.home-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ---- The button ---- */
+
+.home-search-needle {
+  transform-origin: 14px 14px;
+  transition: transform 1s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.home-search-needle[data-busy] {
+  transition: transform 700ms cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+/* Phones: the number opens beside the compass; a computer always has a word there. */
+.home-search-label {
+  display: grid;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 350ms var(--ease-out);
+}
+.home-search-label[data-shown] {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 64rem) {
+  .home-search-label {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- The results ---- */
+
+.home-search-panel {
+  animation: home-search-panel 200ms var(--ease-out);
+}
+@keyframes home-search-panel {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.home-search-panel ul[data-fresh] > li {
+  animation: home-search-row 400ms var(--ease-out) backwards;
+}
+@keyframes home-search-row {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-search-ring rect,
+  .home-search[data-on] .home-search-ring rect,
+  .home-search-needle,
+  .home-search-needle[data-busy],
+  .home-search-label {
+    transition: none;
+  }
+  .home-search-caret,
+  .home-search-panel,
+  .home-search-panel ul[data-fresh] > li {
+    animation: none;
+  }
+}

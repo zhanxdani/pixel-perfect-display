@@ -12,7 +12,8 @@
 
 - Туры, области и виды загружаются на сервере вместе со страницей (`loadCatalogPage`). Общий ответ живёт в памяти сервера до минуты.
 - Каталог приходит целиком одним вызовом `get_tour_cards`. Фильтры, сортировка и числа на кнопках считаются в браузере (`src/lib/catalog.ts`).
-- Русский поиск идёт в браузере только по названию, краткому описанию, местам и маршруту за границей. На английском и кыргызском ищет функция `search_tours`: она знает синонимы и похожие написания.
+- Поиск понимает фразу: место с синонимами и опиской, вид, срок, цену, чужую раскладку (`src/lib/smartSearch.ts`). Тот же разбор у строки на главной. Точных туров нет — показывает самые близкие.
+- На английском и кыргызском к разбору в браузере добавляется функция `search_tours`: она знает переводы и полные описания.
 - Вместо карты нарисована схема из семи областей и двух городов. Несколько областей можно выбрать сразу: `region=<id>,<id>`.
 - Если под фильтры подходит три тура или меньше, страница подсказывает, какой фильтр снять или какую соседнюю область добавить.
 - В ряду видов стоит одна ссылка, а не фильтр: «Снаряжение» ведёт в магазин и видна, только когда он открыт.
@@ -20,12 +21,12 @@
 - Поисковики индексируют чистый `/tours` и адрес с одной областью или одним видом. Остальные сочетания закрыты от индексации.
 
 - **Адреса:** `/tours`, `/en/tours`, `/ky/tours`, `/api/rates`
-- **Код:** `src/components/tours/CatalogPage.tsx`, `src/components/tours/catalog/CatalogFilters.tsx`, `src/components/tours/catalog/RegionMap.tsx`, `src/components/tours/TourCatalogCard.tsx`, `src/lib/catalog.ts`, `src/lib/catalogPage.ts`, `src/routes/tours.index.tsx`
+- **Код:** `src/components/tours/CatalogPage.tsx`, `src/components/tours/catalog/CatalogFilters.tsx`, `src/components/tours/catalog/RegionMap.tsx`, `src/components/tours/TourCatalogCard.tsx`, `src/lib/catalog.ts`, `src/lib/catalogPage.ts`, `src/lib/smartSearch.ts`, `src/lib/useSmartSearch.ts`, `src/routes/tours.index.tsx`
 - **Таблицы:** `tours`, `tour_categories`, `tour_locations`, `categories`, `regions`, `locations`
 - **Функции базы:** `get_tour_cards`, `search_tours`, `get_featured`
 - **Приложения:** iOS: свой экран, есть переключатель «Список / Карта». Android: свой экран без карты. На обоих телефонах фильтры считаются на устройстве.
-- **Подробно:** `docs/catalog.md`, `docs/i18n.md`, `docs/seo.md`
-- **Тесты:** `e2e/catalog.spec.ts`, `e2e/currency.spec.ts`, `e2e/gear-category.spec.ts`, `supabase/tests/cc_carousels_test.sql`, `supabase/tests/cc_i18n_test.sql`
+- **Подробно:** `docs/catalog.md`, `docs/search.md`, `docs/i18n.md`, `docs/seo.md`
+- **Тесты:** `e2e/catalog.spec.ts`, `e2e/support/smart-search.test.mjs`, `e2e/currency.spec.ts`, `e2e/gear-category.spec.ts`, `supabase/tests/cc_carousels_test.sql`, `supabase/tests/cc_i18n_test.sql`
 
 ### Виды туров
 
@@ -658,9 +659,9 @@
 ### Каталог: от адреса до карточек
 
 1. Маршрут `/tours` разбирает адрес функцией `parseCatalogSearch` (`src/lib/catalog.ts`). Неверные значения отбрасываются.
-2. Загрузчик `loadCatalogPage` (`src/lib/catalogPage.ts`) на сервере берёт туры (`get_tour_cards`), области и виды. Ответ до минуты живёт в памяти сервера (`serverCached`).
+2. Загрузчик `loadCatalogPage` (`src/lib/catalogPage.ts`) на сервере берёт туры (`get_tour_cards`), области, виды и места. Ответ до минуты живёт в памяти сервера (`serverCached`).
 3. CatalogPage считает числа на кнопках (`catalogFacets`) и список (`filterCatalogTours`) в браузере.
-4. На английском и кыргызском текст ищет `search_tours`, фильтры применяются к найденному.
+4. Текст поиска разбирает `smartSearch` (`src/lib/smartSearch.ts`), на английском и кыргызском вместе с `search_tours`. Фильтры применяются к найденному.
 5. Нажатие на фильтр меняет адрес, список пересчитывается без запроса к серверу.
 6. Новый фильтр добавляют в CatalogSearch, `parseCatalogSearch`, `FILTER_PARAMS`, `tourMatches`, `clearAll`, в чипы `CatalogFilters.tsx` и в фильтры приложений.
 
@@ -742,7 +743,8 @@
 - Копия тура не переносит WhatsApp тура, лучший сезон, выезды и выключатель «Другая дата». — `supabase/migrations/20261104200000_cc_world_tours.sql` (`duplicate_tour`)
 - Правка перевода ставит `edited_after_review`. У скрытого тура после этого пропадает кнопка «Показать»: `set_tour_hidden` откажет, пока модератор не отметит тур проверенным. — `drizzle/migrations/0001_cc_i18n.sql` (`i18n_mark_tour_edited`), `drizzle/migrations/0004_cc_i18n_error_codes.sql` (`set_tour_hidden`)
 - Русская страница тура читает колонки таблиц напрямую, а английская и кыргызская — через `get_tour_page`. Новое поле нужно добавить в оба места. Миграция должна быть применена до выкладки сайта, иначе русская страница не откроется. — `src/lib/booking.ts` (`fetchPublicTour`, `fetchTourPage`)
-- Русский поиск каталога не знает синонимов и видов: ищет подстроку в названии, кратком описании, местах и маршруте. Запрос, который работает на `/en/tours`, на `/tours` может ничего не найти. — `src/lib/catalog.ts` (`tourMatches`)
+- Слова для видов туров («верхом», «лыжи») записаны в коде по slug вида. У нового вида таких слов нет: он находится только по своему названию, пока их не добавят. — `src/lib/smartSearch.ts` (`KIND_WORDS`)
+- Подсказки строки поиска на главной — обычный текст, направление компаса у каждой записано отдельно. Меняете подсказку — меняйте и направление. — `src/i18n/ru.ts` (`home.search.hints`), `src/components/home/HomeSearch.tsx` (`HINT_BEARINGS`)
 - Каталог отдаёт все туры одним ответом, без страниц. Рост числа туров увеличивает и ответ, и HTML страницы. — `src/lib/tours.ts` (`fetchCatalogTours`)
 - Без подключённого Telegram тур нельзя отправить на проверку. Это константа `telegram_required_for_organizers()` в базе, а не настройка. — `drizzle/migrations/0027_cc_telegram.sql`
 - Ошибки базы пишутся как «код: русский текст» и hint. Русский сайт показывает текст по hint, другие языки — по коду. Новой ошибке нужны тексты в `src/i18n/dbErrors.en.ts`, `src/i18n/dbErrors.ky.ts` и в словарях. — `src/lib/booking.ts`, `docs/i18n.md`

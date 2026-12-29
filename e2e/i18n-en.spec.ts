@@ -24,7 +24,7 @@ test.describe("English site", () => {
     await open(page, "/en");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tours in Kyrgyzstan");
-    await expect(page.getByRole("button", { name: "Browse tours" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Find tours" })).toBeVisible();
     // The categories' stories under the hero come in English from get_hero_data('en').
     await expect(
       page

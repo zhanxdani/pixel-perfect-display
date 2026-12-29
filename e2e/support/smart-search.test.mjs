@@ -235,7 +235,11 @@ test("the hints of the search line read in full, in the three languages", () => 
   };
   for (const q of ["На лошадях к Сон-Кулю", "Horse riding to Son-Kul", "Соң-Көлгө атчан"])
     assert.equal(reads(q), "place type", q);
-  for (const q of ["Рядом с Бишкеком на 1 день", "Near Bishkek for 1 day", "Бишкекке жакын 1 күндүк"])
+  for (const q of [
+    "Рядом с Бишкеком на 1 день",
+    "Near Bishkek for 1 day",
+    "Бишкекке жакын 1 күндүк",
+  ])
     assert.equal(reads(q), "near hours", q);
   for (const q of ["Лыжи в Караколе", "Skiing in Karakol", "Караколдо лыжа"])
     assert.equal(reads(q), "place type", q);
