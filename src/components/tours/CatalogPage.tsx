@@ -225,6 +225,7 @@ export function CatalogPage({
               </h2>
               <SortSelect
                 value={search.sort}
+                matching={!!query}
                 onChange={(sort) => set({ sort }, ["sort", sort ?? "new"])}
               />
               <ViewToggle view={view} onChange={setView} />
@@ -355,9 +356,12 @@ function FiltersButton({
 
 function SortSelect({
   value,
+  matching,
   onChange,
 }: {
   value: CatalogSort | undefined;
+  /** There is a text: unless sorted, the tours come best match first, not newest. */
+  matching: boolean;
   onChange: (v: CatalogSort | undefined) => void;
 }) {
   const t = useT().catalog;
@@ -372,7 +376,7 @@ function SortSelect({
         }
         className="min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 outline-none"
       >
-        <option value="new">{t.sortNew}</option>
+        <option value="new">{matching ? t.sortMatch : t.sortNew}</option>
         <option value="popular">{t.sortPopular}</option>
         <option value="rating">{t.sortRating}</option>
         <option value="price_asc">{t.sortPriceAsc}</option>

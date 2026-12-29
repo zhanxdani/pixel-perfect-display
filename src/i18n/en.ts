@@ -1070,6 +1070,7 @@ export const en: Dict = {
     region: "Region",
     sort: "Sort by",
     sortNew: "Newest first",
+    sortMatch: "Best match first",
     sortPriceAsc: "Price: low to high",
     sortPriceDesc: "Price: high to low",
     sortRating: "Highest rated",

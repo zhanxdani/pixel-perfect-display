@@ -1513,6 +1513,7 @@ export const ru = {
     region: "Регион",
     sort: "Сортировка",
     sortNew: "Сначала новые",
+    sortMatch: "Сначала подходящие",
     sortPriceAsc: "Сначала дешевле",
     sortPriceDesc: "Сначала дороже",
     sortRating: "Сначала с высоким рейтингом",

@@ -1076,6 +1076,7 @@ export const ky: Dict = {
     region: "Аймак",
     sort: "Иреттөө",
     sortNew: "Адегенде жаңылары",
+    sortMatch: "Адегенде ылайыктуулары",
     sortPriceAsc: "Арзандан кымбатка",
     sortPriceDesc: "Кымбаттан арзанга",
     sortRating: "Рейтинги жогорулар",

@@ -179,8 +179,12 @@ test.describe("the search reads a sentence (docs/search.md)", () => {
   }) => {
     await open(page, "/tours");
     const field = page.getByRole("searchbox", { name: "Поиск по названию или месту" });
+    // The order the list is in: with a text the best match comes first, and the sorting says so.
+    const order = page.getByLabel("Сортировка").locator("option:checked");
+    await expect(order).toHaveText("Сначала новые");
     await field.fill("на лошадях до 10 000 сом");
     await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин"]);
+    await expect(order).toHaveText("Сначала подходящие");
     await expect(results(page)).toHaveText("1 тур");
     await field.fill("рядом с Бишкеком на 1 день");
     await expect(results(page)).toHaveText("4 тура");
