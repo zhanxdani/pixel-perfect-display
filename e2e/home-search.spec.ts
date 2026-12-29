@@ -146,7 +146,7 @@ test.describe("the search line on a computer", () => {
     // The compass goes round (a whole turn, less the way to the place found), then the results.
     expect((await turned(page)) - before).toBeGreaterThan(180);
     await expect(panel(page)).toContainText("Точно таких нет, вот самые близкие");
-    await expect(rows(page)).toHaveText(["Конный тур у Иссык-Куля", "Конный тур в Чон-Кемин"]);
+    await expect(rows(page)).toHaveText(["Конный тур в Чон-Кемин", "Конный тур у Иссык-Куля"]);
     await expect(page).toHaveURL((u) => u.pathname === "/");
 
     // A second press opens the catalog with them.
