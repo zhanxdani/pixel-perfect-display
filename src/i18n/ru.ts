@@ -101,8 +101,43 @@ export const ru = {
     /** On phones it breaks into two lines after the first ". " (HomeHero). */
     subtitle: "Местные гиды • рейтинги • отзывы. Напрямую — без посредников.",
     cta: "Смотреть туры",
-    searchTitle: "Куда поедем?",
-    searchHint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
+    /** The search line (docs/search.md). */
+    search: {
+      label: "Куда поедем? Место, вид отдыха, срок или бюджет",
+      /** Typed in the empty field one after another; HomeSearch turns the compass with them (HINT_BEARINGS). */
+      hints: [
+        "На лошадях к Сон-Кулю",
+        "Рядом с Бишкеком на 1 день",
+        "Лыжи в Караколе",
+        "Джип-тур на 5 дней",
+        "Ала-Арча до 3000 сом",
+        "Полёт на параплане",
+      ],
+      pauseHints: "Остановить подсказки",
+      playHints: "Включить подсказки",
+      find: "Найти",
+      findTours: "Найти туры",
+      clear: "Очистить",
+      results: "Результаты поиска",
+      suggestions: "Можно спросить так",
+      looking: "Ищем:",
+      layoutFixed: "Исправили раскладку:",
+      closest: "Точно таких нет, вот самые близкие",
+      nothing: "Таких туров нет. Можно спросить так",
+      showAll: "Показать все {tours}",
+      /** What was understood: «Сон-Куль», «на 3 дня», «до 5 000 сом». */
+      parts: {
+        near: "рядом с Бишкеком",
+        priceTo: "до {price}",
+        priceFrom: "от {price}",
+        lasts: "на {time}",
+        upToDays: "до {time}",
+        upToHours: "до {time}",
+        fromDays: "от {time}",
+        week: "на неделю",
+        weekend: "на выходные",
+      },
+    },
     destinationsTitle: "Популярные направления",
     reviewsTitle: "Что говорят путешественники",
     /** «Снаряжение» under the reviews (docs/shop.md, «На главной»). */

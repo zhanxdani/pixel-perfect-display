@@ -170,6 +170,63 @@ test.describe("catalog on a desktop", () => {
   });
 });
 
+test.describe("the search reads a sentence (docs/search.md)", () => {
+  const titles = (page: Page) => page.locator(CARDS).locator("h3");
+  const NOT_EXACT = "Точно таких нет, вот самые близкие";
+
+  test("Russian: a kind, a price, days, «near Bishkek», a slip and the wrong keyboard", async ({
+    page,
+  }) => {
+    await open(page, "/tours");
+    const field = page.getByRole("searchbox", { name: "Поиск по названию или месту" });
+    await field.fill("на лошадях до 10 000 сом");
+    await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин"]);
+    await expect(results(page)).toHaveText("1 тур");
+    await field.fill("рядом с Бишкеком на 1 день");
+    await expect(results(page)).toHaveText("4 тура");
+    // The tour named after the place first, then the one that starts there.
+    const karakol = ["Каракол за один день", "Конный тур у Иссык-Куля"];
+    await field.fill("каркол");
+    await expect(titles(page)).toHaveText(karakol);
+    await field.fill("бурана");
+    await expect(titles(page)).toHaveText(["Башня Бурана за один день"]);
+    await field.fill("rfhfrjk");
+    await expect(titles(page)).toHaveText(karakol);
+    await expect(page.getByText(NOT_EXACT)).toHaveCount(0);
+
+    // Nothing that cheap: the closest ones, and the page says so.
+    await field.fill("на лошадях до 1000 сом");
+    await expect(page.getByText(NOT_EXACT)).toBeVisible();
+    await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин", "Конный тур у Иссык-Куля"]);
+    // The filters work on what the search found.
+    await page
+      .getByRole("complementary")
+      .getByRole("button", { name: /^Чуйская/ })
+      .click();
+    await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин"]);
+  });
+
+  test("a link with a search: the tours are in the server's page", async ({ request }) => {
+    const html = await (await request.get("/tours?q=" + encodeURIComponent("каракол"))).text();
+    // The headings, not the page's data: that has the whole catalog.
+    const titles = [...html.matchAll(/<h3[^>]*>(.*?)<\/h3>/gs)].map((m) =>
+      m[1]!.replace(/<[^>]*>/g, ""),
+    );
+    expect(titles).toEqual(["Каракол за один день", "Конный тур у Иссык-Куля"]);
+  });
+
+  test("English: the price is taken out, the words go to search_tours", async ({ page }) => {
+    await open(page, "/en/tours");
+    const field = page.getByPlaceholder("Search by tour or place");
+    await field.fill("horse under 10000");
+    await expect(page.locator("main section ul li a[href^='/en/tours/'] h3")).toHaveText([
+      "Конный тур в Чон-Кемин",
+    ]);
+    await field.fill("horse under 1000");
+    await expect(page.getByText("No exact match. These are the closest")).toBeVisible();
+  });
+});
+
 test.describe("catalog on a phone", () => {
   test("rows, grid, the region view and the filters sheet", async ({ browser }) => {
     const { context, page } = await phone(browser);

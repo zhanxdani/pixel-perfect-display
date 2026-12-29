@@ -117,6 +117,14 @@ test("a kind of trip in the visitor's words, whatever the category is called", (
   assert.deepEqual(find("горнолыжный").ids.sort(), ["ski", "winter"]);
 });
 
+test("a category under another address is known by its name", () => {
+  const horses = kind("horse-tours", "Конные туры", "Horse tours");
+  const renamed = searchBook({ locations: LOCATIONS, categories: [horses], regions: REGIONS });
+  const t = tour("h", "К озеру", 6000, 8, "horse-tours", ["son"]);
+  assert.deepEqual(smartSearch([t], "на лошадях", renamed).tours, [t]);
+  assert.equal(smartSearch([t], "на лошадях", renamed).exact, true);
+});
+
 test("how long", () => {
   all("на 5 дней", ["jeep"]);
   all("3 дня на лошадях", ["son"]);
@@ -217,6 +225,30 @@ test("English and Kyrgyz: the numbers are read here, the words go to the server"
   assert.equal(k.serverText, "каракол");
   assert.deepEqual(k.parts.map((p) => p.kind).sort(), ["hours", "place", "price"]);
   assert.equal(understand("Бишкекке жакын 1 күндүк", book).serverText, "");
+});
+
+test("the hints of the search line read in full, in the three languages", () => {
+  const reads = (q) => {
+    const u = understand(q, book);
+    assert.deepEqual(u.words, [], q);
+    return u.parts.map((p) => p.kind).join(" ");
+  };
+  for (const q of ["На лошадях к Сон-Кулю", "Horse riding to Son-Kul", "Соң-Көлгө атчан"])
+    assert.equal(reads(q), "place type", q);
+  for (const q of ["Рядом с Бишкеком на 1 день", "Near Bishkek for 1 day", "Бишкекке жакын 1 күндүк"])
+    assert.equal(reads(q), "near hours", q);
+  for (const q of ["Лыжи в Караколе", "Skiing in Karakol", "Караколдо лыжа"])
+    assert.equal(reads(q), "place type", q);
+  for (const q of ["Джип-тур на 5 дней", "5-day jeep tour", "5 күндүк джип-тур"]) {
+    assert.equal(reads(q), "type hours", q);
+    assert.equal(understand(q, book).parts[1].says.n, 5, q);
+  }
+  for (const q of ["Ала-Арча до 3000 сом", "Ala-Archa under 3000 som", "Ала-Арча 3000 сомго чейин"])
+    assert.equal(reads(q), "place price", q);
+  for (const q of ["Полёт на параплане", "Paragliding", "Парапланда учуу"])
+    assert.equal(reads(q), "type", q);
+  assert.equal(understand("day trip", book).parts[0].says.n, 1);
+  assert.equal(understand("однодневный поход", book).parts[1].says.n, 1);
 });
 
 test("what the server found counts too, best first, within the price and the days", () => {

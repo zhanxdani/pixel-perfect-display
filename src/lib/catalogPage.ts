@@ -7,19 +7,25 @@ import {
   catalogKey,
   fetchCatalogCategories,
   fetchCatalogTours,
+  fetchLocations,
+  locationsKey,
   type CatalogCategory,
   type CatalogTour,
+  type LocationRow,
 } from "@/lib/tours";
 
 export type CatalogLoaderData = {
   tours: CatalogTour[] | null;
   regions: RegionRow[] | null;
   categories: CatalogCategory[] | null;
+  /** The places' names in every spelling, for the search (docs/search.md). */
+  locations: LocationRow[] | null;
 };
 
 /**
  * The catalog routes' loader (/tours, /en/tours, /ky/tours): the cards, the
- * regions of the schematic and the tour types of the chips, on the server
+ * regions of the schematic, the tour types of the chips and the places the
+ * search knows, on the server
  * with the page, so nothing appears or moves after it loads (docs/catalog.md).
  * From the query cache on later visits; a failed read — null, the page reads it.
  */
@@ -27,7 +33,7 @@ export async function loadCatalogPage(
   queryClient: QueryClient,
   lang: SiteLang,
 ): Promise<CatalogLoaderData> {
-  const [tours, regions, categories] = await Promise.all([
+  const [tours, regions, categories, locations] = await Promise.all([
     queryClient
       .ensureQueryData({
         queryKey: catalogKey(lang),
@@ -46,6 +52,12 @@ export async function loadCatalogPage(
         queryFn: () => serverCached("catalog-categories", fetchCatalogCategories),
       })
       .catch(() => null),
+    queryClient
+      .ensureQueryData({
+        queryKey: locationsKey,
+        queryFn: () => serverCached("catalog-locations", fetchLocations),
+      })
+      .catch(() => null),
   ]);
-  return { tours, regions, categories };
+  return { tours, regions, categories, locations };
 }

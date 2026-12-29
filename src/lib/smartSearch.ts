@@ -150,13 +150,29 @@ const STOP = new Set(
 
 /* ---------------- The kinds of trips ---------------- */
 
+const kindWords = (said: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(said).map(([slug, all]) => {
+      const list = all.split(" ").map(plain);
+      return [
+        slug,
+        {
+          stems: list.filter((w) => !w.startsWith("=")),
+          words: list.filter((w) => w.startsWith("=")).map((w) => w.slice(1)),
+        },
+      ];
+    }),
+  );
+
 /**
  * What people call each kind of tour, by its category's slug: beginnings of
  * words, and whole words (with «=») where a beginning would catch others. A
- * category's own names are read in a query too (SearchKind.names).
+ * category's own names are read in a query too (SearchKind.names); a category
+ * with another address gets the words its name begins with («Конные туры»).
  */
-const KIND_WORDS: Record<string, string> = {
-  "horseback-tours": "лошад конн верхом =конь =коне =коня =коней horse horseback riding жылкы",
+const KIND_WORDS = kindWords({
+  "horseback-tours":
+    "лошад конн верхом =конь =коне =коня =коней атчан horse horseback riding жылкы",
   "road-trips": "джип машин авто внедорожн jeep =car 4x4 унаа",
   "type-snow": "снег снеж зим лыж горнолыж сноуборд скитур фрирайд ski snow winter кыш лыжа",
   hiking: "поход пеш треккинг трек хайк hik trek walking жоо",
@@ -164,10 +180,10 @@ const KIND_WORDS: Record<string, string> = {
     "поход треккинг трек восхожд горн =гор =горы =гора =гору =горам =горах =горами mountain trek climb",
   "type-bike": "вело bike cycl bicycl",
   "type-moto": "мото квадро эндуро багги moto atv quad",
-  "type-air": "параплан полет летат воздуш paraglid balloon fly",
+  "type-air": "параплан полет летат воздуш учуу paraglid balloon fly",
   lakes: "дайвинг водн ныря рафтинг каяк купан =вода =воды =воде =воду diving rafting kayak swim",
   excursions: "экскурс excursion sightseeing",
-};
+});
 
 /**
  * The kinds a word names: the longest match wins («горнолыжный» is snow, not
@@ -231,13 +247,7 @@ export function searchBook(ref: {
           : (regions.get(l.region_id)?.bearing ?? null),
     })),
     kinds: ref.categories.map((c) => {
-      const stems: string[] = [];
-      const words: string[] = [];
       const own: string[] = [];
-      for (const w of (KIND_WORDS[c.slug] ?? "").split(" ").filter(Boolean)) {
-        if (w.startsWith("=")) words.push(w.slice(1));
-        else stems.push(plain(w));
-      }
       // «Конные туры» → «конн»; names of several words («Вокруг света») are not taken apart.
       for (const n of [c.name_ru, c.name_en ?? "", kyName(c.names)]) {
         const said = wordsOf(n).filter((w) => !STOP.has(w));
@@ -245,7 +255,12 @@ export function searchBook(ref: {
         const s = stem(said[0]!);
         own.push(s.length > 3 ? s : said[0]!);
       }
-      return { id: c.id, name: c.name, stems, words, names: own };
+      const said =
+        KIND_WORDS[c.slug] ??
+        Object.values(KIND_WORDS).find((k) =>
+          own.some((n) => k.stems.some((s) => n.startsWith(s))),
+        );
+      return { id: c.id, name: c.name, stems: [], words: [], ...said, names: own };
     }),
     nearBishkek: new Set(ref.regions.filter((r) => r.nearBishkek).map((r) => r.id)),
   };
@@ -330,13 +345,10 @@ const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart][] = [
       }),
   ],
   [
-    re(`(?:${LASTS}1 ${DAY}|${LASTS}однодневн\\S*|day)(?: trips?| tours?)?`),
-    () => hours(0, DAY_H, { as: "days", n: 1 }),
-  ],
-  [
     re(`${LASTS}(\\d{1,2}) ${DAY}`),
     (m) => hours(...between(Number(m[1]), Number(m[1])), { as: "days", n: Number(m[1]) }),
   ],
+  [re("(?:однодневн\\S*|day (?:trips?|tours?))"), () => hours(0, DAY_H, { as: "days", n: 1 })],
   [
     re(
       `(?:на |в |for |on |this )?(?:the |a |1 )?(?:выходн\\S*|weekends?|дем алыш\\S*(?: к[үу]н\\S*)?)`,
@@ -377,10 +389,11 @@ const PRICE: [RegExp, (n: number) => SearchPart][] = [
   ],
 ].map(([source, part]) => [new RegExp(source as string), part as (n: number) => SearchPart]);
 
-/** A place in the words: written right, half-typed, then with a slip. */
+/** A place in the words: written right, with a Kyrgyz ending («Караколдо»), half-typed, with a slip. */
 function findPlace(words: readonly string[], book: SearchBook) {
   const same = [
     (key: string, k: string) => key === k,
+    (key: string, k: string) => k.length > 4 && key.startsWith(k) && key.length - k.length <= 3,
     (key: string, k: string) => key.length > 3 && k.startsWith(key),
     (key: string, k: string) => key.length > 3 && near(key, k),
   ];

@@ -209,18 +209,25 @@ export function useCatalogCategories(initial?: CatalogCategory[] | null) {
   });
 }
 
+/** The places: for the forms, and with other spellings and coordinates for the search (docs/search.md). */
+export async function fetchLocations() {
+  const { data, error } = await supabase
+    .from("locations")
+    .select("id, name_ru, name_en, names, synonyms, region_id, lat, lng")
+    .order("name_ru");
+  if (error) throw error;
+  return data;
+}
+
+export type LocationRow = Awaited<ReturnType<typeof fetchLocations>>[number];
+
+export const locationsKey = ["locations"] as const;
+
 export function useLocations() {
   return useQuery({
-    queryKey: ["locations"],
+    queryKey: locationsKey,
     staleTime: 60 * 60 * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("locations")
-        .select("id, name_ru, name_en, names, region_id")
-        .order("name_ru");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: fetchLocations,
   });
 }
 
