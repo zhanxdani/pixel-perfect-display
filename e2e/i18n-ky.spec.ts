@@ -36,7 +36,7 @@ test.describe("Kyrgyz site", () => {
     await open(page, "/ky");
     await expect(page.locator("html")).toHaveAttribute("lang", "ky");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Кыргызстан боюнча турлар");
-    await expect(page.getByRole("button", { name: "Турларды көрүү" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Турларды табуу" })).toBeVisible();
     // The categories' stories: Kyrgyz names from names.ky (get_hero_data('ky')).
     await expect(
       page
