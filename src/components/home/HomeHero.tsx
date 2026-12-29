@@ -103,7 +103,8 @@ export function HomeHero({ hero = DEFAULT_HERO, data }: { hero?: HomeHeroData; d
           </p>
         </div>
 
-        <HomeSearch still={!moving} reduced={reduced} className="mt-5 lg:mt-8" />
+        {/* z-10: its results lie over the caption row below. */}
+        <HomeSearch still={!moving} reduced={reduced} className="z-10 mt-5 lg:mt-8" />
       </div>
 
       {/* The caption row: the place on the left; on the right the pause. */}

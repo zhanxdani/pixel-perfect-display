@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { open } from "./support/helpers";
 
 // The home page's search line (docs/search.md): hints that type themselves, a
@@ -42,6 +42,14 @@ const turned = (page: Page) =>
     .evaluate((el) =>
       Number(/rotate\((-?[\d.]+)deg\)/.exec((el as unknown as SVGElement).style.transform)![1]),
     );
+
+/** Whether a click in the middle of the element meets it, and not something that lies over it. */
+const reachable = (el: Locator) =>
+  el.evaluate((node) => {
+    const r = node.getBoundingClientRect();
+    const on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!on && (node.contains(on) || on.contains(node));
+  });
 
 test.describe("the search line on a computer", () => {
   test("the hints type themselves, stop in the field and with the pause button", async ({
@@ -209,13 +217,114 @@ test.describe("the search line on a computer", () => {
     await expect(page).toHaveURL((u) => u.pathname === "/tours");
   });
 
-  test("the tours cannot be loaded: the button still opens the catalog", async ({ page }) => {
+  for (const [width, height] of [
+    [1366, 768],
+    [1024, 768],
+  ] as const)
+    test(`everything under the field can be clicked, ${width} × ${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await openHome(page);
+      await field(page).click();
+      const suggestions = await panel(page).getByRole("button").all();
+      expect(suggestions).toHaveLength(4);
+      for (const el of suggestions) expect(await reachable(el)).toBe(true);
+      await panel(page).getByRole("button", { name: "Лыжи в Караколе" }).click();
+      await expect(field(page)).toHaveValue("Лыжи в Караколе");
+      await field(page).fill("на 1 день");
+      await expect(rows(page)).toHaveCount(3);
+      for (const el of await panel(page).getByRole("link").all())
+        expect(await reachable(el)).toBe(true);
+    });
+
+  test("text typed before the page has come alive stays, and the hint is not under it", async ({
+    page,
+  }) => {
+    let release = () => {};
+    const alive = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/*", async (route) => {
+      if (route.request().resourceType() === "script") await alive;
+      await route.fallback();
+    });
+    await page.route("https://images.unsplash.com/**", (route) =>
+      route.fulfill({ body: photo, contentType: "image/jpeg" }),
+    );
+    await page.goto("/", { waitUntil: "commit" });
+    await field(page).fill("бурана");
+    await expect(hint(page)).toBeHidden();
+    release();
+    await expect(button(page, "Показать 1 тур")).toBeVisible({ timeout: 15_000 });
+    await expect(field(page)).toHaveValue("бурана");
+    await expect(hint(page)).toBeHidden();
+  });
+
+  test("a range of prices and «from 3 hours» are said as they were understood", async ({
+    page,
+  }) => {
     await openHome(page);
-    await page.route("**/rest/v1/**", (route) => route.abort());
+    await field(page).fill("от 3000 до 7000 сом");
+    await expect(panel(page)).toContainText("3 000–7 000 сом");
+    await field(page).fill("от 3 часов");
+    await expect(panel(page)).toContainText("от 3 часов");
+  });
+
+  test("a press is taken back: Escape, a click outside", async ({ page }) => {
+    await openHome(page);
+    // The tours take their time: the press waits for them.
+    await page.route("**/rest/v1/**", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.fallback();
+    });
+    const search = async () => {
+      await field(page).fill("каракол");
+      await field(page).press("Enter");
+      await expect(page.getByTestId("compass-needle")).toHaveAttribute("data-busy", "true");
+    };
+    await search();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("compass-needle")).not.toHaveAttribute("data-busy", "true");
+    await page.waitForTimeout(2500);
+    await expect(page).toHaveURL((u) => u.pathname === "/");
+
+    await openHome(page);
+    await search();
+    await page.mouse.click(1200, 300);
+    await page.waitForTimeout(2500);
+    await expect(page).toHaveURL((u) => u.pathname === "/");
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  test("a suggestion chosen with the keyboard: the focus is in the field, Escape closes", async ({
+    page,
+  }) => {
+    await openHome(page);
+    await field(page).click();
+    await panel(page).getByRole("button", { name: "Рядом с Бишкеком на 1 день" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(rows(page)).toHaveCount(3);
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel(page)).toHaveCount(0);
+  });
+
+  test("the tours cannot be loaded: the button still opens the catalog, which says so", async ({
+    page,
+  }) => {
+    await openHome(page);
+    await page.route("**/rest/v1/**", (route) =>
+      route.fulfill({ status: 400, json: { message: "no" } }),
+    );
     await field(page).fill("каракол");
     await field(page).press("Enter");
     await expect(page).toHaveURL((u) => u.pathname === "/tours");
     expect(new URL(page.url()).searchParams.get("q")).toBe("каракол");
+    await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible({ timeout: 20_000 });
+  });
+
+  test("only the list of places cannot be loaded: the search does without it", async ({ page }) => {
+    await openHome(page);
+    await page.route("**/rest/v1/locations?**", (route) => route.abort());
+    await field(page).fill("бурана");
+    await expect(rows(page)).toHaveText(["Башня Бурана за один день"], { timeout: 6000 });
   });
 
   test("reduced motion: the hint and the compass stand still, nothing to pause", async ({
@@ -268,12 +377,7 @@ for (const width of [390, 360]) {
     const all = panel(page).getByRole("link", { name: "Показать все 5 туров" });
     for (const el of [rows(page).first(), rows(page).last(), all]) {
       await el.scrollIntoViewIfNeeded();
-      const hit = await el.evaluate((node) => {
-        const r = node.getBoundingClientRect();
-        const on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return !!on && (node.contains(on) || on.contains(node));
-      });
-      expect(hit).toBe(true);
+      expect(await reachable(el)).toBe(true);
     }
     for (const el of await panel(page).getByRole("link").all())
       expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -314,3 +418,20 @@ for (const x of [
     await expect(page.locator(`main section ul li a[href^='${x.path}/tours/'] h3`)).toHaveCount(1);
   });
 }
+
+test("English: the server is asked once the typing stops, not at every letter", async ({
+  page,
+}) => {
+  await openHome(page, "/en");
+  let asked = 0;
+  page.on("request", (r) => {
+    if (r.url().includes("/rpc/search_tours")) asked++;
+  });
+  // The reference data first: the server is not asked before it is here.
+  await field(page).fill("horse");
+  await expect.poll(() => asked).toBe(1);
+  await field(page).pressSequentially(" riding tours", { delay: 40 });
+  await expect(panel(page, "Search results").getByRole("link").first()).toBeVisible();
+  await page.waitForTimeout(600);
+  expect(asked).toBeLessThanOrEqual(3);
+});

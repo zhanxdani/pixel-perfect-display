@@ -38,13 +38,14 @@ export type KindRow = RefRow & { slug: string };
 export type RegionInfo = { id: string; bearing: number | null; nearBishkek: boolean };
 
 export type SearchPlace = { id: string; name: string; keys: string[]; bearing: number | null };
-/** stems and words: what people call it; names: the category's own names, from the reference data. */
+/** stems and words: what people call it; names and phrases: the category's own, of one and of several words. */
 export type SearchKind = {
   id: string;
   name: string;
   stems: string[];
   words: string[];
   names: string[];
+  phrases: string[];
 };
 export type SearchBook = {
   places: SearchPlace[];
@@ -62,7 +63,7 @@ export type SearchPart =
 
 /** How the duration was said: «на 3 дня», «до 3 дней», «на выходные»… */
 export type HoursSays =
-  | { as: "days" | "upToDays" | "fromDays" | "upToHours" | "weeks"; n: number }
+  | { as: "days" | "upToDays" | "fromDays" | "upToHours" | "fromHours" | "weeks"; n: number }
   | { as: "daysRange"; n: number; to: number }
   | { as: "weekend" };
 
@@ -70,6 +71,8 @@ export type Understood = {
   parts: SearchPart[];
   /** Words that are none of the above: looked for in the tours' texts. */
   words: string[];
+  /** «отдых», «с детьми», «недорого»: the tours that say it come first, the others stay. */
+  extra: string[];
   /** Typed with the keyboard left in English and read as Russian. */
   layoutFixed: boolean;
   /** Nothing to search by. */
@@ -102,7 +105,7 @@ const clean = (s: string) =>
     .replace(/\$/g, " usd ")
     .replace(/€/g, " eur ")
     .replace(/[^a-zа-яөүң0-9]+/g, " ")
-    .replace(/(\d)([a-zа-яөүң])/g, "$1 $2")
+    .replace(/(\d)([a-zа-яөүң])(?!\d)/g, "$1 $2")
     .trim();
 
 /** Kyrgyz letters as people type them on a Russian keyboard. */
@@ -112,9 +115,15 @@ const wordsOf = (s: string) => plain(clean(s)).split(" ").filter(Boolean);
 const ENDING = /(ами|ями|ого|ому|ыми|ими|ом|ем|ой|ей|ам|ям|ах|ях|ые|ый|ий|ая|ую|[аеиоуыьюя])$/;
 /** A Russian word without its case ending: «караколе» → «каракол». */
 const stem = (w: string) => (w.length > 3 ? w.replace(ENDING, "") : w);
-/** Words of a place's name as one: «Сон-Кулю» → «сонкул», «Оше» → «ош». */
+/** Words of a place's name as one: «Сон-Кулю» → «сонкул», «Оше», «Ошко» → «ош». */
 const keyOf = (words: readonly string[]) =>
-  words.map((w) => (w.length === 3 ? w.replace(/[аеиоуыьюя]$/, "") : stem(w))).join("");
+  words
+    .map((w) =>
+      w.length === 3
+        ? w.replace(/[аеиоуыьюя]$/, "")
+        : stem(w.replace(/^([а-я]{1,2}ш)(?:ко|то|тон|тун)$/, "$1")),
+    )
+    .join("");
 
 /** How many letters differ (Levenshtein); 9 when the lengths are too far apart. */
 function distance(a: string, b: string): number {
@@ -141,12 +150,61 @@ const near = (a: string, b: string) => {
 /** Words that say nothing about the tour, in the three languages. */
 const STOP = new Set(
   (
-    "тур туры тура туров турам туре на в во к ко по с со и или за для из от до хочу хотим поехать съездить " +
-    "куда нибудь где озеро озера озеру озере ущелье ущелью ущелья каньон мне нам мы я " +
-    "the a an to in on of at for with and or my me us i we want go tour tours trip trips lake gorge " +
-    "турлар турду турга жана менен боюнча колу"
+    "тур туры тура туров турам туре на в во к ко по с со и или за для из от до о об под хочу хотим поехать съездить " +
+    "куда где что кайда барса болот under where what can какой какая какие можно есть нибудь рядом около возле недалеко близ вокруг мне нам мы я " +
+    "the a an to in on of at for from with and or my me us i we want go is there near around close outside " +
+    "tour tours trip trips day " +
+    "турлар турду турга жана менен боюнча учун жакын жанында эс алуу"
   ).split(" "),
 );
+/** The country is in every tour. */
+const COUNTRY = /^(кыргызстан|киргизи|киргизстан|kyrgyzstan|kirgi[zs])/;
+const isStop = (w: string) => STOP.has(w) || COUNTRY.test(w);
+
+/** «Озеро», «город», «lake»: a part of the name next to a place, a word to look for on its own. */
+const LANDSCAPE =
+  /^(озер|ущел|каньон|город|област|район|долин|сел[оеау]$|lakes?$|gorges?$|canyons?$|valley|city$|town$|region$|village|кол(у|до|го|дун|дор\S*)?$|капчыгай|шаар|облус)/;
+
+/** Asked for cheap: the cheapest first. */
+const CHEAP = /^(недорог|дешев|бюджет|эконом|cheap|affordab|budget|арзан)/;
+/**
+ * What people add to a request: it does not make a tour unfit. One line — one
+ * meaning: «с детьми» finds what is said about «ребёнок» and «детский».
+ */
+const EXTRA: readonly RegExp[] = [
+  CHEAP,
+  /^(отдых|отдохн|holiday|vacation|relax)/,
+  /^(поезд(ка|ку|ки|кой|ок)$|путешеств|путев|travel|journey|adventure|саякат)/,
+  /^(прогул|погул|гуля|walks?$)/,
+  /^(покат|ката(ть|ни|ем)|езд(а|ы|у|ой)$|rides?$|минуу$|тебуу$)/,
+  /^(посмотр|увид|посети|visit|see$|do$|журуш)/,
+  /^(дет(и|ей|ям|ьми|ск)|ребен|kids?$|child|балдар|бала$)/,
+  /^(сем(ья|ью|ьи|ьей|ейн)|famil)/,
+  /^(двоих|двое|вдвоем|троих|трое|втроем|компани|друзь|couples?$|friends?$|two$|three$)/,
+  /^(красив|beautiful)/,
+  /^(лучш|популярн|интересн|необычн|best$|popular)/,
+  /^(активн|active$)/,
+  /^автор/,
+  /^(индивидуал|private$)/,
+  /^(группов|group|guided)/,
+  /^(курорт|resort|national$|park$)/,
+  /^(лет(о|ом|а|н\S*)$|summer|жай(ында)?$)/,
+  /^(весн|spring$)/,
+  /^(осен|autumn)/,
+  /^(январ|january)/,
+  /^(феврал|february)/,
+  /^(март|march$)/,
+  /^(апрел|april)/,
+  /^(ма[йея]$|may$)/,
+  /^(июн|june)/,
+  /^(июл|july)/,
+  /^(август|august)/,
+  /^(сентябр|september)/,
+  /^(октябр|october)/,
+  /^(ноябр|november)/,
+  /^(декабр|december)/,
+];
+const isExtra = (w: string) => EXTRA.some((x) => x.test(w));
 
 /* ---------------- The kinds of trips ---------------- */
 
@@ -172,12 +230,13 @@ const kindWords = (said: Record<string, string>) =>
  */
 const KIND_WORDS = kindWords({
   "horseback-tours":
-    "лошад конн верхом =конь =коне =коня =коней атчан horse horseback riding жылкы",
-  "road-trips": "джип машин авто внедорожн jeep =car 4x4 унаа",
+    "лошад конн верхом верхов =конь =коне =коня =коней атчан =атка horse horseback riding жылкы",
+  "road-trips":
+    "джип машин =авто автомоб автомаш автобус автотур автопут внедорожн jeep offroad =car 4x4 унаа",
   "type-snow": "снег снеж зим лыж горнолыж сноуборд скитур фрирайд ski snow winter кыш лыжа",
   hiking: "поход пеш треккинг трек хайк hik trek walking жоо",
   "mountain-tours":
-    "поход треккинг трек восхожд горн =гор =горы =гора =гору =горам =горах =горами mountain trek climb",
+    "поход треккинг трек восхожд горн =гор =горы =гора =гору =горам =горах =горами =тоого =тоодо mountain trek climb",
   "type-bike": "вело bike cycl bicycl",
   "type-moto": "мото квадро эндуро багги moto atv quad",
   "type-air": "параплан полет летат воздуш учуу paraglid balloon fly",
@@ -188,9 +247,15 @@ const KIND_WORDS = kindWords({
 /**
  * The kinds a word names: the longest match wins («горнолыжный» is snow, not
  * mountains). In a query also half a word («лоша») and the categories' own
- * names; not in a title, where they are often a place («Кашка-Суу»).
+ * names; not in a title, where they are often a place («Кашка-Суу»). A short
+ * name («суу», water) counts only when it is the whole query.
  */
-function kindsOf(word: string, kinds: readonly SearchKind[], inQuery: boolean): SearchKind[] {
+function kindsOf(
+  word: string,
+  kinds: readonly SearchKind[],
+  where: "title" | "query" | "whole query",
+): SearchKind[] {
+  const inQuery = where !== "title";
   let best = 0;
   let out: SearchKind[] = [];
   for (const k of kinds) {
@@ -201,7 +266,12 @@ function kindsOf(word: string, kinds: readonly SearchKind[], inQuery: boolean): 
     }
     if (inQuery)
       for (const n of k.names)
-        if (word === n || (n.length > 3 && word.startsWith(n))) len ||= n.length;
+        if (
+          n.length > 3
+            ? word.startsWith(n) && word.length - n.length <= 3
+            : word === n && where === "whole query"
+        )
+          len ||= n.length;
     if (!len || len < best) continue;
     if (len > best) out = [];
     best = len;
@@ -248,19 +318,32 @@ export function searchBook(ref: {
     })),
     kinds: ref.categories.map((c) => {
       const own: string[] = [];
-      // «Конные туры» → «конн»; names of several words («Вокруг света») are not taken apart.
+      const phrases: string[] = [];
+      // «Конные туры» → «конн»; a name of several words («Вокруг света») is not taken apart.
       for (const n of [c.name_ru, c.name_en ?? "", kyName(c.names)]) {
-        const said = wordsOf(n).filter((w) => !STOP.has(w));
-        if (said.length !== 1) continue;
+        const words = wordsOf(n);
+        const said = words.filter((w) => !isStop(w));
+        if (said.length !== 1 || /^(вокруг|around)$/.test(words[0]!)) {
+          phrases.push(clean(n));
+          continue;
+        }
         const s = stem(said[0]!);
         own.push(s.length > 3 ? s : said[0]!);
       }
       const said =
         KIND_WORDS[c.slug] ??
         Object.values(KIND_WORDS).find((k) =>
-          own.some((n) => k.stems.some((s) => n.startsWith(s))),
+          own.some((n) => k.words.includes(n) || k.stems.some((s) => n.startsWith(s))),
         );
-      return { id: c.id, name: c.name, stems: [], words: [], ...said, names: own };
+      return {
+        id: c.id,
+        name: c.name,
+        stems: [],
+        words: [],
+        ...said,
+        names: own,
+        phrases: phrases.filter(Boolean),
+      };
     }),
     nearBishkek: new Set(ref.regions.filter((r) => r.nearBishkek).map((r) => r.id)),
   };
@@ -278,35 +361,70 @@ const LAYOUT = new Map(
 const NUM = "(\\d{1,3}(?: \\d{3})+|\\d+)";
 const THOUSAND = "(?: (тыс\\S*|тыщ\\S*|т|к|k|thousand|миң\\S*|мин))?";
 const SOM = "(?:сом\\S*|som|kgs)";
-const OTHER_MONEY = "(?!usd|eur|доллар|евро|тенге|руб|dollar|euro|км|km)";
+/** Other money, distances and heights: not a price in som. */
+const OTHER_MONEY =
+  "(?!usd|eur|доллар|евро|тенге|руб|dollar|euro|км |km |м |m |метр|met[er]|" +
+  "январ|феврал|март|апрел|ма[йяе] |июн|июл|август|сентябр|октябр|ноябр|декабр)";
 const UP_TO = "(?:до|не больше|не более|максимум|up to|under|below|less than|max)";
 const CHEAPER = `(?:${UP_TO.slice(3, -1)}|не дороже|дешевле|cheaper than)`;
-const FROM = "(?:от|не меньше|минимум|from|at least|over)";
+const FROM = "(?:от|не меньше|не менее|минимум|from|at least)";
+const MORE = "(?:больше|более|дольше|свыше|more than|longer than|over)";
+const OR = "(?:до|по|или|и|to|or|and)";
 const DAY = "(?:дн\\S*|ден\\S*|сут\\S*|days?|к[үу]н\\S*)";
 const HOUR = "(?:час\\S*|hours?|саат\\S*)";
 const WEEK = "(?:недел\\S*|weeks?|жума\\S*)";
 const LASTS = "(?:на |за |for |in )?";
 const re = (s: string) => new RegExp(` ${s} `);
 
+const PERSONS = "(?:чел\\S*|взросл\\S*|дет\\S*|people|persons?|adults?|kids|children|киши\\S*)";
+const MONTHS =
+  "(?:январ|феврал|март|апрел|ма[йяе] |июн|июл|август|сентябр|октябр|ноябр|декабр|january|february|march|april|may |june|july|august|september|october|november|december)";
+/** «5 января», «с 5 по 10 июля»: the number of the day. */
+const DATE = new RegExp(` (?:(?:с|от|from) )?(?:\\d{1,2} (?:${OR} )?)?\\d{1,2}(?= ${MONTHS})`);
+const NIGHT = "(?:ноч\\S*|nights?|т[үу]н\\S*)";
+const NIGHTS = re(`(?:${OR} )?\\d{1,2} ${NIGHT}`);
 /** Counted things that are neither money nor time: people and their age. */
 const PEOPLE = re(
-  "(?:(?:для|на|до|от|с|for|up to|from) )*\\d{1,2} (?:чел\\S*|взросл\\S*|дет\\S*|лет|год\\S*|people|persons?|adults?|kids|children|years?(?: old)?|киши\\S*|жаш\\S*)",
+  `(?:уй б[уү]ло\\S*|үй бүлө\\S*|(?:(?:для|на|до|от|с|for|up to|from) )*(?:\\d{1,2} (?:${OR} )?)?\\d{1,2} (?:${PERSONS}|лет|год\\S*|years?(?: old)?|жаш\\S*))`,
 );
-const FROM_BISHKEK = re("(?:из|от|с|from) (?:бишкек\\S*|bishkek)");
+const FROM_BISHKEK = re("(?:(?:из|от|с|from) (?:бишкек\\S*|bishkek)|бишкектен)");
 const NEAR_BISHKEK = re(
   "(?:(?:рядом с|около|возле|недалеко от|вокруг|под|близ|near|around|close to|outside) (?:бишкек\\S*|bishkek)|бишкек\\S* (?:жанында\\S*|жакын\\S*|айланасында\\S*))",
 );
+/** «два дня», «two or three days»: the number before a unit, or before another number with one. */
 const NUMBER_WORDS: [RegExp, string][] = (
   [
-    ["один|одного|одну|one|a|бир", "1"],
+    ["a", "1", ""],
+    ["один|одного|одну|one|бир", "1"],
     ["два|две|двух|two|эки", "2"],
     ["три|трех|three|уч|үч", "3"],
     ["четыре|four|төрт|торт", "4"],
     ["пять|five|беш", "5"],
     ["шесть|six|алты", "6"],
     ["семь|seven|жети", "7"],
+    ["десять|ten|он", "10"],
   ] as const
-).map(([w, n]) => [new RegExp(` (?:${w})(?= (?:${DAY}|${HOUR}|${WEEK}) )`, "g"), ` ${n}`]);
+).map(([w, n, before = `(?:(?:${OR} )?\\d{1,2} )?`]) => [
+  new RegExp(
+    ` (?:${w})(?= ${before}(?:${DAY}|${HOUR}|${WEEK}|${NIGHT}|${PERSONS}|тысяч\\S*|thousand|миң\\S*) )`,
+    "g",
+  ),
+  ` ${n}`,
+]);
+/** «двухдневный», «2-х дневный» → «2 дня». */
+const N_DAYS: [RegExp, string][] = (
+  [
+    ["(\\d{1,2}) (?:х|ти|и) ", "$1"],
+    ["двух", 2],
+    ["трех", 3],
+    ["четырех", 4],
+    ["пяти", 5],
+    ["шести", 6],
+    ["семи", 7],
+    ["восьми", 8],
+    ["десяти", 10],
+  ] as const
+).map(([w, n]) => [new RegExp(` ${w}дневн\\S*`, "g"), ` ${n} дня`]);
 
 const DAY_H = 24;
 type HoursPart = Extract<SearchPart, { kind: "hours" }>;
@@ -317,13 +435,36 @@ const hours = (min: number, max: number, says: HoursSays): HoursPart => ({
   says,
 });
 const between = (from: number, to: number) => [(from - 1) * DAY_H + 1, to * DAY_H] as const;
+const daysRange = (n: number, to: number) =>
+  n < to ? hours(...between(n, to), { as: "daysRange", n, to }) : null;
+const days = (n: number) => hours(...between(n, n), { as: "days", n });
+const fromDays = (n: number) => hours(between(n, 0)[0], Infinity, { as: "fromDays", n });
 
-/** Every way to say how long, the more exact first. */
-const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart][] = [
+/** Every way to say how long, the more exact first; null — not a duration after all. */
+const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart | null][] = [
   [
-    re(`(?:${UP_TO} (\\d{1,2}) ${HOUR}|${LASTS}(\\d{1,2}) ${HOUR}(?: чейин)?)`),
+    re(`(?:${UP_TO} (\\d{1,2}) ${HOUR}|(\\d{1,2}) ${HOUR} чейин)`),
     (m) => hours(0, Number(m[1] ?? m[2]), { as: "upToHours", n: Number(m[1] ?? m[2]) }),
   ],
+  [
+    re(`(?:${FROM}|${MORE}) (\\d{1,2}) ${HOUR}`),
+    (m) => hours(Number(m[1]), Infinity, { as: "fromHours", n: Number(m[1]) }),
+  ],
+  [
+    re(`${LASTS}(\\d{1,2}) ${HOUR}`),
+    (m) => hours(0, Number(m[1]), { as: "upToHours", n: Number(m[1]) }),
+  ],
+  [
+    re(
+      `(?:на )?(?:полдня|пол дня|half day|жарым к[үу]н\\S*|(?:несколько|few|several|бир нече) ${HOUR})`,
+    ),
+    () => hours(0, DAY_H / 4, { as: "upToHours", n: DAY_H / 4 }),
+  ],
+  [
+    re(`(?:${FROM} |${LASTS})(\\d{1,2})(?: ${OR})? (\\d{1,2}) ${DAY}`),
+    (m) => daysRange(Number(m[1]), Number(m[2])),
+  ],
+  [re(`${LASTS}(?:1 )?(?:пару|пара|couple(?: of)?) ${DAY}`), () => daysRange(2, 3)],
   [
     re(`(?:${UP_TO} (\\d{1,2}) ${DAY}|(\\d{1,2}) ${DAY} чейин)`),
     (m) => {
@@ -331,24 +472,21 @@ const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart][] = [
       return hours(0, n * DAY_H, { as: "upToDays", n });
     },
   ],
+  [re(`${FROM} (\\d{1,2}) ${DAY}`), (m) => fromDays(Number(m[1]))],
+  // «Больше 3 дней» is four and more.
   [
-    re(`${FROM} (\\d{1,2}) ${DAY}`),
-    (m) => hours(between(Number(m[1]), 0)[0], Infinity, { as: "fromDays", n: Number(m[1]) }),
+    re(`(?:${MORE} (\\d{1,2}) ${DAY}|(\\d{1,2}) ${DAY} (?:к[өо]п\\S*|ашык\\S*))`),
+    (m) => fromDays(Number(m[1] ?? m[2]) + 1),
   ],
+  [re(`${LASTS}(?:несколько|several|(?:1 |a )?few|бир нече) ${DAY}`), () => fromDays(2)],
+  [re(`${LASTS}(\\d{1,2}) ${DAY}`), (m) => days(Number(m[1]))],
+  [re(`${LASTS}(\\d{1,2}) ${NIGHT}`), (m) => days(Number(m[1]) + 1)],
   [
-    re(`${LASTS}(\\d{1,2}) (\\d{1,2}) ${DAY}`),
-    (m) =>
-      hours(...between(Number(m[1]), Number(m[2])), {
-        as: "daysRange",
-        n: Number(m[1]),
-        to: Number(m[2]),
-      }),
+    re(
+      "(?:однодневн\\S*|на (?:весь |целый |полный )?день|(?:full |whole |all )?day (?:trips?|tours?)|(?:full|whole|all) day)",
+    ),
+    () => hours(0, DAY_H, { as: "days", n: 1 }),
   ],
-  [
-    re(`${LASTS}(\\d{1,2}) ${DAY}`),
-    (m) => hours(...between(Number(m[1]), Number(m[1])), { as: "days", n: Number(m[1]) }),
-  ],
-  [re("(?:однодневн\\S*|day (?:trips?|tours?))"), () => hours(0, DAY_H, { as: "days", n: 1 })],
   [
     re(
       `(?:на |в |for |on |this )?(?:the |a |1 )?(?:выходн\\S*|weekends?|дем алыш\\S*(?: к[үу]н\\S*)?)`,
@@ -365,31 +503,66 @@ const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart][] = [
   ],
 ];
 
-const som = (digits: string, thousand: string | undefined) => {
-  const n = Number(digits.replace(/ /g, ""));
+type PricePart = Extract<SearchPart, { kind: "price" }>;
+const price = (min: number, max: number): PricePart => ({ kind: "price", min, max });
+const digits = (s: string) => Number(s.replace(/ /g, ""));
+const som = (sum: string, thousand: string | undefined) => {
+  const n = digits(sum);
   // «до 5» is five thousand: no tour costs 200 som.
   return thousand || n < 200 ? n * 1000 : n;
 };
-const PRICE: [RegExp, (n: number) => SearchPart][] = [
-  [
-    re(`${CHEAPER} ${NUM}${THOUSAND}(?: ${SOM})?`).source + OTHER_MONEY,
-    (n: number): SearchPart => ({ kind: "price", min: 0, max: n }),
-  ],
-  [
-    re(`${NUM}${THOUSAND}(?: ${SOM})? (?:чейин|ашпаган)`).source,
-    (n: number): SearchPart => ({ kind: "price", min: 0, max: n }),
-  ],
-  [
-    re(`(?:${FROM}|дороже|more than) ${NUM}${THOUSAND}(?: ${SOM})?`).source + OTHER_MONEY,
-    (n: number): SearchPart => ({ kind: "price", min: n, max: Infinity }),
-  ],
-  [
-    re(`(?:за )?${NUM}${THOUSAND} ${SOM}`).source,
-    (n: number): SearchPart => ({ kind: "price", min: 0, max: n }),
-  ],
-].map(([source, part]) => [new RegExp(source as string), part as (n: number) => SearchPart]);
+/** A number with nothing said about it is money when it is round: not a year, not a height. */
+const roundSum = (sum: string) =>
+  digits(sum) >= 500 && digits(sum) <= 1_000_000 && digits(sum) % 50 === 0;
+const HAS_SOM = new RegExp(` ${SOM} `);
+const money = (s: string) => new RegExp(re(s).source + OTHER_MONEY);
 
-/** A place in the words: written right, with a Kyrgyz ending («Караколдо»), half-typed, with a slip. */
+/** Every way to say how much; `raw` — the query as typed. */
+const PRICE: [RegExp, (m: RegExpMatchArray, raw: string) => PricePart | null][] = [
+  [
+    money(
+      `((?:${FROM}|с|между|between) )?${NUM}${THOUSAND}(?: ${SOM})?( ${OR})? ${NUM}${THOUSAND}(?: ${SOM})?(?: чейин)?`,
+    ),
+    (m) => {
+      const [low, high] = [som(m[2]!, m[3]), som(m[5]!, m[6])];
+      const isMoney =
+        (m[1] && m[4]) ||
+        m[3] ||
+        m[6] ||
+        HAS_SOM.test(m[0]) ||
+        (roundSum(m[2]!) && roundSum(m[5]!));
+      return isMoney && low < high ? price(low, high) : null;
+    },
+  ],
+  [money(`${CHEAPER} ${NUM}${THOUSAND}(?: ${SOM})?`), (m) => price(0, som(m[1]!, m[2]))],
+  [
+    re(`${NUM}${THOUSAND}(?: ${SOM})? (?:чейин|ашпаган|кымбат эмес)`),
+    (m) => price(0, som(m[1]!, m[2])),
+  ],
+  [
+    money(`(?:${FROM}|${MORE}|дороже) ${NUM}${THOUSAND}(?: ${SOM})?`),
+    (m) => price(som(m[1]!, m[2]), Infinity),
+  ],
+  [re(`(?:за )?${NUM}${THOUSAND} ${SOM}`), (m) => price(0, som(m[1]!, m[2]))],
+  [
+    // «5000», «за 5000», «бюджет 5 тысяч»; «5к» only when written together («на 5 к озеру»).
+    money(`(?:(?:за|бюджет\\S*|budget) )*${NUM}${THOUSAND}`),
+    (m, raw) => {
+      const [, sum, thousand] = m;
+      const said = thousand
+        ? thousand.length > 1
+          ? thousand !== "мин"
+          : raw.toLowerCase().includes(sum + thousand)
+        : roundSum(sum!);
+      return said ? price(0, som(sum!, thousand)) : null;
+    },
+  ],
+];
+
+/**
+ * A place in the words: written right, with a Kyrgyz ending («Караколдо»),
+ * half-typed (only the last word is), with a slip.
+ */
 function findPlace(words: readonly string[], book: SearchBook) {
   const same = [
     (key: string, k: string) => key === k,
@@ -401,8 +574,10 @@ function findPlace(words: readonly string[], book: SearchBook) {
     for (let n = Math.min(3, words.length); n > 0; n--)
       for (let at = 0; at + n <= words.length; at++) {
         const said = words.slice(at, at + n);
-        // A word for a kind of trip is not a misspelt place.
-        if (i > 0 && said.some((w) => kindsOf(w, book.kinds, true).length)) continue;
+        if (i === 2 && at + n < words.length) continue;
+        // A word for a kind of trip or «lake» alone is not a misspelt place.
+        if (i > 0 && said.some((w) => kindsOf(w, book.kinds, "query").length)) continue;
+        if (i > 0 && said.every((w) => LANDSCAPE.test(w))) continue;
         const key = keyOf(said);
         const place = book.places.find((p) => p.keys.some((k) => is(key, k)));
         if (place) return { place, rest: [...words.slice(0, at), ...words.slice(at + n)] };
@@ -414,36 +589,54 @@ type Read = Omit<Understood, "layoutFixed" | "empty">;
 
 function read(raw: string, book: SearchBook): Read {
   let s = ` ${clean(raw)} `;
-  for (const [word, n] of NUMBER_WORDS) s = s.replace(word, n);
-  const take = (what: RegExp) => {
+  for (const [word, n] of N_DAYS) s = s.replace(word, n);
+  // Twice: «два-три дня» has its first number once the second one is a number.
+  for (const [word, n] of [...NUMBER_WORDS, ...NUMBER_WORDS]) s = s.replace(word, n);
+  // «3000ден 5000ге чейин»: the Kyrgyz endings of a number.
+  s = s.replace(/(\d) (?:[гк][еаоө]|[дт][еаоө]н)(?= (?:\d|чейин))/g, "$1");
+  const take = <P>(what: RegExp, part: (m: RegExpMatchArray) => P | null) => {
     const m = s.match(what);
-    if (m) s = s.replace(m[0], " ");
-    return m;
+    const found = m && part(m);
+    if (found) s = s.replace(m[0], " ");
+    return found;
   };
+  const types = new Set<SearchKind>();
+  for (const k of book.kinds)
+    for (const name of k.phrases)
+      if (s.includes(` ${name} `)) {
+        s = s.replace(` ${name} `, " ");
+        types.add(k);
+      }
   const filters: SearchPart[] = [];
-  const isNear = !!take(NEAR_BISHKEK);
-  take(FROM_BISHKEK);
-  take(PEOPLE);
+  const isNear = !!take(NEAR_BISHKEK, () => true);
+  take(FROM_BISHKEK, () => true);
+  take(PEOPLE, () => true);
+  take(DATE, () => true);
   for (const [what, part] of HOURS) {
-    const m = take(what);
-    if (!m) continue;
-    filters.push(part(m));
+    const found = take(what, part);
+    if (!found) continue;
+    filters.push(found);
+    // «3 дня 2 ночи»
+    take(NIGHTS, () => true);
     break;
   }
   for (const [what, part] of PRICE) {
-    const m = take(what);
-    if (!m) continue;
-    filters.push(part(som(m[1]!, m[2])));
+    const found = take(what, (m) => part(m, raw));
+    if (!found) continue;
+    filters.push(found);
     break;
   }
 
-  const left = s.split(" ").filter((w) => w && !STOP.has(plain(w)));
-  let words = left.map(plain);
+  const left = s.split(" ").filter((w) => w && !isStop(plain(w)));
+  const asked = left.filter((w) => !isExtra(plain(w)));
+  let words = asked.map(plain);
+  const extra = left.map(plain).filter(isExtra);
   const parts: SearchPart[] = [];
   let bearing: number | null = null;
   const hit = findPlace(words, book);
   if (hit) {
-    words = hit.rest;
+    words = hit.rest.filter((w) => !LANDSCAPE.test(w));
+    extra.push(...hit.rest.filter((w) => LANDSCAPE.test(w)));
     bearing = hit.place.bearing;
     parts.push({ kind: "place", place: hit.place });
   }
@@ -451,18 +644,32 @@ function read(raw: string, book: SearchBook): Read {
     bearing ??= 0;
     parts.push({ kind: "near" });
   }
-  const types = new Set<SearchKind>();
+
+  // «Кашка-Суу»: a name the reference data does not have is one word, not «water».
+  const isKind = (w: string) => kindsOf(w, book.kinds, "title").length > 0;
+  let rest = ` ${words.join(" ")} `;
+  const names: string[] = [];
+  for (const [typed] of raw.toLowerCase().matchAll(/[a-zа-яёөүң]+(?:-[a-zа-яёөүң]+)+/g)) {
+    const name = wordsOf(typed);
+    if (!rest.includes(` ${name.join(" ")} `) || name.some(isKind)) continue;
+    rest = rest.replace(` ${name.join(" ")} `, " ");
+    names.push(name.join(" "));
+  }
+  words = rest.split(" ").filter(Boolean);
+  const where = words.length === 1 && !names.length ? "whole query" : "query";
   words = words.filter((w) => {
-    const named = kindsOf(w, book.kinds, true);
+    const named = kindsOf(w, book.kinds, where);
     for (const k of named) types.add(k);
-    return !named.length;
+    return !named.length && w.length > 1;
   });
   if (types.size) parts.push({ kind: "type", types: [...types] });
 
+  const whole = !isNear && !filters.length && asked.length === left.length;
   return {
     parts: [...parts, ...filters],
-    words: words.filter((w) => w.length > 1),
-    serverText: isNear || filters.length ? left.join(" ") : raw.trim(),
+    words: [...names, ...words],
+    extra,
+    serverText: whole ? raw.trim() : (asked.length ? asked : left).join(" "),
     bearing,
   };
 }
@@ -480,7 +687,8 @@ export function understand(text: string, book: SearchBook): Understood {
       layoutFixed = true;
     }
   }
-  return { ...out, layoutFixed, empty: !out.parts.length && !out.words.length };
+  const empty = !out.parts.length && !out.words.length && !out.extra.length;
+  return { ...out, layoutFixed, empty };
 }
 
 /* ---------------- Picking the tours ---------------- */
@@ -545,21 +753,40 @@ export function smartSearch<T extends SearchTour>(
 ): Found<T> {
   const understood = understand(text, book);
   if (understood.empty) return { understood, tours: [...tours], exact: true };
-  const { parts, words } = understood;
+  const { parts, extra } = understood;
   const rank = new Map((served ?? []).map((id, i) => [id, i]));
   const phrase = ` ${wordsOf(text.slice(0, MAX_QUERY)).join(" ")}`;
   const longTitle = phrase.trim().split(" ").length > 2;
 
-  // Each word: the tours with a word that begins like it, else with a slip in it.
-  const wordHits = words.map((w) => {
+  /** The tours with a word that begins like this one, else with a slip in it. */
+  const hitsOf = (w: string): ReadonlySet<SearchTour> => {
     const s = stem(w);
-    const hits = tours.filter((t) => textsOf(t).words.some((x) => x.startsWith(s)));
+    const hits = tours.filter((t) =>
+      w.includes(" ")
+        ? textsOf(t).all.includes(` ${s}`)
+        : textsOf(t).words.some((x) => x.startsWith(s)),
+    );
     const found =
-      hits.length || w.length < 5
+      hits.length || w.length < 5 || w.includes(" ")
         ? hits
-        : tours.filter((t) => textsOf(t).words.some((x) => near(s, stem(x))));
-    return new Set<SearchTour>(found);
+        : // The first letter is seldom the slip: «фототур» is not «мототур».
+          tours.filter((t) => textsOf(t).words.some((x) => x[0] === s[0] && near(s, stem(x))));
+    return new Set(found);
+  };
+  const extraHits = extra.map((w) => {
+    const same = EXTRA.find((x) => x.test(w));
+    return same
+      ? new Set<SearchTour>(tours.filter((t) => textsOf(t).words.some((x) => same.test(x))))
+      : hitsOf(w);
   });
+  let { words } = understood;
+  let wordHits = words.map(hitsOf);
+  if (!parts.length && !words.length) {
+    // Only «с детьми», «прогулка»: the tours that say it, else all of them.
+    words = extra.filter((_, i) => extraHits[i]!.size);
+    wordHits = extraHits.filter((h) => h.size);
+  }
+  const cheap = extra.some((w) => CHEAP.test(w));
 
   const fits: Record<Test, ((t: T) => boolean)[]> = {
     words: words.length ? [(t) => wordHits.every((h) => h.has(t))] : [],
@@ -613,10 +840,14 @@ export function smartSearch<T extends SearchTour>(
       if (own.titleWords.some((w) => named(w, p.types, book))) n += 2;
       if (p.types.some((k) => t.category_ids.includes(k.id))) n += 1;
     }
+    for (const [i, w] of extra.entries())
+      if (own.titleWords.some((x) => x.startsWith(stem(w)))) n += LANDSCAPE.test(w) ? 3 : 1;
+      else if (extraHits[i]!.has(t)) n += 0.5;
     return n + words.filter((w) => own.titleWords.some((x) => x.startsWith(stem(w)))).length;
   };
   const last = tours.length + rank.size;
   const best = (a: T, b: T) =>
+    (cheap ? a.price_kgs - b.price_kgs : 0) ||
     (rank.get(a.id) ?? last) - (rank.get(b.id) ?? last) ||
     score(b) - score(a) ||
     a.location_names.length - b.location_names.length ||
@@ -634,6 +865,11 @@ export function smartSearch<T extends SearchTour>(
   };
   const closest = (a: T, b: T) => miss(a) - miss(b) || best(a, b);
 
+  if (!parts.length && !words.length) {
+    // Nothing to choose by: the catalog's own order, or what the server found.
+    const all = rank.size ? tours.filter((t) => rank.has(t.id)) : [...tours];
+    return { understood, tours: rank.size || cheap ? all.sort(best) : all, exact: true };
+  }
   const exact = pick([]);
   if (exact.length) return { understood, tours: exact.sort(best), exact: true };
   const used = (Object.keys(fits) as Test[]).filter((k) => fits[k].length);
@@ -649,6 +885,6 @@ export function smartSearch<T extends SearchTour>(
 }
 
 const named = (word: string, types: readonly SearchKind[], book: SearchBook) =>
-  kindsOf(word, book.kinds, false).some((k) => types.includes(k));
+  kindsOf(word, book.kinds, "title").some((k) => types.includes(k));
 const ofKind = (t: SearchTour, kind: SearchKind, book: SearchBook) =>
   t.category_ids.includes(kind.id) || textsOf(t).titleWords.some((w) => named(w, [kind], book));

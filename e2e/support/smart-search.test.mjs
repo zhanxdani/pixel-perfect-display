@@ -265,3 +265,193 @@ test("a tour without a duration is not promised for a number of days", () => {
   const t = tour("x", "Без срока", 100, null, "hiking", ["ala"]);
   assert.ok(!smartSearch([...TOURS, t], "на 1 день", book).tours.some((x) => x.id === "x"));
 });
+
+/** What the query reads as: «place:Каракол type:Лошади price:3000-5000 hours:49-72 [слова]». */
+const reads = (q, b = book) => {
+  const u = understand(q, b);
+  return [
+    ...u.parts.map((p) =>
+      p.kind === "place"
+        ? `place:${p.place.name}`
+        : p.kind === "type"
+          ? `type:${p.types.map((k) => k.name).join("+")}`
+          : p.kind === "near"
+            ? "near"
+            : `${p.kind}:${p.min}-${p.max}`,
+    ),
+    ...(u.words.length ? [`[${u.words.join(",")}]`] : []),
+  ].join(" ");
+};
+const same = (rows) => {
+  for (const [q, want] of rows) assert.equal(reads(q), want, q);
+};
+
+test("lake, gorge, canyon: words like any other, and part of the name beside a place", () => {
+  assert.deepEqual(find("озеро"), { ids: ["son"], exact: true });
+  assert.deepEqual(find("ущелье"), { ids: ["walk"], exact: true });
+  assert.deepEqual(find("lake", ["son"]), { ids: ["son"], exact: true });
+  assert.equal(understand("lakes", book).parts.length, 0);
+  same([
+    ["озеро Сон-Куль", "place:Сон-Куль"],
+    ["каньон Сказка", "place:Сказка (каньон)"],
+    ["город Ош", "place:Ош"],
+  ]);
+  // Not lost in a sentence: nothing near Bishkek is a lake.
+  assert.equal(find("озёра рядом с Бишкеком").exact, false);
+});
+
+test("a range of prices, and a sum on its own", () => {
+  for (const q of [
+    "от 3000 до 5000 сом",
+    "3000-5000 сом",
+    "3000–5000",
+    "от 3 до 5 тысяч",
+    "from 3000 to 5000 som",
+    "between 3000 and 5000",
+    "3 000 - 5 000 сом",
+    "3000ден 5000ге чейин",
+  ])
+    assert.equal(reads(q), "price:3000-5000", q);
+  for (const q of ["5000", "за 5000", "бюджет 5000", "5 миң", "5000ге чейин", "до 5000 сом"])
+    assert.equal(reads(q), "price:0-5000", q);
+  assert.deepEqual(find("от 3000 до 5000 сом"), { ids: ["canyon"], exact: true });
+  // Heights, years and other numbers are not a sum.
+  for (const q of ["до 4400 метров", "пик 7134", "тур 2027", "3000 м"])
+    assert.ok(!reads(q).includes("price"), q);
+});
+
+test("how long, said in other ways", () => {
+  same([
+    ["от 3 часов", "hours:3-Infinity"],
+    ["больше 3 дней", "hours:73-Infinity"],
+    ["более 3 дней", "hours:73-Infinity"],
+    ["more than 3 days", "hours:73-Infinity"],
+    ["от 3 дней", "hours:49-Infinity"],
+    ["на два-три дня", "hours:25-72"],
+    ["two or three days", "hours:25-72"],
+    ["от 2 до 3 дней", "hours:25-72"],
+    ["2-3 дня", "hours:25-72"],
+    ["на пару дней", "hours:25-72"],
+    ["двухдневный", "hours:25-48"],
+    ["трёхдневный", "hours:49-72"],
+    ["3-дневный", "hours:49-72"],
+    ["на день", "hours:0-24"],
+    ["на весь день", "hours:0-24"],
+    ["full day tour", "hours:0-24"],
+    ["до 3 дней", "hours:0-72"],
+  ]);
+  all("трёхдневный тур на лошадях", ["son"]);
+});
+
+test("words around the request do not make it «not exact»", () => {
+  for (const q of [
+    "отдых на Сон-Куле",
+    "поездка на Сон-Куль",
+    "путешествие на Сон-Куль с детьми",
+    "что посмотреть на Сон-Куле",
+    "недорогой тур на Сон-Куль",
+    "Бишкектен Соң-Көлгө",
+    "Соң-Көлдө эс алуу",
+    "рядом с Сон-Кулем",
+    "near Son-Kul",
+    "Сон-Куль летом на двоих",
+  ]) {
+    const r = find(q);
+    assert.equal(r.exact, true, q);
+    assert.deepEqual(r.ids.sort(), ["jeep", "son"], q);
+  }
+  for (const q of [
+    "покататься на лошадях",
+    "катание на лошадях",
+    "прогулка на лошадях",
+    "верховая езда",
+  ])
+    all(q, ["son"]);
+  all("конный тур по Киргизии", ["son"]);
+  all("кататься на лыжах в Караколе", ["ski"]);
+  // On its own such a word is looked for, and without a tour that says it nothing is hidden.
+  all("прогулка", ["walk"]);
+  assert.equal(find("с детьми").ids.length, TOURS.length);
+  assert.equal(find("недорого").ids[0], "winter");
+});
+
+test("words that only look like a kind of trip or a place", () => {
+  assert.equal(reads("авторский тур"), "");
+  assert.equal(reads("авторский тур на Сон-Куль"), "place:Сон-Куль");
+  assert.equal(reads("автотур"), "type:Авто");
+  const water = { ...kind("lakes", "Вода", "Water"), names: { ky: "Суу" } };
+  const moto = kind("type-moto", "Мото", "Moto");
+  const more = searchBook({
+    locations: LOCATIONS,
+    categories: [...KINDS, water, moto],
+    regions: REGIONS,
+  });
+  assert.equal(reads("Кашка-Суу", more), "[кашка суу]");
+  assert.equal(reads("кашка суу", more), "[кашка,суу]");
+  assert.equal(reads("waterfall", more), "[waterfall]");
+  const bike = tour("bike", "Мототур", 5000, 8, "type-moto", ["kara"]);
+  assert.deepEqual(smartSearch([bike], "фототур", more).tours, []);
+  // Issyk-Ata is another place than Issyk-Kul and Cholpon-Ata.
+  assert.ok(!reads("Иссык-Ата").includes("place"));
+  const ata = tour("ata", "Чолпон-Ата, берег Иссык-Куля", 5000, 8, "hiking", ["issyk"]);
+  assert.deepEqual(smartSearch([ata], "Иссык-Ата", book).tours, []);
+  // The first words of a place are enough while it is being typed.
+  assert.equal(reads("иссык"), "place:Иссык-Куль");
+});
+
+test("a category named with several words is found by its name", () => {
+  const world = kind("world", "Вокруг света", "Around the world");
+  const wide = searchBook({
+    locations: LOCATIONS,
+    categories: [...KINDS, world],
+    regions: REGIONS,
+  });
+  assert.equal(reads("Вокруг света", wide), "type:Вокруг света");
+  assert.equal(reads("around the world on 7 days", wide), "type:Вокруг света hours:145-168");
+  assert.deepEqual(
+    smartSearch(TOURS, "вокруг света", wide).tours.map((t) => t.id),
+    ["turkey"],
+  );
+});
+
+test("dates, nights, sums in words", () => {
+  for (const q of ["с 5 по 10 января", "до 10 января", "10 июля"]) assert.equal(reads(q), "", q);
+  same([
+    ["2х дневный", "hours:25-48"],
+    ["2-х дневный", "hours:25-48"],
+    ["3 дня 2 ночи", "hours:49-72"],
+    ["3 days 2 nights", "hours:49-72"],
+    ["2 ночи", "hours:49-72"],
+    ["несколько часов", "hours:0-6"],
+    ["жарым күндүк", "hours:0-6"],
+    ["пять тысяч", "price:0-5000"],
+    ["беш миңге чейин", "price:0-5000"],
+    ["10000 сомдон кымбат эмес", "price:0-10000"],
+    ["for two people", ""],
+    ["эки кишиге", ""],
+    ["Ошко", "place:Ош"],
+    ["Ошто", "place:Ош"],
+  ]);
+});
+
+test("a request about children finds what is said about children in other words", () => {
+  const camp = tour("camp", "Детский лагерь", 9000, 200, "hiking", ["issyk"]);
+  for (const q of ["с детьми", "для детей", "с ребёнком", "балдар менен", "with kids"])
+    assert.deepEqual(
+      smartSearch([...TOURS, camp], q, book).tours.map((t) => t.id),
+      ["camp"],
+      q,
+    );
+});
+
+test("«каньоны Иссык-Куля»: every tour of the lake, the one about canyons first", () => {
+  const beach = tour("beach", "Берег Иссык-Куля", 100, 5, "hiking", ["issyk"]);
+  const r = smartSearch([beach, ...TOURS], "каньоны Иссык-Куля", book);
+  assert.equal(r.exact, true);
+  assert.equal(r.tours[0].id, "canyon");
+  assert.equal(r.tours.length, 3);
+});
+
+test("a name of three words is one name", () => {
+  assert.equal(reads("Тургень-Ак-Суу"), "[тургень ак суу]");
+});

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { regionTile, type RegionTile } from "@/components/tours/catalog/regions";
 import { refName, useLang } from "@/i18n";
 import { fetchRegions, regionsKey } from "@/lib/organizer";
@@ -21,6 +21,8 @@ import {
 } from "@/lib/tours";
 
 const HOUR = 60 * 60 * 1000;
+/** How long the search waits for its lists before it does without the missing one. */
+const LISTS_MS = 4000;
 
 /** Where the middle of each region lies from Bishkek, in degrees: for places without coordinates. */
 const REGION_BEARING: Record<RegionTile, number> = {
@@ -35,18 +37,19 @@ const REGION_BEARING: Record<RegionTile, number> = {
   talas: 265,
 };
 
-/** The places, the kinds of trips and the regions as the search reads them; null until they are here. */
-export function useSearchBook(
-  enabled = true,
-  initial?: { locations?: LocationRow[] | null },
-): SearchBook | null {
+/**
+ * The places, the kinds of trips and the regions as the search reads them;
+ * null until they are here. `places` — read by the page's loader; null: it
+ * could not read them, they are not waited for.
+ */
+export function useSearchBook(enabled = true, places?: LocationRow[] | null): SearchBook | null {
   const lang = useLang();
   const locations = useQuery({
     queryKey: locationsKey,
     queryFn: fetchLocations,
     staleTime: HOUR,
     enabled,
-    ...(initial?.locations ? { initialData: initial.locations } : {}),
+    ...(places ? { initialData: places } : {}),
   });
   const categories = useQuery({
     queryKey: catalogCategoriesKey,
@@ -60,8 +63,17 @@ export function useSearchBook(
     staleTime: HOUR,
     enabled,
   });
-  // A list that could not be read: the search works without it.
-  const waiting = [locations, categories, regions].some((q) => q.isPending);
+  // A list that is late or failed once: the search does without it until it comes.
+  const missing = [places === null ? null : locations, categories, regions].some(
+    (q) => q?.isPending && !q.failureCount,
+  );
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!enabled || !missing) return;
+    const timer = setTimeout(() => setLate(true), LISTS_MS);
+    return () => clearTimeout(timer);
+  }, [enabled, missing]);
+  const waiting = !enabled || (missing && !late);
   return useMemo(() => {
     if (waiting) return null;
     const named = <T extends Parameters<typeof refName>[1]>(rows: readonly T[] | undefined) =>
@@ -81,6 +93,16 @@ export function useSearchBook(
   }, [waiting, locations.data, categories.data, regions.data, lang]);
 }
 
+/** The value once it has stayed the same for `ms`; at once with 0. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return ms ? settled : value;
+}
+
 /**
  * The tours for what a visitor typed (docs/search.md): the home page's search
  * line and the catalog. Russian is read in the browser; other languages also
@@ -89,19 +111,31 @@ export function useSearchBook(
 export function useSmartSearch(
   text: string | undefined,
   tours: readonly CatalogTour[] | undefined,
-  { enabled = true, locations }: { enabled?: boolean; locations?: LocationRow[] | null } = {},
+  {
+    enabled = true,
+    locations,
+    settle = 0,
+  }: {
+    enabled?: boolean;
+    locations?: LocationRow[] | null;
+    /** Milliseconds without a new letter before search_tours is asked. */
+    settle?: number;
+  } = {},
 ): { found: Found<CatalogTour> | null; pending: boolean; book: SearchBook | null } {
   const lang = useLang();
   const query = text?.trim() ?? "";
-  const book = useSearchBook(enabled, { locations: locations ?? null });
+  const book = useSearchBook(enabled, locations);
   const serverText = useMemo(
     () => (lang === "ru" || !book || !query ? "" : understand(query, book).serverText),
     [lang, book, query],
   );
-  const served = useTourSearch(serverText, lang);
+  const askedText = useSettled(serverText, settle);
+  const served = useTourSearch(askedText, lang);
   // Until its answer: what the browser finds; placeholderData is the answer to other words.
-  const waits = !!serverText && (served.isPending || served.isPlaceholderData);
-  const ids = serverText && !waits ? served.data : null;
+  const answered = askedText === serverText && !served.isPending && !served.isPlaceholderData;
+  // A request that failed once is not waited for.
+  const waits = !!serverText && !answered && !served.failureCount;
+  const ids = serverText && answered ? served.data : null;
   const read = useMemo(
     () => (query && book && tours ? smartSearch(tours, query, book, ids) : null),
     [query, book, tours, ids],

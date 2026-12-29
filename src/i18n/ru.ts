@@ -134,6 +134,7 @@ export const ru = {
         upToDays: "до {time}",
         upToHours: "до {time}",
         fromDays: "от {time}",
+        fromHours: "от {time}",
         week: "на неделю",
         weekend: "на выходные",
       },

@@ -133,6 +133,7 @@ export const en: Dict = {
         upToDays: "up to {time}",
         upToHours: "up to {time}",
         fromDays: "{time} or more",
+        fromHours: "{time} or more",
         week: "a week",
         weekend: "a weekend",
       },

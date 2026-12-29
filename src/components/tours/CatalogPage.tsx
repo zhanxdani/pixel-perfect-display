@@ -128,7 +128,10 @@ export function CatalogPage({
     () => (query ? (found?.tours ?? []) : (tours.data ?? [])),
     [query, found, tours.data],
   );
-  const facets = useMemo(() => catalogFacets(pool, search), [pool, search]);
+  const facets = useMemo(
+    () => catalogFacets(pool, search, tours.data ?? []),
+    [pool, search, tours.data],
+  );
   const visible = useMemo(
     () => filterCatalogTours(pool, search, featured),
     [pool, search, featured],
@@ -146,7 +149,7 @@ export function CatalogPage({
   };
   const filterProps = { search, set, regions, categories, names } as const;
   const regionsView = view === "regions";
-  const loading = tours.isPending || searching;
+  const loading = tours.isPending || (searching && !!tours.data);
 
   return (
     <div className="container-page pb-28 pt-6 md:pt-10 lg:pb-14">

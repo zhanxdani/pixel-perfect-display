@@ -29,6 +29,8 @@ const HOLD_MS = 1900;
 /** The compass's turn on a press, and how long to wait for the tours before the catalog opens anyway. */
 const SPIN_MS = 450;
 const WAIT_MS = 4000;
+/** English and Kyrgyz: the server is asked when the typing stops for this long. */
+const SETTLE_MS = 200;
 /** Tours under the field; the rest are in the catalog. */
 const ROWS = 3;
 const SUGGESTIONS = 4;
@@ -57,6 +59,13 @@ export function HomeSearch({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [text, setText] = useState("");
+  // What was typed before the page came alive.
+  useEffect(() => {
+    const typed = inputRef.current?.value;
+    if (!typed) return;
+    setText(typed);
+    setWanted(true);
+  }, []);
   const [hintAt, setHintAt] = useState(0);
   /** The visitor is in the search: the field or its results have the focus. */
   const [inside, setInside] = useState(false);
@@ -74,7 +83,10 @@ export function HomeSearch({
     queryFn: () => fetchCatalogTours(lang),
     enabled: wanted,
   });
-  const { found, pending, book } = useSmartSearch(text, tours.data, { enabled: wanted });
+  const { found, pending, book } = useSmartSearch(text, tours.data, {
+    enabled: wanted,
+    settle: SETTLE_MS,
+  });
   const failed = tours.isError && !tours.data;
   const asked = !!found && !found.understood.empty;
   const total = asked && found.exact ? found.tours.length : 0;
@@ -136,25 +148,30 @@ export function HomeSearch({
   };
   /** A hint becomes the query and its results open here. */
   const suggest = (hint: string) => {
+    // The suggestion itself goes: a keyboard stays in the search. Phones: no keyboard over the results.
+    if (!window.matchMedia(NARROW).matches) inputRef.current?.focus({ preventScroll: true });
     setText(hint);
     setOpen(false);
     ask("results");
   };
 
+  /** Also takes back a press that has not been answered yet. */
   const close = () => {
+    setPress(null);
     setOpen(false);
     setFresh(false);
   };
+  const busy = !!press;
   useEffect(() => {
-    if (!open && !inside) return;
+    if (!open && !inside && !busy) return;
     const onDown = (e: PointerEvent) => {
       if (formRef.current?.contains(e.target as Node)) return;
-      setOpen(false);
+      close();
       setInside(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [open, inside]);
+  }, [open, inside, busy]);
 
   const go =
     total > 0 ? t.catalog.showTours.replace("{tours}", count(lang, total, UNITS.tour)) : null;
@@ -178,12 +195,11 @@ export function HomeSearch({
         } else if (!e.relatedTarget && !open) setInside(false);
       }}
       onKeyDown={(e) => {
-        if (e.key !== "Escape" || !open) return;
+        if (e.key !== "Escape" || (!open && !press)) return;
         // Not the browser's own «clear the field».
         e.preventDefault();
-        close();
         inputRef.current?.focus({ preventScroll: true });
-        setOpen(false);
+        close();
       }}
       data-on={inside || open || undefined}
       className={cn("home-search relative w-full max-w-xl text-left text-foreground", className)}
@@ -193,6 +209,8 @@ export function HomeSearch({
           <input
             ref={inputRef}
             type="search"
+            // Not empty for CSS: the hint over the field goes as soon as there is a letter.
+            placeholder=" "
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -240,7 +258,7 @@ export function HomeSearch({
           title={go ?? s.findTours}
           className="press mr-1.5 flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-[15px] font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:h-12 lg:px-2.5"
         >
-          <Compass deg={deg} busy={!!press} />
+          <Compass deg={deg} busy={busy} />
           <ButtonLabel total={total} lang={lang} find={s.find} reduced={reduced} />
         </button>
         <svg aria-hidden className="home-search-ring">
@@ -540,9 +558,10 @@ function partLabel(part: SearchPart, lang: SiteLang, t: Dict): string {
     case "type":
       return part.types.map((k) => k.name).join(", ");
     case "price":
-      return part.max < Infinity
-        ? p.priceTo.replace("{price}", money(part.max, lang, t))
-        : p.priceFrom.replace("{price}", money(part.min, lang, t));
+      if (part.max === Infinity) return p.priceFrom.replace("{price}", money(part.min, lang, t));
+      return part.min > 0
+        ? `${formatNumberIn(lang, part.min)}–${money(part.max, lang, t)}`
+        : p.priceTo.replace("{price}", money(part.max, lang, t));
     case "hours": {
       const says = part.says;
       switch (says.as) {
@@ -554,6 +573,8 @@ function partLabel(part: SearchPart, lang: SiteLang, t: Dict): string {
           return p.upToDays.replace("{time}", count(lang, says.n, UNITS.dayOf));
         case "fromDays":
           return p.fromDays.replace("{time}", count(lang, says.n, UNITS.dayOf));
+        case "fromHours":
+          return p.fromHours.replace("{time}", count(lang, says.n, UNITS.hourOf));
         case "upToHours":
           return p.upToHours.replace("{time}", count(lang, says.n, UNITS.hourOf));
         case "weeks":

@@ -340,9 +340,14 @@ export function worldNames(tours: readonly CatalogTour[]): WorldNames {
  * Counts for the filters (docs/catalog.md): how many tours each category and
  * each region would show with the other filters as they are, and how many
  * more each active filter hides (for «few results» hints). `tours` — the
- * catalog, already narrowed by the text search.
+ * catalog, already narrowed by the text search; `whole` — before it: the
+ * types to show stay the same whatever the text finds.
  */
-export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
+export function catalogFacets(
+  tours: readonly CatalogTour[],
+  s: CatalogSearch,
+  whole: readonly CatalogTour[] = tours,
+) {
   const byCategory = new Map<string, number>();
   for (const t of tours) {
     if (!tourMatches(t, s, "category")) continue;
@@ -379,7 +384,7 @@ export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
   return {
     total,
     /** Tours of the whole catalog in each category (with no filters). */
-    allByCategory: tours.reduce((m, t) => {
+    allByCategory: whole.reduce((m, t) => {
       for (const id of t.category_ids) m.set(id, (m.get(id) ?? 0) + 1);
       return m;
     }, new Map<string, number>()),

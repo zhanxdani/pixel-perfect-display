@@ -50,6 +50,10 @@
 .home-search-hint {
   mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
 }
+/* In CSS too: letters typed before the page has come alive are not under a hint. */
+.home-search input:not(:placeholder-shown) ~ .home-search-hint {
+  display: none;
+}
 .home-search-caret {
   width: 2px;
   height: 20px;

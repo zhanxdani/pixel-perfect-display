@@ -182,6 +182,9 @@ test.describe("the search reads a sentence (docs/search.md)", () => {
     // The order the list is in: with a text the best match comes first, and the sorting says so.
     const order = page.getByLabel("Сортировка").locator("option:checked");
     await expect(order).toHaveText("Сначала новые");
+    const types = page.getByRole("group", { name: "Тип тура" });
+    const all = await types.getByRole("button").count();
+    expect(all).toBeGreaterThan(3);
     await field.fill("на лошадях до 10 000 сом");
     await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин"]);
     await expect(order).toHaveText("Сначала подходящие");
@@ -202,6 +205,8 @@ test.describe("the search reads a sentence (docs/search.md)", () => {
     await field.fill("на лошадях до 1000 сом");
     await expect(page.getByText(NOT_EXACT)).toBeVisible();
     await expect(titles(page)).toHaveText(["Конный тур в Чон-Кемин", "Конный тур у Иссык-Куля"]);
+    // The tour types stay where they are, only their counts change.
+    await expect(types.getByRole("button")).toHaveCount(all);
     // The filters work on what the search found.
     await page
       .getByRole("complementary")
