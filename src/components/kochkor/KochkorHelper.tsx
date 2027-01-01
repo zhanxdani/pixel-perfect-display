@@ -48,9 +48,9 @@ import {
   catalogKey,
   fetchCatalogCategories,
   fetchCatalogTours,
-  fetchTourSearch,
   type CatalogTour,
 } from "@/lib/tours";
+import { searchTours } from "@/lib/useSmartSearch";
 import { cn } from "@/lib/utils";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import {
@@ -606,33 +606,30 @@ export function KochkorHelper() {
       }
     }
 
-    /** A typed question: the button it names, its place's season, or a search of the tours. */
+    /**
+     * A typed question: the button it names, its place's season, or the tours
+     * the catalog shows for the same words (docs/search.md).
+     */
     async function answerText(text: string, intent: Intent): Promise<Reply[]> {
       if (intent.kind === "flow") return reply({ t: "flow", flow: intent.flow });
       if (intent.kind === "help") return reply({ t: "help", id: intent.id });
       if (intent.kind === "season") return reply({ t: "season", id: intent.place });
-      const tours = await loadTours();
-      const byId = new Map(tours.map((x) => [x.id, x]));
-      let found: CatalogTour[];
-      try {
-        found = (await fetchTourSearch(text, lang))
-          .map((id) => byId.get(id))
-          .filter((x): x is CatalogTour => !!x);
-      } catch {
-        const q = text.toLowerCase();
-        found = tours.filter(
-          (x) =>
-            x.title.toLowerCase().includes(q) ||
-            x.location_names.some((n) => n.toLowerCase().includes(q)),
-        );
-      }
-      if (!found.length) return [{ text: t.search.none, chips: menuChips() }];
+      const { understood, tours, exact } = await searchTours(
+        queryClient,
+        lang,
+        text,
+        await loadTours(),
+      );
+      // «Туры», «куда»: nothing to search by, the ram asks what to look for.
+      if (understood.empty && /\p{L}/u.test(text)) return reply({ t: "flow", flow: "tour" });
+      if (understood.empty || !tours.length) return [{ text: t.search.none, chips: menuChips() }];
+      const cards = tours.slice(0, 3).map(toCard);
       return [
         {
-          text: t.search.found.replace("{q}", text),
-          cards: found.slice(0, 3).map(toCard),
+          text: (exact ? t.search.found : t.search.closest).replace("{q}", text),
+          cards,
           link: { label: t.search.all, href: catalogHref(catalogBase, { q: text }) },
-          chips: [...compareChips(found.slice(0, 3).map(toCard)), backChip],
+          chips: [...compareChips(cards), backChip],
         },
       ];
     }

@@ -18,6 +18,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { LOCALES, useLang, type SiteLang } from "@/i18n";
 import { useRates, type Rates } from "@/lib/rates";
 import { COUNTRY_HEADER } from "@/lib/site";
+import type { Money } from "@/lib/smartSearch";
 
 export const CURRENCIES = ["KGS", "USD", "EUR", "KZT", "RUB", "CNY"] as const;
 export type Currency = (typeof CURRENCIES)[number];
@@ -32,6 +33,15 @@ export const CURRENCY_SIGNS: Record<Exclude<Currency, "KGS">, string> = {
   KZT: "₸",
   RUB: "₽",
   CNY: "¥",
+};
+
+/** The money said in a search query (src/lib/smartSearch.ts). */
+export const CURRENCY_OF: Record<Money, Exclude<Currency, "KGS">> = {
+  usd: "USD",
+  eur: "EUR",
+  kzt: "KZT",
+  rub: "RUB",
+  cny: "CNY",
 };
 
 /** The euro area and the countries that pay in euros without being in it. */

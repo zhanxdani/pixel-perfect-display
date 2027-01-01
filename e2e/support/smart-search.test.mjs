@@ -2,7 +2,7 @@
 //   node --test e2e/support/smart-search.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { searchBook, smartSearch, understand } from "../../src/lib/smartSearch.ts";
+import { namesOtherMoney, searchBook, smartSearch, understand } from "../../src/lib/smartSearch.ts";
 
 const place = (id, region, name_ru, name_en, ky, synonyms, lat = null, lng = null) => ({
   id,
@@ -143,12 +143,137 @@ test("how much", () => {
   assert.deepEqual(find("от 50000").ids.sort(), ["jeep", "turkey"]);
 });
 
-test("people, ages and other money are not a price in som", () => {
-  for (const q of ["до 10 человек", "для 4 взрослых", "до 100 долларов", "до $100", "с 7 лет"])
+test("people and ages are not a price; neither is a distance, in any keyboard layout", () => {
+  for (const q of [
+    "до 10 человек",
+    "для 4 взрослых",
+    "с 7 лет",
+    "1000 m",
+    "5000 км",
+    "поход 1000 м",
+  ])
     assert.ok(
       understand(q, book).parts.every((p) => p.kind !== "price"),
       q,
     );
+  assert.equal(understand("1000 m", book).layoutFixed, false);
+  // A price typed with the keyboard left in English is still read.
+  assert.deepEqual(understand("lj 5 nsczx", book).parts, understand("до 5 тысяч", book).parts);
+  assert.equal(understand("lj 5 nsczx", book).layoutFixed, true);
+});
+
+const LISTS = { locations: LOCATIONS, categories: KINDS, regions: REGIONS };
+const rated = searchBook({
+  ...LISTS,
+  rates: { usd: 87.45, eur: 95, kzt: 0.17, rub: 1.1, cny: null },
+});
+const priceOf = (q, b = rated) => understand(q, b).parts.find((p) => p.kind === "price");
+
+test("a price in dollars, euros, tenge or rubles becomes som by the day's rate", () => {
+  const to = (max, asked) => ({ kind: "price", min: 0, max, asked: { min: 0, ...asked } });
+  // Up to the next hundred som, so that 43 725 is not cut off.
+  const usd500 = to(43_800, { max: 500, money: "usd" });
+  for (const q of [
+    "under $500",
+    "$500",
+    "500$",
+    "US$500",
+    "up to 500 usd",
+    "500 usd",
+    "less than 500 dollars",
+    "500 dollars",
+    "до $500",
+    "до 500 долларов",
+    "за 500 долларов",
+    "500 долларга чейин",
+    "under $500 in may",
+    "under $500 per person",
+  ]) {
+    assert.deepEqual(priceOf(q), usd500, q);
+    assert.equal(understand(q, rated).layoutFixed, false, q);
+  }
+  assert.deepEqual(priceOf("€100"), to(9500, { max: 100, money: "eur" }));
+  assert.deepEqual(priceOf("до 100 евро"), to(9500, { max: 100, money: "eur" }));
+  assert.deepEqual(priceOf("under $1,500"), to(131_200, { max: 1500, money: "usd" }));
+  assert.deepEqual(priceOf("до 2 тысяч долларов"), to(174_900, { max: 2000, money: "usd" }));
+  for (const q of ["до 50000 тенге", "50 000 ₸", "50000 tenge"])
+    assert.deepEqual(priceOf(q), to(8500, { max: 50_000, money: "kzt" }), q);
+  for (const q of ["5000 rub", "5000 ₽", "до 5000 рублей", "5000 руб"])
+    assert.deepEqual(priceOf(q), to(5500, { max: 5000, money: "rub" }), q);
+});
+
+test("from and between, in other money", () => {
+  assert.deepEqual(priceOf("from $500"), {
+    kind: "price",
+    min: 43_700,
+    max: Infinity,
+    asked: { min: 500, max: Infinity, money: "usd" },
+  });
+  const range = {
+    kind: "price",
+    min: 8700,
+    max: 17_500,
+    asked: { min: 100, max: 200, money: "usd" },
+  };
+  for (const q of [
+    "$100-200",
+    "$100–$200",
+    "100-200 dollars",
+    "от 100 до 200 долларов",
+    "from $100 to $200",
+  ])
+    assert.deepEqual(priceOf(q), range, q);
+  // The same dash between sums in som.
+  assert.deepEqual(priceOf("500-900 сом"), { kind: "price", min: 500, max: 900 });
+  assert.equal(priceOf("2026-2027"), undefined);
+});
+
+test("other money finds tours, next to everything else in the query", () => {
+  const found = smartSearch(TOURS, "horse riding under $500", rated);
+  assert.deepEqual([found.tours.map((t) => t.id), found.exact], [["son"], true]);
+  assert.deepEqual(
+    understand("2 days $100", rated).parts.map((p) => p.kind),
+    ["hours", "price"],
+  );
+  assert.equal(understand("Karakol under $100", rated).parts[0].place.name, "Каракол");
+  // The words for search_tours are without the price.
+  assert.equal(understand("waterfall under $500", rated).serverText, "waterfall");
+});
+
+test("other money without its rate is no price: not read as som, and the rest of the query works", () => {
+  for (const b of [book, searchBook({ ...LISTS, rates: null })]) {
+    for (const q of [
+      "under $500",
+      "$500",
+      "1000 usd",
+      "under 1000 dollars",
+      "5000 rub",
+      "до 1000 долларов",
+    ]) {
+      assert.deepEqual(understand(q, b).parts, [], q);
+      assert.equal(understand(q, b).layoutFixed, false, q);
+      assert.equal(understand(q, b).empty, true, q);
+    }
+    assert.deepEqual(
+      smartSearch(TOURS, "horse riding under $100", b).tours.map((t) => t.id),
+      ["son"],
+    );
+  }
+  assert.equal(priceOf("до 500 юаней"), undefined);
+});
+
+test("only a sum in other money asks for the rates", () => {
+  for (const q of ["under $500", "1000 dollars", "до 50000 тенге", "€90", "500 юаней"])
+    assert.equal(namesOtherMoney(q), true, q);
+  for (const q of [
+    "до 5000",
+    "5000 сом",
+    "евро тур",
+    "Европа 2 страны",
+    "рубиновое озеро 3 дня",
+    "",
+  ])
+    assert.equal(namesOtherMoney(q), false, q);
 });
 
 test("near Bishkek: every place of the tour is near", () => {

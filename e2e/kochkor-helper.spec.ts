@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { open, signIn, sql } from "./support/helpers";
 
 // The ram helper in the corner (docs/kochkor-helper.md): rules only, no AI.
@@ -197,6 +197,58 @@ test("typed questions: a topic opens its button, a place with «когда» its
   await ask(page, "щщщзз");
   await expect(panel(page)).toContainText("Пока не понял вопрос");
   await expect(chip(page, "🙋 Позвать человека")).toBeVisible();
+});
+
+test("a typed question finds the tours the catalog shows for the same words, in the same order", async ({
+  page,
+}) => {
+  const cards = panel(page).getByTestId("kochkor-tour");
+  const hrefs = (links: Locator) =>
+    links.evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
+  for (const { path, name, questions } of [
+    {
+      path: "",
+      name: "🧭 Подобрать тур",
+      questions: ["Рядом с Бишкеком на 1 день", "до 3000 сом", "Ала-Арча до $50", "верхом"],
+    },
+    {
+      path: "/en",
+      name: "🧭 Pick a tour",
+      questions: ["horse riding", "Ala-Archa under $50", "under 1000 dollars"],
+    },
+    { path: "/ky", name: "🧭 Тур тандоо", questions: ["ат менен", "3000 сомго чейин"] },
+  ]) {
+    for (const q of questions) {
+      await page.goto("about:blank");
+      await open(page, `${path}/tours?q=${encodeURIComponent(q)}`);
+      const list = page.locator(`main section ul li a[href^='${path}/tours/']:has(h3)`);
+      await expect(list.first()).toBeVisible();
+      const shown = [...new Set(await hrefs(list))].slice(0, 3);
+      await page.evaluate(() => sessionStorage.clear());
+      await page.reload();
+      await button(page).click();
+      await expect(chip(page, name)).toBeVisible();
+      await ask(page, q);
+      await expect(cards.first(), q).toBeVisible();
+      expect(await hrefs(cards), q).toEqual(shown);
+    }
+  }
+});
+
+test("nothing exact: the ram says these are the closest; nothing to search by — it asks what to look for", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await ask(page, "на лошадях до 1000 сом");
+  await expect(panel(page)).toContainText(
+    "Точно такого нет. Вот самое близкое к «на лошадях до 1000 сом»",
+  );
+  await expect(
+    panel(page).getByTestId("kochkor-tour").filter({ hasText: HORSE.tour }),
+  ).toBeVisible();
+  await ask(page, "какие есть туры");
+  await expect(panel(page)).toContainText("Что вам ближе?");
 });
 
 test("speaks the page's language: English and Kyrgyz", async ({ page }) => {

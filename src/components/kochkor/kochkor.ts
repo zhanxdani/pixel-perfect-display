@@ -1,6 +1,7 @@
 /**
  * The ram helper's logic (docs/kochkor-helper.md): plain rules, no AI. Tour
- * picking uses the catalog's own filters (src/lib/catalog.ts), so the ram and
+ * picking uses the catalog's own filters (src/lib/catalog.ts) and a typed
+ * question the catalog's own search (src/lib/useSmartSearch.ts), so the ram and
  * the catalog never disagree; the packing list and the answers are fixed rules
  * and texts from the dictionary.
  */

@@ -419,6 +419,31 @@ for (const x of [
   });
 }
 
+test("a price in dollars: in som by the day's rate, with the sum as it was asked", async ({
+  page,
+}) => {
+  await openHome(page, "/en");
+  await field(page).fill("Ala-Archa under $50");
+  const results = panel(page, "Search results");
+  await expect(results).toContainText("up to 4,400 som ($50)");
+  await expect(results.getByRole("link").first()).toContainText("2,500 som");
+  await field(page).fill("under 1000 dollars");
+  await expect(results).toContainText("up to 87,500 som ($1,000)");
+  await expect(results).not.toContainText("Keyboard layout corrected");
+  await expect(results.getByRole("link").first()).toBeVisible();
+});
+
+test("the rates do not come: the sum in dollars is left out, the rest of the query works", async ({
+  page,
+}) => {
+  await page.route("**/api/rates", (route) => route.fulfill({ status: 503 }));
+  await openHome(page, "/en");
+  await field(page).fill("Ala-Archa under $1");
+  const results = panel(page, "Search results");
+  await expect(results.getByRole("link").first()).toContainText("2,500 som");
+  await expect(results).not.toContainText("$1");
+});
+
 test("English: the server is asked once the typing stops, not at every letter", async ({
   page,
 }) => {

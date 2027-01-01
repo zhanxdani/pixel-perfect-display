@@ -1,9 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { regionTile, type RegionTile } from "@/components/tours/catalog/regions";
-import { refName, useLang } from "@/i18n";
+import { refName, useLang, type SiteLang } from "@/i18n";
 import { fetchRegions, regionsKey } from "@/lib/organizer";
+import { ratesQuery, type Rates } from "@/lib/rates";
 import {
+  namesOtherMoney,
   searchBook,
   smartSearch,
   understand,
@@ -14,6 +16,7 @@ import {
   catalogCategoriesKey,
   fetchCatalogCategories,
   fetchLocations,
+  fetchTourSearch,
   locationsKey,
   useTourSearch,
   type CatalogTour,
@@ -37,12 +40,44 @@ const REGION_BEARING: Record<RegionTile, number> = {
   talas: 265,
 };
 
+/** The lists as the search reads them, in the language; a missing one — the search does without it. */
+function bookIn(
+  lang: SiteLang,
+  lists: {
+    locations: LocationRow[] | undefined;
+    categories: Awaited<ReturnType<typeof fetchCatalogCategories>> | undefined;
+    regions: Awaited<ReturnType<typeof fetchRegions>> | undefined;
+    rates: Rates | null | undefined;
+  },
+): SearchBook {
+  const named = <T extends Parameters<typeof refName>[1]>(rows: readonly T[] | undefined) =>
+    (rows ?? []).map((r) => ({ ...r, name: refName(lang, r) }));
+  return searchBook({
+    locations: named(lists.locations),
+    categories: named(lists.categories),
+    regions: (lists.regions ?? []).map((r) => {
+      const tile = regionTile(r);
+      return {
+        id: r.id,
+        bearing: tile ? REGION_BEARING[tile] : null,
+        nearBishkek: tile === "bishkek" || tile === "chuy",
+      };
+    }),
+    rates: lists.rates ?? null,
+  });
+}
+
 /**
  * The places, the kinds of trips and the regions as the search reads them;
  * null until they are here. `places` — read by the page's loader; null: it
- * could not read them, they are not waited for.
+ * could not read them, they are not waited for. `money` — the text has a sum
+ * in dollars, euros…: the day's rates too.
  */
-export function useSearchBook(enabled = true, places?: LocationRow[] | null): SearchBook | null {
+function useSearchBook(
+  enabled: boolean,
+  places: LocationRow[] | null | undefined,
+  money: boolean,
+): SearchBook | null {
   const lang = useLang();
   const locations = useQuery({
     queryKey: locationsKey,
@@ -63,10 +98,14 @@ export function useSearchBook(enabled = true, places?: LocationRow[] | null): Se
     staleTime: HOUR,
     enabled,
   });
+  const rates = useQuery({ ...ratesQuery, retry: 1, enabled: enabled && money });
   // A list that is late or failed once: the search does without it until it comes.
-  const missing = [places === null ? null : locations, categories, regions].some(
-    (q) => q?.isPending && !q.failureCount,
-  );
+  const missing = [
+    places === null ? null : locations,
+    categories,
+    regions,
+    money ? rates : null,
+  ].some((q) => q?.isPending && !q.failureCount);
   const [late, setLate] = useState(false);
   useEffect(() => {
     if (!enabled || !missing) return;
@@ -76,21 +115,13 @@ export function useSearchBook(enabled = true, places?: LocationRow[] | null): Se
   const waiting = !enabled || (missing && !late);
   return useMemo(() => {
     if (waiting) return null;
-    const named = <T extends Parameters<typeof refName>[1]>(rows: readonly T[] | undefined) =>
-      (rows ?? []).map((r) => ({ ...r, name: refName(lang, r) }));
-    return searchBook({
-      locations: named(locations.data),
-      categories: named(categories.data),
-      regions: (regions.data ?? []).map((r) => {
-        const tile = regionTile(r);
-        return {
-          id: r.id,
-          bearing: tile ? REGION_BEARING[tile] : null,
-          nearBishkek: tile === "bishkek" || tile === "chuy",
-        };
-      }),
+    return bookIn(lang, {
+      locations: locations.data,
+      categories: categories.data,
+      regions: regions.data,
+      rates: rates.data,
     });
-  }, [waiting, locations.data, categories.data, regions.data, lang]);
+  }, [waiting, locations.data, categories.data, regions.data, rates.data, lang]);
 }
 
 /** The value once it has stayed the same for `ms`; at once with 0. */
@@ -124,7 +155,7 @@ export function useSmartSearch(
 ): { found: Found<CatalogTour> | null; pending: boolean; book: SearchBook | null } {
   const lang = useLang();
   const query = text?.trim() ?? "";
-  const book = useSearchBook(enabled, locations);
+  const book = useSearchBook(enabled, locations, namesOtherMoney(query));
   const serverText = useMemo(
     () => (lang === "ru" || !book || !query ? "" : understand(query, book).serverText),
     [lang, book, query],
@@ -143,4 +174,44 @@ export function useSmartSearch(
   // «Nothing» and «only the closest» are said once the server has answered too.
   const found = waits && !(read?.exact && read.tours.length > 0) ? null : read;
   return { found, pending: enabled && !!query && !found, book };
+}
+
+/** The value, or null when it fails or is later than the search waits. */
+function inTime<T>(value: Promise<T>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), LISTS_MS);
+  });
+  return Promise.race([value.catch(() => null), late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * The same answer outside a render: the ram's chat (docs/kochkor-helper.md),
+ * whose language can differ from the page's. `tours` — in that language.
+ */
+export async function searchTours(
+  client: QueryClient,
+  lang: SiteLang,
+  text: string,
+  tours: readonly CatalogTour[],
+): Promise<Found<CatalogTour>> {
+  const query = text.trim();
+  const [locations, categories, regions, rates] = await Promise.all([
+    inTime(client.ensureQueryData({ queryKey: locationsKey, queryFn: fetchLocations })),
+    inTime(
+      client.ensureQueryData({ queryKey: catalogCategoriesKey, queryFn: fetchCatalogCategories }),
+    ),
+    inTime(client.ensureQueryData({ queryKey: regionsKey, queryFn: fetchRegions })),
+    namesOtherMoney(query) ? inTime(client.ensureQueryData(ratesQuery)) : null,
+  ]);
+  const book = bookIn(lang, {
+    locations: locations ?? undefined,
+    categories: categories ?? undefined,
+    regions: regions ?? undefined,
+    rates,
+  });
+  const { serverText } = understand(query, book);
+  const served =
+    lang !== "ru" && serverText ? await inTime(fetchTourSearch(serverText, lang)) : null;
+  return smartSearch(tours, query, book, served);
 }
