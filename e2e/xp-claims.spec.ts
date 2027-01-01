@@ -236,7 +236,8 @@ test.describe("Hike claims", () => {
     await row.getByRole("button", { name: "Взять в работу" }).click();
     await expect(row.getByText("В работе у вас")).toBeVisible();
     await expect(row.getByRole("img", { name: "Фото 1" })).toBeVisible();
-    await expect(row.getByText(/15\.07\.2026/)).toBeVisible();
+    // «Снято»: in 2027 the hike's own date above is 15.07.2026 too.
+    await expect(row.getByText(/Снято 15\.07\.2026/)).toBeVisible();
     await expect(row.getByText(/42\.5, 75\.25/)).toBeVisible();
     await expect(row.getByLabel("Опыт")).toHaveValue("150");
     // What the approval unlocks besides the XP, before deciding.

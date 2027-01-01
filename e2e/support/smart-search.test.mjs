@@ -455,3 +455,30 @@ test("«каньоны Иссык-Куля»: every tour of the lake, the one ab
 test("a name of three words is one name", () => {
   assert.equal(reads("Тургень-Ак-Суу"), "[тургень ак суу]");
 });
+
+test("Kyrgyz: «ат», «жип» name the kind; «баруу», «чыгуу» say nothing about the tour", () => {
+  for (const q of ["ат менен", "ат", "атта", "ат минүү", "аттуу жүрүш", "ат менен Соң-Көлгө"])
+    assert.deepEqual(find(q).ids, ["son"], q);
+  for (const q of ["жип менен", "жип тур"])
+    assert.deepEqual(find(q).ids.sort(), ["canyon", "jeep"], q);
+  assert.equal(reads("тоого чыгуу"), reads("тоого"));
+  assert.equal(reads("Соң-Көлгө баруу"), "place:Сон-Куль");
+  assert.equal(reads("Ысык-Көлгө баргым келет"), "place:Иссык-Куль");
+});
+
+test("the server is not asked for short words alone: it finds them inside other words", () => {
+  const snow = { ...kind("type-snow", "Снег", "Snow"), names: { ky: "Кар" } };
+  const kyBook = searchBook({
+    locations: LOCATIONS,
+    categories: [...KINDS.filter((k) => k.slug !== "type-snow"), snow],
+    regions: REGIONS,
+  });
+  for (const q of ["ат менен", "ат", "кар", "Ош", "ski", "ат менен 2 күнгө"])
+    assert.equal(understand(q, kyBook).serverText, "", q);
+  // A longer word narrows its answer; a word nobody knows is still the server's to find.
+  for (const q of ["ат менен Соң-Көлгө", "лыжа", "spa"])
+    assert.notEqual(understand(q, kyBook).serverText, "", q);
+  // Nor is «Каракол» snow here: a short word that is understood is looked for whole.
+  const ids = smartSearch(TOURS, "кар", kyBook).tours.map((t) => t.id);
+  assert.deepEqual(ids.sort(), ["ski", "winter"]);
+});
