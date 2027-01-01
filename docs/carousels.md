@@ -249,10 +249,10 @@ import { CARD_IMAGE_WIDTHS, GALLERY_IMAGE_WIDTHS, getImageUrl, getSrcSet } from 
 
 События Hero главной (`hero_category_click`, `hero_video_pause`) описаны в `docs/living-home.md`, «Hero на главной». События каталога (`catalog_filter`, `catalog_view_mode`) — в `docs/catalog.md`, «Аналитика».
 
-- **`source`** — `"catalog"`, `"catalog:regions"` (туры под схемой регионов на телефоне), `"home"`, `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
+- **`source`** — `"catalog"`, `"catalog:regions"` (туры под схемой регионов на телефоне), `"home"`, `"home_search"` (туры под строкой поиска на главной), `"similar"`, `"organizer"` или `"carousel:<key>"`, например `"carousel:top_rated"`.
 - **`position`** — номер карточки в списке, начиная с 1.
 - **«Просмотр страницы»** длится, пока человек на той же странице (путь URL). Переход на другую страницу и возврат назад начинают новый просмотр: корневой маршрут вызывает `startPageView` при каждой смене пути. Смена одних параметров (фильтры каталога) — нет.
-- `tour_card_click` отправляют карусели главной (`carousel:<key>`), «Похожие туры» (`similar`) и сетка каталога (`catalog`).
+- `tour_card_click` отправляют карусели главной (`carousel:<key>`), «Похожие туры» (`similar`), сетка каталога (`catalog`) и строка поиска на главной (`home_search`).
 - `carousel_scroll` считается только по реальному движению ленты (событие Embla `scroll`: стрелки, клавиши, свайп, колесо). Простое нажатие на карточку прокруткой не считается.
 
 ## Индексы

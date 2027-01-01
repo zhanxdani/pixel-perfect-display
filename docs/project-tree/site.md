@@ -31,6 +31,7 @@
 
 Фон первого экрана — фото или видео, которое выбирает администратор. Под ним ряд кругов с видами туров; нажатие сразу открывает каталог с фильтром.
 
+- Строка поиска сама печатает подсказки, показывает туры под полем и их число на кнопке. Стрелка компаса на кнопке указывает на место от Бишкека. Пустое поле ищет подсказку.
 - Активный фон всегда один: это держит уникальный индекс таблицы `site_hero_media`. Фото — от 1920 px и до 10 МБ, видео — MP4 до 15 МБ и до 20 секунд, обложка у видео обязательна.
 - Заголовок и подзаголовок администратор меняет в `/admin/hero`, фон — в `/admin/home`, фото видов туров — в «Справочниках». На кыргызском всегда текст сайта, полей для него нет.
 - Порядок кругов приходит из базы: сначала виды, чьи туры больше смотрели за 30 дней, при равенстве — `sort_order`.
@@ -40,12 +41,12 @@
 - Видео не загружается при экономии трафика, медленной сети и настройке «Уменьшить движение» — остаётся обложка.
 
 - **Адреса:** `/`, `/admin/home`, `/admin/hero`, `/admin/references`
-- **Код:** `src/components/home/HomeHero.tsx`, `src/components/home/hero/HeroBackground.tsx`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/components/home/hero/heroMedia.ts`, `src/lib/hero.ts`, `src/lib/livingHome.ts`, `src/lib/storySeen.ts`, `src/config/live.ts`
+- **Код:** `src/components/home/HomeHero.tsx`, `src/components/home/HomeSearch.tsx`, `src/components/home/hero/HeroBackground.tsx`, `src/components/home/hero/HeroCategoryStrip.tsx`, `src/components/home/hero/heroMedia.ts`, `src/lib/hero.ts`, `src/lib/livingHome.ts`, `src/lib/storySeen.ts`, `src/config/live.ts`
 - **Таблицы:** `site_hero_media`, `site_live_signal`, `home_hero_settings`, `home_hero_slides`, `categories`, `tour_daily_stats`
 - **Функции базы:** `get_hero_data`, `admin_upsert_hero_media`, `admin_set_active_hero_media`, `admin_delete_hero_media`, `admin_update_category_cover`, `admin_save_home_hero`, `site_media_check`
 - **Приложения:** В приложениях этого экрана нет.
-- **Подробно:** `docs/living-home.md`, `docs/home-hero.md`, `docs/top-picks.md`
-- **Тесты:** `e2e/home-hero.spec.ts`, `e2e/living-home.spec.ts`, `e2e/living-motion.spec.ts`, `e2e/admin-hero.spec.ts`, `supabase/tests/cc_living_home_test.sql`, `supabase/tests/cc_living_signal_test.sql`, `supabase/tests/cc_home_hero_test.sql`
+- **Подробно:** `docs/living-home.md`, `docs/search.md`, `docs/home-hero.md`, `docs/top-picks.md`
+- **Тесты:** `e2e/home-hero.spec.ts`, `e2e/home-search.spec.ts`, `e2e/living-home.spec.ts`, `e2e/living-motion.spec.ts`, `e2e/admin-hero.spec.ts`, `supabase/tests/cc_living_home_test.sql`, `supabase/tests/cc_living_signal_test.sql`, `supabase/tests/cc_home_hero_test.sql`
 
 ### Карточка тура и карусели
 
@@ -531,7 +532,7 @@ GitHub на каждый pull request проверяет код, формат, �
 - **Код:** `e2e/run.sh`, `e2e/playwright.config.ts`, `e2e/support/local-supabase.mjs`, `e2e/support/postgrest-lite.mjs`, `e2e/support/helpers.ts`, `e2e/support/shards.mjs`, `e2e/webkit-specs.txt`, `e2e/db/seed.sql`
 - **Приложения:** Спеки проверяют только страницы сайта для приложений (ios-app, android-app). Сами приложения они не собирают.
 - **Подробно:** `e2e/README.md`
-- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`
+- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`, `e2e/support/smart-search.test.mjs`
 
 ### Обновления пакетов
 

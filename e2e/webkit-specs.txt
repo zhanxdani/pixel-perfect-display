@@ -27,6 +27,8 @@ organizer-guard.spec.ts
 # Touch and motion on a phone: swipes, the hero, the moving rows.
 carousels-ui.spec.ts
 home-hero.spec.ts
+# The search line of the home page (docs/search.md): the keyboard, the field under the header, the results.
+home-search.spec.ts
 living-motion.spec.ts
 
 # «Отельный бизнес» on a phone: the application, the form in steps, the calendar (docs/hotels-plan.md, О3).

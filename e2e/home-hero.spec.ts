@@ -283,9 +283,9 @@ const PHONE_TEXTS = {
   ru: {
     path: "/",
     slogan: "Местные гиды • рейтинги • отзывы.\nНапрямую — без посредников.",
-    search: "Куда поедем?",
-    hint: "Иссык-Куль, Сон-Куль, Ала-Арча…",
-    go: "Смотреть туры",
+    search: "Куда поедем? Место, вид отдыха, срок или бюджет",
+    go: "Найти туры",
+    pause: "Остановить подсказки",
     categories: "Категории туров",
     all: "Все",
     catalog: "/tours",
@@ -293,9 +293,9 @@ const PHONE_TEXTS = {
   en: {
     path: "/en",
     slogan: "Local guides • ratings • reviews.\nDirect, no middlemen.",
-    search: "Where to?",
-    hint: "Issyk-Kul, Son-Kul, Ala-Archa…",
-    go: "Browse tours",
+    search: "Where to? A place, a kind of trip, how long or how much",
+    go: "Find tours",
+    pause: "Stop the hints",
     categories: "Tour categories",
     all: "All",
     catalog: "/en/tours",
@@ -303,9 +303,9 @@ const PHONE_TEXTS = {
   ky: {
     path: "/ky",
     slogan: "Жергиликтүү гиддер • рейтингдер • пикирлер.\nТүз — ортомчусуз.",
-    search: "Кайда барабыз?",
-    hint: "Ысык-Көл, Соң-Көл, Ала-Арча…",
-    go: "Турларды көрүү",
+    search: "Кайда барабыз? Жер, эс алуунун түрү, мөөнөтү же бюджети",
+    go: "Турларды табуу",
+    pause: "Кеңештерди токтотуу",
     categories: "Турлардын категориялары",
     all: "Баары",
     catalog: "/ky/tours",
@@ -336,7 +336,7 @@ for (const size of PHONES) {
       expect(await slogan.evaluate((el) => (el as HTMLElement).innerText)).toBe(x.slogan);
       await expect(slogan).toHaveCSS("font-size", "15px");
 
-      // One search: «Куда поедем?» over the hint, a 16px field, a round button.
+      // One search (home-search.spec.ts has the rest): a 16px field and a round button.
       const search = page.getByRole("search");
       await expect(search).toHaveCount(1);
       const pill = (await search.boundingBox())!;
@@ -344,14 +344,14 @@ for (const size of PHONES) {
       // Bottom left: 24px of photo under it.
       expect(Math.round(box.y + box.height - (pill.y + pill.height))).toBe(24);
       const field = search.getByRole("searchbox", { name: x.search, exact: true });
-      await expect(field).toHaveAttribute("placeholder", x.hint);
       await expect(field).toHaveCSS("font-size", "16px");
       const go = search.getByRole("button", { name: x.go, exact: true });
       const goBox = (await go.boundingBox())!;
-      expect([Math.round(goBox.width), Math.round(goBox.height)]).toEqual([42, 42]);
+      expect([Math.round(goBox.width), Math.round(goBox.height)]).toEqual([44, 44]);
 
-      // Nothing else in the hero: no rows, no pause, no category button, no caption.
-      await expect(hero.getByRole("button")).toHaveCount(1);
+      // Nothing else in the hero but the pause of the hints: no rows, no category button, no caption.
+      await expect(hero.getByRole("button", { name: x.pause, exact: true })).toBeVisible();
+      await expect(hero.getByRole("button")).toHaveCount(2);
       await expect(hero.getByRole("link")).toHaveCount(0);
       await expect(hero.getByRole("group")).toHaveCount(0);
 
@@ -384,7 +384,7 @@ for (const size of PHONES) {
 
       // The search opens the catalog with the words typed.
       await field.fill("Ала-Арча");
-      await go.tap();
+      await search.locator("button[type=submit]").tap();
       await expect(page).toHaveURL((u) => u.pathname === x.catalog);
       expect(new URL(page.url()).searchParams.get("q")).toBe("Ала-Арча");
       await context.close();

@@ -16,9 +16,9 @@ await tutorial({
     ky: "Кызыктуу турду кантип табуу керек",
   },
   description: {
-    ru: "На главной в строке «Куда поедем?» напишите место или название тура. В каталоге выберите тип тура, в «Фильтрах» — область, длительность, цену и рейтинг, в «Сортировке» — например, «Сначала дешевле». «Схема регионов» покажет туры по областям. Вошедшим на телефоне каталог открывает вкладка «Поиск».",
-    en: "On the home page, type a place or a tour name into “Where to?”. In the catalogue, choose a tour type; in “Filters” — a region, the duration, the price and the rating; in “Sort by” — for example, “Price: low to high”. “Region map” shows tours by region. Signed in on a phone, you open the catalogue with the “Explore” tab.",
-    ky: "Башкы беттеги «Кайда барабыз?» сабына жердин же турдун аталышын жазыңыз. Каталогдон турдун түрүн, «Чыпкалардан» — аймакты, узактыгын, баасын жана рейтингин, «Иреттөөдөн» — мисалы, «Арзандан кымбатка» дегенди тандаңыз. «Аймактар схемасы» турларды облустар боюнча көрсөтөт. Телефондон кирген колдонуучуларга каталогду «Издөө» өтмөгү ачат.",
+    ru: "На главной в строке поиска напишите место, вид отдыха, срок или бюджет. В каталоге выберите тип тура, в «Фильтрах» — область, длительность, цену и рейтинг, в «Сортировке» — например, «Сначала дешевле». «Схема регионов» покажет туры по областям. Вошедшим на телефоне каталог открывает вкладка «Поиск».",
+    en: "On the home page, type a place, a kind of trip, how long or how much into the search line. In the catalogue, choose a tour type; in “Filters” — a region, the duration, the price and the rating; in “Sort by” — for example, “Price: low to high”. “Region map” shows tours by region. Signed in on a phone, you open the catalogue with the “Explore” tab.",
+    ky: "Башкы беттеги издөө сабына жерди, эс алуунун түрүн, мөөнөтүн же бюджетин жазыңыз. Каталогдон турдун түрүн, «Чыпкалардан» — аймакты, узактыгын, баасын жана рейтингин, «Иреттөөдөн» — мисалы, «Арзандан кымбатка» дегенди тандаңыз. «Аймактар схемасы» турларды облустар боюнча көрсөтөт. Телефондон кирген колдонуучуларга каталогду «Издөө» өтмөгү ачат.",
   },
   user: null,
   warm: ["/tours", "/tours/issyk-kul-yurt-camp"],
@@ -26,11 +26,11 @@ await tutorial({
   async record(t) {
     const page = t.page;
 
-    t.scene("Главная: «Куда поедем?» → «Иссык-Куль» → стрелка");
+    t.scene("Главная: строка поиска → «Иссык-Куль» → компас");
     await t.caption("Ищите по месту\nили названию", { at: "top" });
     await t.pause(900);
     await t.type(page.getByRole("searchbox").first(), "Иссык-Куль", { delay: 90, pause: 700 });
-    await t.tap(page.getByRole("button", { name: "Смотреть туры" }), { pause: 1500 });
+    await t.tap(page.getByRole("search").locator("button[type=submit]"), { pause: 1500 });
 
     t.scene("Каталог: чипы типа тура → «Озёра»");
     await t.caption("Выберите,\nкакой тур хотите");

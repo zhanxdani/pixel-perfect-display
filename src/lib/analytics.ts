@@ -98,11 +98,12 @@ export function trackCatalogView(mode: "list" | "grid" | "regions") {
 
 /* ---------------- Tour cards ---------------- */
 
-/** Where a tour card was clicked: a page, or a home carousel («carousel:top_rated»). */
+/** Where a tour card was clicked: a page, the home page's search line, or a home carousel («carousel:top_rated»). */
 export type TourCardClickSource =
   | "catalog"
   | "catalog:regions"
   | "home"
+  | "home_search"
   | "similar"
   | "organizer"
   | "kochkor"

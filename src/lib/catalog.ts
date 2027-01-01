@@ -1,6 +1,6 @@
 import type { Robots } from "@/lib/seo";
 import type { CatalogTour } from "@/lib/tours";
-import { fold, isAllInclusive, isWorldContinent, type WorldContinent } from "@/lib/world";
+import { isAllInclusive, isWorldContinent, type WorldContinent } from "@/lib/world";
 import type { TourCardFormat } from "@/types/carousels";
 
 /**
@@ -19,7 +19,7 @@ import type { TourCardFormat } from "@/types/carousels";
 export type CatalogSort = "new" | "price_asc" | "price_desc" | "rating" | "popular";
 
 export type CatalogSearch = {
-  /** Text search in the title, short description and location names. */
+  /** What the visitor typed: a place, a kind, days, a price (docs/search.md). */
   q?: string;
   /** Region ids, comma-separated in the URL: region=<id>,<id>. */
   region?: string;
@@ -260,13 +260,6 @@ export function activeFilters(s: CatalogSearch): CatalogFilter[] {
   );
 }
 
-/** The search without some filters. */
-export function withoutFilters(s: CatalogSearch, filters: CatalogFilter[]): CatalogSearch {
-  const out: CatalogSearch = { ...s };
-  for (const f of filters) for (const k of FILTER_PARAMS[f]) delete out[k];
-  return out;
-}
-
 /** Every filter's parameters set to undefined (the search text stays). */
 export function clearAll(): CatalogSearchPatch {
   return {
@@ -284,10 +277,13 @@ export function clearAll(): CatalogSearchPatch {
   };
 }
 
-/** Whether a tour passes the search's filters (all of them, or all but `except`). */
+/**
+ * Whether a tour passes the search's filters (all of them, or all but
+ * `except`). The text (`q`) is not a filter here: smartSearch picks the tours
+ * for it before (docs/search.md).
+ */
 export function tourMatches(t: CatalogTour, s: CatalogSearch, except?: CatalogFilter): boolean {
   const on = (f: CatalogFilter) => f !== except;
-  const q = on("q") ? (s.q ?? "").trim().toLowerCase() : "";
   const regions = on("region") ? regionIds(s) : [];
   const continents = on("continent") ? listParam(s.continent) : [];
   const countries = on("country") ? listParam(s.country) : [];
@@ -313,23 +309,7 @@ export function tourMatches(t: CatalogTour, s: CatalogSearch, except?: CatalogFi
     (!on("format") || !s.format || t.format === s.format) &&
     (!on("rating") || !s.min_rating || (t.total_reviews > 0 && t.average_rating >= s.min_rating)) &&
     (!on("reviews") || !s.min_reviews || t.total_reviews >= s.min_reviews) &&
-    (!on("promoted") || !s.promoted || t.is_promoted) &&
-    (!q ||
-      t.title.toLowerCase().includes(q) ||
-      (t.short_description ?? "").toLowerCase().includes(q) ||
-      t.location_names.some((n) => n.toLowerCase().includes(q)) ||
-      worldMatches(t, q))
-  );
-}
-
-/** A trip abroad's countries, cities and activities match the search text. */
-function worldMatches(t: CatalogTour, q: string) {
-  if (!t.world) return false;
-  const f = fold(q);
-  return (
-    t.world.stops.some(
-      (x) => fold(x.country_name).includes(f) || (!!x.city_name && fold(x.city_name).includes(f)),
-    ) || t.world.activities.some((a) => fold(a.name).includes(f))
+    (!on("promoted") || !s.promoted || t.is_promoted)
   );
 }
 
@@ -360,9 +340,14 @@ export function worldNames(tours: readonly CatalogTour[]): WorldNames {
  * Counts for the filters (docs/catalog.md): how many tours each category and
  * each region would show with the other filters as they are, and how many
  * more each active filter hides (for «few results» hints). `tours` — the
- * catalog, already narrowed by the server search where there is one.
+ * catalog, already narrowed by the text search; `whole` — before it: the
+ * types to show stay the same whatever the text finds.
  */
-export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
+export function catalogFacets(
+  tours: readonly CatalogTour[],
+  s: CatalogSearch,
+  whole: readonly CatalogTour[] = tours,
+) {
   const byCategory = new Map<string, number>();
   for (const t of tours) {
     if (!tourMatches(t, s, "category")) continue;
@@ -399,7 +384,7 @@ export function catalogFacets(tours: readonly CatalogTour[], s: CatalogSearch) {
   return {
     total,
     /** Tours of the whole catalog in each category (with no filters). */
-    allByCategory: tours.reduce((m, t) => {
+    allByCategory: whole.reduce((m, t) => {
       for (const id of t.category_ids) m.set(id, (m.get(id) ?? 0) + 1);
       return m;
     }, new Map<string, number>()),

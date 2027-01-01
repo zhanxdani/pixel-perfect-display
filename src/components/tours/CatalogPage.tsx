@@ -32,7 +32,6 @@ import {
   priceRange,
   regionIds,
   toggleRegion,
-  withoutFilters,
   worldNames,
   type CatalogSearch,
   type CatalogSearchPatch,
@@ -41,10 +40,10 @@ import {
 } from "@/lib/catalog";
 import type { CatalogLoaderData } from "@/lib/catalogPage";
 import { useRegions, type RegionRow } from "@/lib/organizer";
+import { useSmartSearch } from "@/lib/useSmartSearch";
 import {
   useCatalogCategories,
   useCatalogTours,
-  useTourSearch,
   type CatalogCategory,
   type CatalogTour,
 } from "@/lib/tours";
@@ -93,9 +92,9 @@ function usePhoneView(): [PhoneView, (v: PhoneView) => void] {
  * The catalog page (/tours, /en/tours, /ky/tours; docs/catalog.md): the
  * search and the tour types over the list; the region schematic, duration,
  * price, format and reviews in a sidebar from 1024 px and in a sheet on
- * phones; every filter in the URL. Russian matches the search text in the
- * browser; other languages ask search_tours, which also knows English names,
- * synonyms and the Russian original (docs/i18n.md).
+ * phones; every filter in the URL. The text of the search is read by
+ * smartSearch (docs/search.md), as in the home page's search line; other
+ * languages than Russian ask search_tours too (docs/i18n.md).
  */
 export function CatalogPage({
   search,
@@ -114,37 +113,30 @@ export function CatalogPage({
   const tours = useCatalogTours(initial.tours, lang);
   const regions = useRegions(initial.regions).data ?? [];
   const categories = useCatalogCategories(initial.categories).data ?? [];
-  const serverSearch = lang !== "ru";
   const query = search.q?.trim() ?? "";
-  const matches = useTourSearch(serverSearch ? search.q : undefined, lang);
+  const { found, pending: searching } = useSmartSearch(search.q, tours.data, {
+    locations: initial.locations,
+  });
   // «Популярные»: «Популярное» and the 👍 counts (get_featured).
   const featured = useFeatured();
   const [view, setView] = usePhoneView();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // The tours the text search lets through (other languages: the server's
-  // search, best first), and the filters to apply to them.
-  const { pool, rank, filters } = useMemo(() => {
-    const all = tours.data ?? [];
-    if (!serverSearch || !query) return { pool: all, rank: null, filters: search };
-    // Not searched yet: nothing rather than unfiltered tours.
-    const rank = new Map((matches.data ?? []).map((id, i) => [id, i]));
-    return {
-      pool: all.filter((tour) => rank.has(tour.id)),
-      rank,
-      filters: withoutFilters(search, ["q"]),
-    };
-  }, [tours.data, search, serverSearch, query, matches.data]);
-  const facets = useMemo(() => catalogFacets(pool, filters), [pool, filters]);
-  const visible = useMemo(() => {
-    const found = filterCatalogTours(pool, filters, featured);
-    // Best matches first, unless another order is chosen.
-    return rank && !search.sort
-      ? [...found].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
-      : found;
-  }, [pool, filters, rank, search.sort, featured]);
+  // The tours for the text, best first (the order stays unless another is
+  // chosen); not searched yet — nothing rather than tours that do not fit.
+  const pool = useMemo(
+    () => (query ? (found?.tours ?? []) : (tours.data ?? [])),
+    [query, found, tours.data],
+  );
+  const facets = useMemo(
+    () => catalogFacets(pool, search, tours.data ?? []),
+    [pool, search, tours.data],
+  );
+  const visible = useMemo(
+    () => filterCatalogTours(pool, search, featured),
+    [pool, search, featured],
+  );
   const prices = useMemo(() => priceRange(tours.data ?? []), [tours.data]);
-  const searching = serverSearch && !!query && matches.isPending;
   const filterCount = activeFilters(search).filter((f) => f !== "q").length;
   // «Вокруг света» chosen (docs/world-tours.md): countries instead of the regions.
   const worldId = categories.find(isWorldCategory)?.id;
@@ -157,7 +149,7 @@ export function CatalogPage({
   };
   const filterProps = { search, set, regions, categories, names } as const;
   const regionsView = view === "regions";
-  const loading = tours.isPending || searching;
+  const loading = tours.isPending || (searching && !!tours.data);
 
   return (
     <div className="container-page pb-28 pt-6 md:pt-10 lg:pb-14">
@@ -236,6 +228,7 @@ export function CatalogPage({
               </h2>
               <SortSelect
                 value={search.sort}
+                matching={!!query}
                 onChange={(sort) => set({ sort }, ["sort", sort ?? "new"])}
               />
               <ViewToggle view={view} onChange={setView} />
@@ -243,6 +236,10 @@ export function CatalogPage({
             <div className="mt-3 empty:hidden">
               <ActiveChips {...filterProps} />
             </div>
+
+            {found && !found.exact && visible.length > 0 ? (
+              <p className="mt-3 text-[15px] text-muted-foreground">{dict.home.search.closest}</p>
+            ) : null}
 
             <div className="mt-4">
               <Results
@@ -362,9 +359,12 @@ function FiltersButton({
 
 function SortSelect({
   value,
+  matching,
   onChange,
 }: {
   value: CatalogSort | undefined;
+  /** There is a text: unless sorted, the tours come best match first, not newest. */
+  matching: boolean;
   onChange: (v: CatalogSort | undefined) => void;
 }) {
   const t = useT().catalog;
@@ -379,7 +379,7 @@ function SortSelect({
         }
         className="min-w-0 cursor-pointer appearance-none truncate border-0 bg-transparent p-0 outline-none"
       >
-        <option value="new">{t.sortNew}</option>
+        <option value="new">{matching ? t.sortMatch : t.sortNew}</option>
         <option value="popular">{t.sortPopular}</option>
         <option value="rating">{t.sortRating}</option>
         <option value="price_asc">{t.sortPriceAsc}</option>
