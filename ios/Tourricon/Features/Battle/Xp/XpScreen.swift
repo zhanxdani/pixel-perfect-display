@@ -37,6 +37,7 @@ struct XpScreen: View {
     }
 
     private func load() async {
+        let person = PhoneOwner().person
         do {
             async let xp = rpc(GetMyXp())
             async let catalog = rpc(GetXpCatalog())
@@ -49,7 +50,9 @@ struct XpScreen: View {
                 return
             }
             data = .loaded((mine, all))
-            claimsOpen = await open
+            let claims = await open
+            guard PhoneOwner().person == person else { return }
+            claimsOpen = ClaimsOpen.keep(claims)
         } catch {
             if data.value == nil { data = .failed(BattleError.text(error)) }
         }

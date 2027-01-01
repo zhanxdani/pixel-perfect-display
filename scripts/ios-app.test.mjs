@@ -89,6 +89,8 @@ const AFTER_AN_ANSWER = [
   ["Features/Widgets/HomeWidgets.swift", " battle(found)"],
   ["Features/Battle/Home/BattleHomeModel.swift", "HomeWidgets.battle("],
   ["Features/Battle/Home/BattleHomeModel.swift", "xp = mine"],
+  ["Features/Battle/Home/BattleHomeModel.swift", "ClaimsOpen.keep("],
+  ["Features/Battle/Xp/XpScreen.swift", "ClaimsOpen.keep("],
   ["Features/Passport/PassportModel.swift", "defaults.set(data, forKey: key)"],
   ["Features/Story/Trip.swift", "defaults.set(data, forKey: key)"],
   ["Features/Organizer/ParticipantsStore.swift", "save(list, source: .departure"],
@@ -106,6 +108,28 @@ test("a late answer does not bring back the person who signed out", () => {
     unchecked,
     [],
     "compare PhoneOwner().person after the last await before the line",
+  );
+});
+
+// A hike is marked in the mountains: no answer of the server is not «closed».
+test("«Отметить поход» does not go when there is no network", () => {
+  assert.match(
+    code("Tourricon/Features/Battle/Data/BattleAPI.swift"),
+    /static func claimsOpen\(signedIn: Bool\) async -> Bool\? \{/,
+  );
+  const screen = code("Tourricon/Features/Battle/BattleRoot.swift");
+  const from = screen.indexOf("switch model.battle {");
+  const states = screen
+    .slice(from, screen.indexOf("contestCard", from))
+    .split(/\bcase \./)
+    .slice(1);
+  assert.deepEqual(
+    states.map((state) => [state.match(/^\w+/)[0], /\bcheckinCard\b/.test(state)]),
+    [
+      ["loading", true],
+      ["failed", true],
+      ["loaded", true],
+    ],
   );
 });
 

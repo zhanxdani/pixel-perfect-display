@@ -67,6 +67,7 @@ enum BattleSamples {
         results_due_at: nil, results_published_at: nil, entries_count: 64, participants_count: 51
     )
 
+    static let offline = BattleHomeModel(failed: BT.s("error.generic"), claimsOpen: true)
     static let home = BattleHomeModel(battle: battle, feed: feed, xp: xp, catalog: catalog, contest: contest, claimsOpen: true)
 
     static let stamp = CaptureStamp(
