@@ -31,6 +31,15 @@ const storedPhotos = () =>
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Разделы страницы" });
 
+/** A day in two months and its quarter: the promise is not overdue, whatever the day of the run. */
+const soon = (() => {
+  const day = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
+  return {
+    date: day.toISOString().slice(0, 10),
+    quarter: `Q${Math.floor(day.getUTCMonth() / 3) + 1} ${day.getUTCFullYear()}`,
+  };
+})();
+
 test.describe("About page", () => {
   test.beforeAll(clearAbout);
   test.afterAll(clearAbout);
@@ -186,7 +195,7 @@ test.describe("About page", () => {
     await dialog.getByLabel("Название * (RU)").fill("Календарь дат у организатора");
     await dialog.getByLabel("Название * (EN)").fill("Organizer calendar");
     await dialog.getByLabel("Направление").selectOption("organizers");
-    await dialog.getByLabel("Срок", { exact: true }).fill("2027-02-15");
+    await dialog.getByLabel("Срок", { exact: true }).fill(soon.date);
     await dialog.getByLabel("Точность срока").selectOption("quarter");
     await dialog.getByRole("button", { name: "Добавить", exact: true }).click();
     await expect(page.getByText("Пункт добавлен")).toBeVisible();
@@ -264,7 +273,7 @@ test.describe("About page", () => {
     await expect(roadmap.getByText("1 из 3 обещаний выполнены вовремя")).toBeVisible();
     await expect(
       roadmap.getByRole("listitem").filter({ hasText: "Календарь дат у организатора" }),
-    ).toContainText("Q1 2027");
+    ).toContainText(soon.quarter);
     await expect(roadmap.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
     await expect(roadmap.getByText("В работе · 60%")).toBeVisible();
     await expect(roadmap.getByRole("radio", { name: "Сделано · 2" })).toBeVisible();
