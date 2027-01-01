@@ -235,6 +235,24 @@ test("a typed question finds the tours the catalog shows for the same words, in 
   }
 });
 
+test("a question asked in full is answered as found, and the rates that failed once are asked for again", async ({
+  page,
+}) => {
+  await open(page, "/");
+  await openRam(page);
+  await ask(page, "есть ли туры в Ала-Арчу?");
+  await expect(panel(page)).toContainText("Вот что нашёл по запросу «есть ли туры в Ала-Арчу?»");
+  await page.route("**/api/rates", (route) => route.fulfill({ status: 503 }));
+  const cards = panel(page).getByTestId("kochkor-tour");
+  // Without the rates the sum is left out: every tour of the place.
+  await ask(page, "Ала-Арча до $1");
+  await expect(panel(page)).toContainText("Вот что нашёл по запросу «Ала-Арча до $1»");
+  await expect(cards.filter({ hasText: HIKE }).last()).toBeVisible();
+  await page.unroute("**/api/rates");
+  await ask(page, "Ала-Арча до $2");
+  await expect(panel(page)).toContainText("Точно такого нет. Вот самое близкое к «Ала-Арча до $2»");
+});
+
 test("nothing exact: the ram says these are the closest; nothing to search by — it asks what to look for", async ({
   page,
 }) => {

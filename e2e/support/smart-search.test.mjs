@@ -228,6 +228,75 @@ test("from and between, in other money", () => {
   assert.equal(priceOf("2026-2027"), undefined);
 });
 
+test("a number beside a sum is not part of it", () => {
+  const usd = (max) => ({
+    kind: "price",
+    min: 0,
+    max: Math.ceil((max * 87.45) / 100) * 100,
+    asked: { min: 0, max, money: "usd" },
+  });
+  // The sign belongs to the number it is written with.
+  for (const q of [
+    "Karakol May 10-15 $500",
+    "Karakol May 10 $500",
+    "Karakol June 2027, $500",
+    "Karakol $500 10 june",
+    "Каракол до 500$ 5 мая",
+    "Каракол 5 мая до 500$",
+  ]) {
+    const u = understand(q, rated);
+    assert.deepEqual(priceOf(q), usd(500), q);
+    assert.deepEqual(
+      [u.parts[0].place?.name, u.words.filter((w) => w !== "2027")],
+      ["Каракол", []],
+      q,
+    );
+  }
+  // A date after a sum in som, too: the day is cut out where it stands.
+  for (const q of ["до 5000 сом 5 мая", "5 мая до 5000 сом", "до 5000 сом с 5 по 10 июля"])
+    assert.deepEqual(priceOf(q), { kind: "price", min: 0, max: 5000 }, q);
+  assert.deepEqual(
+    understand("May 10 days", rated).parts.map((p) => p.kind),
+    ["hours"],
+  );
+});
+
+test("money named in other usual ways", () => {
+  const max = (q) => [priceOf(q)?.asked?.max, priceOf(q)?.asked?.money, priceOf(q)?.min];
+  for (const [q, n, money = "usd"] of [
+    ["under 500 US dollars", 500],
+    ["1000 us dollars", 1000],
+    ["до 500 долл.", 500],
+    ["$500 USD", 500],
+    ["no more than $500", 500],
+    ["$1.5k", 1500],
+    ["1,5 тыс долларов", 1500],
+    ["$99.99", 99],
+    ["500.00 usd", 500],
+    ["две тысячи долларов", 2000],
+    ["two thousand dollars", 2000],
+    ["до 50000 тг", 50_000, "kzt"],
+  ]) {
+    assert.deepEqual(max(q), [n, money, 0], q);
+    assert.deepEqual(understand(q, rated).words, [], q);
+    assert.equal(namesOtherMoney(q), true, q);
+  }
+  assert.equal(priceOf("not less than $500").asked.min, 500);
+  assert.deepEqual(priceOf("$2k-3k").asked, { min: 2000, max: 3000, money: "usd" });
+  assert.deepEqual(priceOf("5 000,00 сом"), { kind: "price", min: 0, max: 5000 });
+  assert.deepEqual(priceOf("до 1,5 тыс"), { kind: "price", min: 0, max: 1500 });
+  assert.deepEqual(priceOf("no more than 5000"), { kind: "price", min: 0, max: 5000 });
+  // «us» at the end of a word is not the country.
+  assert.deepEqual(understand("minibus $100", rated).words, ["minibus"]);
+  // A Kyrgyz range: its endings fall off, its numbers stay two.
+  for (const q of ["100ден 200 долларга чейин", "$100дөн $200гө чейин"])
+    assert.deepEqual(
+      [priceOf(q).asked.min, priceOf(q).asked.max, priceOf(q).asked.money],
+      [100, 200, "usd"],
+      q,
+    );
+});
+
 test("other money finds tours, next to everything else in the query", () => {
   const found = smartSearch(TOURS, "horse riding under $500", rated);
   assert.deepEqual([found.tours.map((t) => t.id), found.exact], [["son"], true]);
@@ -480,6 +549,26 @@ test("words around the request do not make it «not exact»", () => {
     "рядом с Сон-Кулем",
     "near Son-Kul",
     "Сон-Куль летом на двоих",
+  ]) {
+    const r = find(q);
+    assert.equal(r.exact, true, q);
+    assert.deepEqual(r.ids.sort(), ["jeep", "son"], q);
+  }
+  // A question is a request too: the ram is asked this way (docs/kochkor-helper.md).
+  for (const q of [
+    "есть ли туры на Сон-Куль?",
+    "сколько стоит тур на Сон-Куль?",
+    "какая цена тура на Сон-Куль",
+    "покажи туры на Сон-Куль",
+    "подберите тур на Сон-Куль",
+    "ищу тур на Сон-Куль",
+    "how much is a tour to Son-Kul?",
+    "are there any tours to Son-Kul?",
+    "show me tours to Son-Kul",
+    "do you have trips to Son-Kul",
+    "Соң-Көлгө тур канча турат?",
+    "Соң-Көлгө тур барбы?",
+    "Соң-Көлгө турларды көрсөт",
   ]) {
     const r = find(q);
     assert.equal(r.exact, true, q);
