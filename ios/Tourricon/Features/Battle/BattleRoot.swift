@@ -104,12 +104,15 @@ struct BattleHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 switch model.battle {
+                // A hike is marked without a network too, and it is not waited for.
                 case .loading:
                     BattleLoading()
+                    checkinCard
                 case .failed(let text):
                     BattleNotice(title: BT.s("home.failed"), text: text, actionTitle: BT.s("action.retry")) {
                         Task { await onReload() }
                     }
+                    checkinCard
                 case .loaded(let battle):
                     seasonLine(battle)
                     myCard(battle)
@@ -439,6 +442,15 @@ private struct TopRow: View {
 #Preview("Батл") {
     NavigationStack {
         BattleHomeView(model: BattleSamples.home, signedIn: true, waitingClaims: 1)
+    }
+    .environment(Outbox.shared)
+    .environment(Reachability.shared)
+    .environment(SessionStore.shared)
+}
+
+#Preview("Батл, нет связи") {
+    NavigationStack {
+        BattleHomeView(model: BattleSamples.offline, signedIn: true)
     }
     .environment(Outbox.shared)
     .environment(Reachability.shared)

@@ -20,6 +20,29 @@ enum BattleCache {
         guard let data = try? Data(contentsOf: directory.appendingPathComponent(name + ".json")) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
+
+    static func remove(_ name: String) {
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent(name + ".json"))
+    }
+}
+
+/// Whether hikes are taken from the person of this phone, as the server last
+/// said. «Отметить поход» is pressed in the mountains, where there is nobody
+/// to ask: no answer changes nothing. The answer is of one person (the switch
+/// can be on for the staff only), so it goes at sign-out (PersonalData).
+enum ClaimsOpen {
+    private static let name = "claims-open"
+
+    static var kept: Bool { BattleCache.load(Bool.self, from: name) ?? false }
+
+    /// What to show after the server was asked; nil: it did not answer.
+    static func keep(_ answer: Bool?) -> Bool {
+        guard let answer else { return kept }
+        BattleCache.save(answer, as: name)
+        return answer
+    }
+
+    static func forget() { BattleCache.remove(name) }
 }
 
 /// What the claim form needs besides the person's words: the catalog of

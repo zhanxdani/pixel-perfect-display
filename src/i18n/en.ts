@@ -632,6 +632,7 @@ export const en: Dict = {
     },
     search: {
       found: "Here is what I found for “{q}”:",
+      closest: "No exact match for “{q}”. These are the closest:",
       none: "I didn't get that yet 🐏 I'm still learning — pick a button below or talk to a person.",
       all: "All results in the catalog",
     },

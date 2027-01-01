@@ -315,15 +315,15 @@ enum BattleFlags {
         }
     }
 
-    /// Whether hike claims are open to this person. Soft: no answer reads as closed.
-    static func claimsOpen(signedIn: Bool) async -> Bool {
-        guard let flags = try? await rpc(GetSiteFlags()) else { return false }
+    /// Whether hike claims are open to this person; nil: there was no answer (ClaimsOpen).
+    static func claimsOpen(signedIn: Bool) async -> Bool? {
+        guard let flags = try? await rpc(GetSiteFlags()) else { return nil }
         switch audience("xp_claims", in: flags) {
         case .on: return true
         case .off: return false
         case .staffOnly:
             guard signedIn else { return false }
-            return ((try? await rpc(IsModerator())) ?? nil) ?? false
+            return (try? await rpc(IsModerator())) ?? nil
         }
     }
 }

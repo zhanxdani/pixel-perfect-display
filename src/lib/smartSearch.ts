@@ -47,10 +47,14 @@ export type SearchKind = {
   names: string[];
   phrases: string[];
 };
+/** Money other than som. */
+export type Money = "usd" | "eur" | "kzt" | "rub" | "cny";
 export type SearchBook = {
   places: SearchPlace[];
   kinds: SearchKind[];
   nearBishkek: ReadonlySet<string>;
+  /** Som for one dollar, one euro…; null — unknown: a sum in that money is not a filter. */
+  rates: Partial<Record<Money, number | null>> | null;
 };
 
 /** What was understood, in the order it is shown. */
@@ -59,7 +63,8 @@ export type SearchPart =
   | { kind: "near" }
   | { kind: "type"; types: SearchKind[] }
   | { kind: "hours"; min: number; max: number; says: HoursSays }
-  | { kind: "price"; min: number; max: number };
+  /** In som; `asked` — as it was said, when in other money. */
+  | { kind: "price"; min: number; max: number; asked?: { min: number; max: number; money: Money } };
 
 /** How the duration was said: «на 3 дня», «до 3 дней», «на выходные»… */
 export type HoursSays =
@@ -97,20 +102,35 @@ const MAX_QUERY = 200;
 
 /* ---------------- Words ---------------- */
 
+const SIGNS: Record<string, string> = { $: "usd", "€": "eur", "₸": "kzt", "₽": "rub", "¥": "cny" };
+/** Stands between two numbers that are not one: «May 10 $500». */
+const APART = "|";
+
 /** Lower case, words split by single spaces, a number apart from its unit («4к»). */
 const clean = (s: string) =>
   s
     .toLowerCase()
     .replace(/ё/g, "е")
-    .replace(/\$/g, " usd ")
-    .replace(/€/g, " eur ")
-    .replace(/[^a-zа-яөүң0-9]+/g, " ")
+    .replaceAll(APART, " ")
+    // «1,5 тыс», «$1.5k»
+    .replace(
+      /(\d+)[.,](\d{1,2}) ?(?:ты[сщ][а-я]*|миң[а-яөүң]*|thousand|[kк])(?![a-zа-я])/g,
+      (_, a, b) => String(Math.round(Number(`${a}.${b}`) * 1000)),
+    )
+    // «$99.99», «500.00 usd»
+    .replace(/([$€₸₽¥] ?\d+)[.,]\d\d(?!\d)/g, "$1")
+    .replace(/(\d)[.,]\d\d(?= ?(?:[$€₸₽¥]|usd|eur|dollar|доллар|евро|тенге|руб|сом))/g, "$1")
+    // The sign belongs to the number it is written with.
+    .replace(/(\d)[\s,;]+(?=(?:us ?)?[$€₸₽¥]\d)/g, `$1 ${APART} `)
+    .replace(/(?:\bus *)?([$€₸₽¥])/g, (_, sign) => ` ${SIGNS[sign]} `)
+    .replace(/[^a-zа-яөүң0-9|]+/g, " ")
     .replace(/(\d)([a-zа-яөүң])(?!\d)/g, "$1 $2")
     .trim();
 
 /** Kyrgyz letters as people type them on a Russian keyboard. */
 const plain = (s: string) => s.replace(/ө/g, "о").replace(/ү/g, "у").replace(/ң/g, "н");
-const wordsOf = (s: string) => plain(clean(s)).split(" ").filter(Boolean);
+const isWord = (w: string) => w !== "" && w !== APART;
+const wordsOf = (s: string) => plain(clean(s)).split(" ").filter(isWord);
 
 const ENDING = /(ами|ями|ого|ому|ыми|ими|ом|ем|ой|ей|ам|ям|ах|ях|ые|ый|ий|ая|ую|[аеиоуыьюя])$/;
 /** A Russian word without its case ending: «караколе» → «каракол». */
@@ -150,16 +170,19 @@ const near = (a: string, b: string) => {
 /** Words that say nothing about the tour, in the three languages. */
 const STOP = new Set(
   (
-    "тур туры тура туров турам туре на в во к ко по с со и или за для из от до о об под хочу хотим поехать съездить " +
-    "куда где что кайда барса болот under where what can какой какая какие можно есть нибудь рядом около возле недалеко близ вокруг мне нам мы я " +
-    "the a an to in on of at for from with and or my me us i we want go is there near around close outside " +
+    "тур туры тура туров турам туре ли на в во к ко по с со и или за для из от до о об под хочу хотим поехать съездить " +
+    "куда где что кайда барса болот under where what can per person человека какой какая какие можно есть нибудь рядом около возле недалеко близ вокруг мне нам мы я " +
+    "the a an to in on of at for from with and or my me us i we want go is are does there near around close outside " +
     "tour tours trip trips day " +
-    "турлар турду турга жана менен боюнча учун жакын жанында эс алуу баруу баргым барам келет чыгуу"
+    "самый самые самая чейин турлар турларды турлары турду турга жана менен боюнча учун жакын жанында эс алуу баруу баргым барам келет чыгуу"
   ).split(" "),
 );
 /** The country is in every tour. */
 const COUNTRY = /^(кыргызстан|киргизи|киргизстан|kyrgyzstan|kirgi[zs])/;
-const isStop = (w: string) => STOP.has(w) || COUNTRY.test(w);
+/** How people ask, the ram above all: «сколько стоит», «покажи», «do you have», «канча турат». */
+const ASK =
+  /^(сколько$|стои|стоят$|цен[аыу]$|покаж|найд|найти$|ищ[уе]|подбер|подобр|посовет|порекоменд|подскаж|расскаж|предлож|нуж(ен|н)|интересует|how$|much$|many$|cost|prices?$|show$|find$|search|look(ing)?$|need$|recommend|suggest|any$|some$|have$|you$|канча|турат$|баа(сы)?$|бар(бы)?$|корсот|издеп$|керек|сунушта)/;
+const isStop = (w: string) => STOP.has(w) || COUNTRY.test(w) || ASK.test(w);
 
 /** «Озеро», «город», «lake»: a part of the name next to a place, a word to look for on its own. */
 const LANDSCAPE =
@@ -298,6 +321,7 @@ export function searchBook(ref: {
   locations: readonly PlaceRow[];
   categories: readonly KindRow[];
   regions: readonly RegionInfo[];
+  rates?: SearchBook["rates"];
 }): SearchBook {
   const regions = new Map(ref.regions.map((r) => [r.id, r]));
   return {
@@ -346,6 +370,7 @@ export function searchBook(ref: {
       };
     }),
     nearBishkek: new Set(ref.regions.filter((r) => r.nearBishkek).map((r) => r.id)),
+    rates: ref.rates ?? null,
   };
 }
 
@@ -360,12 +385,8 @@ const LAYOUT = new Map(
 
 const NUM = "(\\d{1,3}(?: \\d{3})+|\\d+)";
 const THOUSAND = "(?: (тыс\\S*|тыщ\\S*|т|к|k|thousand|миң\\S*|мин))?";
-const SOM = "(?:сом\\S*|som|kgs)";
-/** Other money, distances and heights: not a price in som. */
-const OTHER_MONEY =
-  "(?!usd|eur|доллар|евро|тенге|руб|dollar|euro|км |km |м |m |метр|met[er]|" +
-  "январ|феврал|март|апрел|ма[йяе] |июн|июл|август|сентябр|октябр|ноябр|декабр)";
-const UP_TO = "(?:до|не больше|не более|максимум|up to|under|below|less than|max)";
+const UP_TO =
+  "(?:до|не больше|не более|максимум|up to|under|below|less than|(?:no|not) (?:more than|over)|at most|max(?:imum)?)";
 const CHEAPER = `(?:${UP_TO.slice(3, -1)}|не дороже|дешевле|cheaper than)`;
 const FROM = "(?:от|не меньше|не менее|минимум|from|at least)";
 const MORE = "(?:больше|более|дольше|свыше|more than|longer than|over)";
@@ -381,6 +402,11 @@ const MONTHS =
   "(?:январ|феврал|март|апрел|ма[йяе] |июн|июл|август|сентябр|октябр|ноябр|декабр|january|february|march|april|may |june|july|august|september|october|november|december)";
 /** «5 января», «с 5 по 10 июля»: the number of the day. */
 const DATE = new RegExp(` (?:(?:с|от|from) )?(?:\\d{1,2} (?:${OR} )?)?\\d{1,2}(?= ${MONTHS})`);
+/** «May 10-15», «June 2027»: what stands after the month; the month itself stays. */
+const AFTER_MONTH = new RegExp(
+  ` (${MONTHS.replace(/ /g, "(?= )")}\\S*)(?: \\d{1,2}(?: ${OR} \\d{1,2})?)?(?:(?: \\${APART})? 20\\d\\d)?(?= )`,
+  "g",
+);
 const NIGHT = "(?:ноч\\S*|nights?|т[үу]н\\S*)";
 const NIGHTS = re(`(?:${OR} )?\\d{1,2} ${NIGHT}`);
 /** Counted things that are neither money nor time: people and their age. */
@@ -503,61 +529,132 @@ const HOURS: [RegExp, (m: RegExpMatchArray) => HoursPart | null][] = [
   ],
 ];
 
-type PricePart = Extract<SearchPart, { kind: "price" }>;
-const price = (min: number, max: number): PricePart => ({ kind: "price", min, max });
+/** What was said, before it is in som: the money is «som» when none was named. */
+type Said = { min: number; max: number; money: Money | null };
 const digits = (s: string) => Number(s.replace(/ /g, ""));
-const som = (sum: string, thousand: string | undefined) => {
-  const n = digits(sum);
-  // «до 5» is five thousand: no tour costs 200 som.
-  return thousand || n < 200 ? n * 1000 : n;
-};
 /** A number with nothing said about it is money when it is round: not a year, not a height. */
 const roundSum = (sum: string) =>
   digits(sum) >= 500 && digits(sum) <= 1_000_000 && digits(sum) % 50 === 0;
-const HAS_SOM = new RegExp(` ${SOM} `);
-const money = (s: string) => new RegExp(re(s).source + OTHER_MONEY);
 
-/** Every way to say how much; `raw` — the query as typed. */
-const PRICE: [RegExp, (m: RegExpMatchArray, raw: string) => PricePart | null][] = [
+/** Each money's names next to a number; read() writes them all as «500 usd». */
+const MONEY_NAMES: Record<Money, string> = {
+  usd: "usd|(?:us )?(?:dollars?|bucks?)|(?:американск\\S* )?долл\\S*(?: сша)?|бакс(?:ов|а|ы)?",
+  eur: "eur|euros?|евро(?:го|до|дон|нун)?",
+  kzt: "kzt|tenge|те[нң]ге\\S*|тг",
+  rub: "rub|ro?ubles?|руб|рубл\\S*",
+  cny: "cny|rmb|yuan|юан\\S*",
+};
+const MONEY = Object.keys(MONEY_NAMES) as Money[];
+const isMoney = (s: string | undefined): s is Money => MONEY.includes(s as Money);
+/** «500 dollars», «usd 500», «usd 500 usd»; a number with its money is not taken apart: «100 usd 3 …». */
+const SUMS_IN_MONEY = MONEY.map((money) => {
+  const name = `(?:${MONEY_NAMES[money]})`;
+  const sum = `${NUM}${THOUSAND}`;
+  return [money, new RegExp(` (?:${sum} ${name}|${name} ${sum}(?: ${name})?)(?= )`, "g")] as const;
+});
+/** Every sum in other money as «500 usd», whichever side its sign or its name was on. */
+const moneyAfter = (s: string) =>
+  SUMS_IN_MONEY.reduce(
+    (text, [money, sums]) =>
+      text.replace(sums, (_, a, a1, b, b1) =>
+        ["", digits(a ?? b), a1 ?? b1, money].filter((x) => x !== undefined).join(" "),
+      ),
+    s,
+  );
+
+/** The query in words and numbers: «две тысячи» is «2 тысячи», «$100–200» is «usd 100 по 200». */
+function inNumbers(raw: string): string {
+  let s = ` ${clean(raw.replace(/(\d[kк]?) *[-–—] *(?=[$€₸₽¥]?\d)/gi, "$1 по "))} `;
+  for (const [word, n] of N_DAYS) s = s.replace(word, n);
+  // Twice: «два-три дня» has its first number once the second one is a number.
+  for (const [word, n] of [...NUMBER_WORDS, ...NUMBER_WORDS]) s = s.replace(word, n);
+  // «3000ден 5000ге чейин»: the Kyrgyz endings of a number.
+  return s
+    .replace(/ (?:no|not) less than /g, " at least ")
+    .replace(new RegExp(`(\\d) [дт][еаоө]н(?= (?:(?:${MONEY.join("|")}) )?\\d)`, "g"), "$1 по")
+    .replace(/(\d) (?:[гк][еаоө]|[дт][еаоө]н)(?= (?:\d|чейин))/g, "$1");
+}
+/** Is there a sum in dollars, euros…: the search needs the day's rates for it. */
+export function namesOtherMoney(text: string): boolean {
+  const s = inNumbers(text.slice(0, MAX_QUERY));
+  return SUMS_IN_MONEY.some(([, sums]) => s.search(sums) >= 0);
+}
+
+const UNIT = `(сом\\S*|som|kgs|${MONEY.join("|")})`;
+/** Distances, heights and dates: not a price. */
+const NOT_MONEY =
+  "(?:км |km |м |m |метр|met[er]|" +
+  "январ|феврал|март|апрел|ма[йяе] |июн|июл|август|сентябр|октябр|ноябр|декабр)";
+/** «5000», «5 тысяч сом», «500 usd»: three groups — the number, the thousand, the money. */
+const SUM = `${NUM}${THOUSAND}(?: ${UNIT}(?= )|(?! (?:${MONEY.join("|")}|${NOT_MONEY})))`;
+
+const said = (min: number, max: number, unit: string | undefined): Said => ({
+  min,
+  max,
+  money: isMoney(unit) ? unit : null,
+});
+const amount = (sum: string, thousand: string | undefined, unit: string | undefined) => {
+  const n = digits(sum);
+  // «до 5» is five thousand som: no tour costs 200.
+  return thousand || (n < 200 && !isMoney(unit)) ? n * 1000 : n;
+};
+
+/**
+ * Every way to say how much. `raw` — the query as typed; `turned` — it is read
+ * in the other keyboard layout: a number with nothing said about it was read,
+ * and refused, in its own.
+ */
+const PRICE: [RegExp, (m: RegExpMatchArray, raw: string, turned: boolean) => Said | null][] = [
   [
-    money(
-      `((?:${FROM}|с|между|between) )?${NUM}${THOUSAND}(?: ${SOM})?( ${OR})? ${NUM}${THOUSAND}(?: ${SOM})?(?: чейин)?`,
-    ),
-    (m) => {
-      const [low, high] = [som(m[2]!, m[3]), som(m[5]!, m[6])];
-      const isMoney =
-        (m[1] && m[4]) ||
-        m[3] ||
-        m[6] ||
-        HAS_SOM.test(m[0]) ||
-        (roundSum(m[2]!) && roundSum(m[5]!));
-      return isMoney && low < high ? price(low, high) : null;
+    re(`((?:${FROM}|с|между|between) )?${NUM}${THOUSAND}(?: ${UNIT})?( ${OR})? ${SUM}(?: чейин)?`),
+    (m, _, turned) => {
+      const [, from, a, aThousand, aUnit, or, b, bThousand, bUnit] = m;
+      // «500 usd 2027»: the second number is about something else.
+      if (aUnit && !bUnit && !or) return null;
+      const unit = bUnit ?? aUnit;
+      // «1–2 тысячи долларов»: the thousand is for both.
+      const shared = isMoney(unit) && digits(a!) < digits(b!) ? bThousand : undefined;
+      const low = amount(a!, aThousand ?? shared, aUnit ?? unit);
+      const high = amount(b!, bThousand, unit);
+      const ofMoney =
+        (from && or) || aThousand || bThousand || unit || (!turned && roundSum(a!) && roundSum(b!));
+      return ofMoney && low < high ? said(low, high, unit) : null;
     },
   ],
-  [money(`${CHEAPER} ${NUM}${THOUSAND}(?: ${SOM})?`), (m) => price(0, som(m[1]!, m[2]))],
+  [re(`${CHEAPER} ${SUM}`), (m) => said(0, amount(m[1]!, m[2], m[3]), m[3])],
   [
-    re(`${NUM}${THOUSAND}(?: ${SOM})? (?:чейин|ашпаган|кымбат эмес)`),
-    (m) => price(0, som(m[1]!, m[2])),
+    re(`${NUM}${THOUSAND}(?: ${UNIT})? (?:чейин|ашпаган|кымбат эмес)`),
+    (m) => said(0, amount(m[1]!, m[2], m[3]), m[3]),
   ],
-  [
-    money(`(?:${FROM}|${MORE}|дороже) ${NUM}${THOUSAND}(?: ${SOM})?`),
-    (m) => price(som(m[1]!, m[2]), Infinity),
-  ],
-  [re(`(?:за )?${NUM}${THOUSAND} ${SOM}`), (m) => price(0, som(m[1]!, m[2]))],
+  [re(`(?:${FROM}|${MORE}|дороже) ${SUM}`), (m) => said(amount(m[1]!, m[2], m[3]), Infinity, m[3])],
+  [re(`(?:за )?${NUM}${THOUSAND} ${UNIT}`), (m) => said(0, amount(m[1]!, m[2], m[3]), m[3])],
   [
     // «5000», «за 5000», «бюджет 5 тысяч»; «5к» only when written together («на 5 к озеру»).
-    money(`(?:(?:за|бюджет\\S*|budget) )*${NUM}${THOUSAND}`),
-    (m, raw) => {
+    re(`(?:(?:за|бюджет\\S*|budget) )*${SUM}`),
+    (m, raw, turned) => {
       const [, sum, thousand] = m;
-      const said = thousand
+      const isSum = thousand
         ? thousand.length > 1
           ? thousand !== "мин"
           : raw.toLowerCase().includes(sum + thousand)
-        : roundSum(sum!);
-      return said ? price(0, som(sum!, thousand)) : null;
+        : !turned && roundSum(sum!);
+      return isSum ? said(0, amount(sum!, thousand, undefined), undefined) : null;
     },
   ],
 ];
+
+/** In som, other money by the day's rate to the next hundred; null — its rate is unknown. */
+function priceIn({ min, max, money }: Said, rates: SearchBook["rates"]): SearchPart | null {
+  if (!money) return { kind: "price", min, max };
+  const rate = rates?.[money];
+  if (!rate) return null;
+  return {
+    kind: "price",
+    min: Math.floor((min * rate) / 100 + 1e-6) * 100,
+    max: Math.ceil((max * rate) / 100 - 1e-6) * 100,
+    asked: { min, max, money },
+  };
+}
 
 /**
  * A place in the words: written right, with a Kyrgyz ending («Караколдо»),
@@ -587,18 +684,21 @@ function findPlace(words: readonly string[], book: SearchBook) {
 
 type Read = Omit<Understood, "layoutFixed" | "empty">;
 
-function read(raw: string, book: SearchBook): Read {
-  let s = ` ${clean(raw)} `;
-  for (const [word, n] of N_DAYS) s = s.replace(word, n);
-  // Twice: «два-три дня» has its first number once the second one is a number.
-  for (const [word, n] of [...NUMBER_WORDS, ...NUMBER_WORDS]) s = s.replace(word, n);
-  // «3000ден 5000ге чейин»: the Kyrgyz endings of a number.
-  s = s.replace(/(\d) (?:[гк][еаоө]|[дт][еаоө]н)(?= (?:\d|чейин))/g, "$1");
+function read(raw: string, book: SearchBook, turned = false): Read {
+  let s = moneyAfter(inNumbers(raw));
+  /** Cuts out the first place that reads as `part`. */
   const take = <P>(what: RegExp, part: (m: RegExpMatchArray) => P | null) => {
-    const m = s.match(what);
-    const found = m && part(m);
-    if (found) s = s.replace(m[0], " ");
-    return found;
+    for (let from = 0; ;) {
+      const m = s.slice(from).match(what);
+      if (!m) return null;
+      const at = from + m.index!;
+      const found = part(m);
+      if (found) {
+        s = `${s.slice(0, at)} ${s.slice(at + m[0].length)}`;
+        return found;
+      }
+      from = at + 1;
+    }
   };
   const types = new Set<SearchKind>();
   for (const k of book.kinds)
@@ -620,14 +720,20 @@ function read(raw: string, book: SearchBook): Read {
     take(NIGHTS, () => true);
     break;
   }
+  let priced = false;
   for (const [what, part] of PRICE) {
-    const found = take(what, (m) => part(m, raw));
+    const found = take(what, (m) => part(m, raw, turned));
     if (!found) continue;
-    filters.push(found);
+    priced = true;
+    const inSom = priceIn(found, book.rates);
+    if (inSom) filters.push(inSom);
     break;
   }
 
-  const left = s.split(" ").filter((w) => w && !isStop(plain(w)));
+  const left = s
+    .replace(AFTER_MONTH, " $1")
+    .split(" ")
+    .filter((w) => isWord(w) && !isStop(plain(w)));
   const asked = left.filter((w) => !isExtra(plain(w)));
   let words = asked.map(plain);
   const extra = left.map(plain).filter(isExtra);
@@ -664,7 +770,7 @@ function read(raw: string, book: SearchBook): Read {
   });
   if (types.size) parts.push({ kind: "type", types: [...types] });
 
-  const whole = !isNear && !filters.length && asked.length === left.length;
+  const whole = !isNear && !priced && !filters.length && asked.length === left.length;
   // «ат», «кар», «Ош»: read here in full, and search_tours finds them inside «Каракол» and «хорошие».
   const short = asked.length === 1 && asked[0]!.length < 4 && !names.length && !words.length;
   return {
@@ -683,7 +789,7 @@ export function understand(text: string, book: SearchBook): Understood {
   let layoutFixed = false;
   if (!out.parts.length && /[a-z]/i.test(raw) && !/[а-яё]/i.test(raw)) {
     const turned = [...raw.toLowerCase()].map((c) => LAYOUT.get(c) ?? c).join("");
-    const again = read(turned, book);
+    const again = read(turned, book, true);
     if (again.parts.length) {
       out = again;
       layoutFixed = true;

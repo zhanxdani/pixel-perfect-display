@@ -37,6 +37,8 @@ enum PersonalData {
         Place("Tourricon/Features/Passport/PassportModel.swift", .forgets { PassportModel.forget() }),
         Place("Tourricon/Features/Story/Trip.swift", .forgets { TripsModel.forget() }),
         Place("Tourricon/Features/Battle/Xp/XpMotion.swift", .forgets { LeagueUp.forget() }),
+        // The catalogue of places and the rules of a claim stay: they are nobody's.
+        Place("Tourricon/Features/Battle/Data/BattleCache.swift", .forgets { ClaimsOpen.forget() }),
         Place("Tourricon/Features/Organizer/ParticipantsStore.swift", .forgets { ParticipantsStore.shared.purge(owner: nil) }),
 
         Place("Tourricon/Core/Offline/Outbox.swift", .keeps(
@@ -54,7 +56,6 @@ enum PersonalData {
         Place("Tourricon/Features/Tours/SavedTours.swift", .keeps("open tours; a guest saves them too")),
         Place("Tourricon/Features/Quiz/Quiz.swift", .keeps("the phone's answer to a game; a guest has it too")),
         Place("Tourricon/Features/Hike/HikeWeather.swift", .keeps("the weather in Bishkek")),
-        Place("Tourricon/Features/Battle/Data/BattleCache.swift", .keeps("the catalogue of places and the rules")),
         Place("Tourricon/Features/Wallet/WalletPass.swift", .keeps("whether the site makes passes")),
     ]
 
