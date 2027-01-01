@@ -4,10 +4,11 @@
 --   1. Имя, телефон, почту и комментарий из заявок на туры и в магазины стирала
 --      функция delete_own_account(). Когда аккаунт удаляла команда — по письму,
 --      «delete from auth.users», — они оставались в bookings, booking_emails и
---      shop_requests, а магазин — на витрине. Теперь это делает триггер на
---      удаление профиля, как у жилья и очередей сообщений.
+--      shop_requests, а магазин — на витрине, с телефоном и адресом. Теперь это
+--      делает триггер на удаление профиля, как у жилья и очередей сообщений.
 --   2. Перед удалением командой никто не проверяет открытых заявок. Они
---      закрываются, и второй стороне об этом пишут — как с жильём (HA-0112).
+--      закрываются, и второй стороне об этом пишут — как гостям ушедшего
+--      владельца жилья (HA-0112). Заявки самого гостя на жильё — тоже здесь.
 --   3. Кто собирал поездку с друзьями и отправил по ней заявку, не мог удалить
 --      аккаунт и сам: заявку меняли и тут же каскадом стирали поездку, на
 --      которую она ссылается, — база отвечала ошибкой внешнего ключа.
@@ -15,7 +16,7 @@
 -- Разовой чистки нет: 01.01.2027 на рабочей базе не было ни одной заявки,
 -- оставшейся без аккаунта.
 
-create or replace function public._profiles_forget_bookings()
+create or replace function public._profiles_forget_requests()
 returns trigger
 language plpgsql
 security definer
@@ -25,8 +26,17 @@ declare
   _today date := public._hotel_today();
   _organizer uuid := (select o.id from public.organizer_profiles o where o.user_id = old.id);
   _shop uuid := (select s.id from public.shop_sellers s where s.user_id = old.id);
+  _trip public.group_trips;
+  _member uuid;
+  _stay public.hotel_requests;
   _request uuid;
 begin
+  -- Сначала заявки, потом поездки: в этом порядке их берут send_trip_booking и
+  -- cancel_group_trip.
+  perform 1 from public.bookings b
+  where b.tourist_id = old.id or b.group_trip_id in (select g.id from public.group_trips g where g.host_id = old.id)
+  order by b.id for update;
+
   -- Организатор. Заявки уходят вместе с турами, а с заявками и сообщения о них:
   -- туристу было бы не узнать, что поездки не будет. Поэтому открытые закрывают
   -- до удаления — сам организатор или команда.
@@ -42,6 +52,19 @@ begin
 
   -- Поездки, которые человек собирал, ушли бы каскадом и так — но позже, чем
   -- изменятся его заявки, а изменённая заявка не может ссылаться на стёртую поездку.
+  -- Кого он звал, узнают: «Поездка отменена», без его имени и без ссылки на поездку.
+  for _trip in
+    select g.* from public.group_trips g
+    where g.host_id = old.id and g.status in ('gathering', 'requested', 'accepted') and g.desired_date > _today
+    order by g.id
+  loop
+    for _member in
+      select m.user_id from public.group_trip_members m
+      where m.trip_id = _trip.id and m.status in ('joined', 'invited', 'requested') and m.user_id <> old.id
+    loop
+      perform public._social_notify(_member, 'trip_status', null, _trip.tour_id, null, '{"status": "cancelled"}'::jsonb);
+    end loop;
+  end loop;
   delete from public.group_trips g where g.host_id = old.id;
 
   -- Заявки на туры остаются организатору без человека. Сначала имя, потом
@@ -62,7 +85,7 @@ begin
   join public.organizer_profiles o on o.id = t.organizer_id
   join public.profiles p on p.id = o.user_id
   where t.id = b.tour_id and b.tourist_id = old.id
-    and (b.status = 'new' or (b.status = 'accepted' and b.desired_date >= _today));
+    and (b.status = 'new' or (b.status = 'accepted' and b.desired_date > _today));
 
   -- Заявки в магазины — так же. Начавшийся прокат закрывает магазин: вещь уже
   -- могли выдать. Ссылка на собственный тур уходит сейчас, как и поездка выше.
@@ -73,8 +96,23 @@ begin
         then 'cancelled' else r.status end
   where r.user_id = old.id;
 
-  -- Магазин человека: с витрины, отвечать в нём некому.
-  update public.shop_sellers s set is_active = false where s.id = _shop and s.is_active;
+  -- Заявки гостя на жильё: имя в них уже стёр profiles_forget_hotels. Места
+  -- свободны, владелец узнаёт. Кто уже заехал, остаётся до выезда.
+  for _stay in
+    select r.* from public.hotel_requests r
+    where r.user_id = old.id and r.status in ('new', 'accepted') and r.check_in > _today
+    order by r.id for update
+  loop
+    update public.hotel_requests r set status = 'cancelled', cancelled_by = 'guest', status_at = now() where r.id = _stay.id;
+    perform public._hotel_host_notify((select h.host_id from public.hotels h where h.id = _stay.hotel_id),
+      'hotel_request_cancelled', 'hotel_req:' || _stay.id || ':cancelled',
+      public._hotel_request_data(_stay, 'ru') || jsonb_build_object('name', 'Гость (аккаунт удалён)', 'was', _stay.status));
+  end loop;
+
+  -- Магазин человека: с витрины и без его контактов, отвечать в нём некому.
+  update public.shop_sellers s
+  set is_active = false, phone = null, whatsapp = null, address = null, hours = null, telegram_chat_id = null, updated_at = now()
+  where s.id = _shop;
   for _request in
     update public.shop_requests r
     set status = 'rejected', updated_at = now(),
@@ -87,18 +125,22 @@ begin
     returning r.id
   loop
     perform public.shop_request_notify(_request, 'shop_request_status');
-    update public.telegram_shop_notifications n
-    set data = n.data - array['address', 'hours', 'whatsapp']
-    where n.dedupe_key = 'shop_status:' || _request || ':rejected';
   end loop;
+  -- В прежних сообщениях покупателям его контакты тоже есть.
+  update public.telegram_shop_notifications n
+  set data = n.data - array['address', 'hours', 'whatsapp']
+  where n.kind = 'shop_request_status' and n.request_id in (select r.id from public.shop_requests r where r.seller_id = _shop);
   return old;
 end
 $function$;
-revoke all on function public._profiles_forget_bookings() from public, anon, authenticated;
+revoke all on function public._profiles_forget_requests() from public, anon, authenticated;
 
-drop trigger if exists profiles_forget_bookings on public.profiles;
-create trigger profiles_forget_bookings before delete on public.profiles
-  for each row execute function public._profiles_forget_bookings();
+-- Имя важно, триггеры идут по алфавиту: profiles_forget_hotels и
+-- profiles_forget_queues — раньше. Второй ищет сообщения друзьям с именем
+-- человека по поездкам, которые стираются здесь.
+drop trigger if exists profiles_forget_requests on public.profiles;
+create trigger profiles_forget_requests before delete on public.profiles
+  for each row execute function public._profiles_forget_requests();
 
 -- Тело — из 20261223040000_cc_hotels.sql. Проверки те же; то, что стиралось
 -- здесь после них, теперь стирает триггер выше.

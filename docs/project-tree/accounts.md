@@ -289,7 +289,8 @@
 - Закрытые заявки получают имя «Аккаунт удалён», телефон и комментарий стираются. Отзывы остаются без автора, рейтинги не меняются.
 - Фото профиля удаляет база: триггер `profiles_forget_avatars` ставит файлы папки в очередь вместе с удалением профиля. Отказали — фото на месте. Страница и приложение iPhone только вызывают функцию.
 - Магазин удалённого аккаунта выключается; туры организатора и закрытые заявки на них удаляются.
-- Личное стирают триггеры `profiles_forget…`, поэтому то же происходит, когда аккаунт удаляет команда («delete from auth.users»). Открытые заявки туриста и заявки в его магазин база тогда закрывает сама и пишет второй стороне; организатора с открытыми заявками не удаляет.
+- Личное стирают триггеры `profiles_forget…`, поэтому то же происходит, когда аккаунт удаляет команда («delete from auth.users»). Открытые заявки туриста и гостя и заявки в его магазин база тогда закрывает сама и пишет второй стороне; организатора с открытыми заявками не удаляет.
+- Друзья, которых человек звал в свою поездку, узнают, что она отменена; телефон, WhatsApp и адрес его магазина стираются.
 - Жильё удалённого владельца выключается, гости с заездом впереди получают отказ или отмену с пояснением, контакты и адрес стираются и в журнале команды.
 - Имя, телефон, почту и комментарий в очередях сообщений организатору, магазину, команде и друзьям стирает триггер `profiles_forget_queues`. Новую очередь добавляют в него.
 - Фото профиля, файлы документов продавца и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
@@ -298,7 +299,7 @@
 - **Адреса:** `/delete-account`, `/account/profile`
 - **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20270101120000_cc_account_erasure.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
-- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_bookings`, `_profiles_forget_queues`
+- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_requests`, `_profiles_forget_queues`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
 - **Приложения:** iOS: свой экран. Android: страница сайта.
 - **Подробно:** `docs/account-deletion.md`
@@ -572,7 +573,7 @@
 - Новая функция security definer, открытая гостю, роняет `supabase/tests/cc_guest_functions_test.sql`, пока её не внесли в список.
 - Новая функция `admin_*` по умолчанию должна отвечать модератору `admin_only`. Если она открыта модератору, её вносят в список _allowed в `supabase/tests/cc_moderators_test.sql`.
 - Новая таблица со ссылкой на profiles или auth.users роняет `supabase/tests/cc_account_deletion_test.sql`, пока не решено, что с ней делать при удалении аккаунта. Файлы в хранилище ссылкой не связаны: для них нужен свой триггер в `storage_purge`.
-- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20270101120000_cc_account_erasure.sql`, иначе пропадут проверки магазинов и отелей. Личные поля чистят не в ней, а в `_profiles_forget_bookings()` и соседних триггерах: команда эту функцию не вызывает.
+- `delete_own_account()` переопределяют целиком. Брать надо последнее тело из `supabase/migrations/20270101120000_cc_account_erasure.sql`, иначе пропадут проверки магазинов и отелей. Личные поля чистят не в ней, а в `_profiles_forget_requests()` и соседних триггерах: команда эту функцию не вызывает.
 - `site_flags_key_check` перечисляет все ключи. Миграция нового флага обязана повторить весь список из последней миграции (сейчас `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`), иначе она сломает чужой флаг.
 - Для базы флаг percent значит «всем»: `battle_on()` и похожие функции долю посетителей не проверяют (`docs/flags.md`).
 - Полноту профиля проверяет только сайт. `create_booking` и `save_tour` её не требуют, поэтому приложение или прямой вызов её обойдёт (`src/components/booking/BookingSheet.tsx`).
