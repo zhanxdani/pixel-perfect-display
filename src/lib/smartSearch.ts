@@ -154,7 +154,7 @@ const STOP = new Set(
     "куда где что кайда барса болот under where what can какой какая какие можно есть нибудь рядом около возле недалеко близ вокруг мне нам мы я " +
     "the a an to in on of at for from with and or my me us i we want go is there near around close outside " +
     "tour tours trip trips day " +
-    "турлар турду турга жана менен боюнча учун жакын жанында эс алуу"
+    "турлар турду турга жана менен боюнча учун жакын жанында эс алуу баруу баргым барам келет чыгуу"
   ).split(" "),
 );
 /** The country is in every tour. */
@@ -230,9 +230,9 @@ const kindWords = (said: Record<string, string>) =>
  */
 const KIND_WORDS = kindWords({
   "horseback-tours":
-    "лошад конн верхом верхов =конь =коне =коня =коней атчан =атка horse horseback riding жылкы",
+    "лошад конн верхом верхов =конь =коне =коня =коней атчан =ат =атта =атты =атка аттуу horse horseback riding жылкы",
   "road-trips":
-    "джип машин =авто автомоб автомаш автобус автотур автопут внедорожн jeep offroad =car 4x4 унаа",
+    "джип жип машин =авто автомоб автомаш автобус автотур автопут внедорожн jeep offroad =car 4x4 унаа",
   "type-snow": "снег снеж зим лыж горнолыж сноуборд скитур фрирайд ski snow winter кыш лыжа",
   hiking: "поход пеш треккинг трек хайк hik trek walking жоо",
   "mountain-tours":
@@ -665,11 +665,13 @@ function read(raw: string, book: SearchBook): Read {
   if (types.size) parts.push({ kind: "type", types: [...types] });
 
   const whole = !isNear && !filters.length && asked.length === left.length;
+  // «ат», «кар», «Ош»: read here in full, and search_tours finds them inside «Каракол» and «хорошие».
+  const short = asked.length === 1 && asked[0]!.length < 4 && !names.length && !words.length;
   return {
     parts: [...parts, ...filters],
     words: [...names, ...words],
     extra,
-    serverText: whole ? raw.trim() : (asked.length ? asked : left).join(" "),
+    serverText: short ? "" : whole ? raw.trim() : (asked.length ? asked : left).join(" "),
     bearing,
   };
 }
@@ -755,8 +757,10 @@ export function smartSearch<T extends SearchTour>(
   if (understood.empty) return { understood, tours: [...tours], exact: true };
   const { parts, extra } = understood;
   const rank = new Map((served ?? []).map((id, i) => [id, i]));
-  const phrase = ` ${wordsOf(text.slice(0, MAX_QUERY)).join(" ")}`;
-  const longTitle = phrase.trim().split(" ").length > 2;
+  const typed = wordsOf(text.slice(0, MAX_QUERY)).join(" ");
+  // «кар» (snow) is not the beginning of «Каракол»; longer, the last word may be half typed.
+  const phrase = ` ${typed}${typed.length < 4 && !understood.words.length ? " " : ""}`;
+  const longTitle = typed.split(" ").length > 2;
 
   /** The tours with a word that begins like this one, else with a slip in it. */
   const hitsOf = (w: string): ReadonlySet<SearchTour> => {
