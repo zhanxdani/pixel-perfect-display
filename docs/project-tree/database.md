@@ -122,7 +122,7 @@ Supabase открывает каждую новую таблицу и функц
 - `active_mode` (турист или организатор) только настраивает интерфейс: права по нему ни одна функция базы не проверяет.
 - Блокировка ставит profiles.status = blocked и `auth.users.banned_until`. Модератор не может менять статус администратора или другого модератора.
 - Аккаунт, созданный через Telegram или WhatsApp, получает служебный адрес на домене users.tourricon.app. Письма о заявках и турах на него не ставятся (`booking_email_of()`). В письмах конкурсов и eSIM такой проверки нет: они уходят на служебный адрес.
-- `delete_own_account()` отказывает администратору и всем, у кого есть открытые заявки: на туры и в магазине. Затем обезличивает закрытые заявки и удаляет пользователя.
+- `delete_own_account()` отказывает администратору и всем, у кого есть открытые заявки: на туры, в магазине и на жильё. Затем удаляет пользователя; заявки обезличивают триггеры `profiles_forget…`, они срабатывают и когда аккаунт удаляет команда.
 - При удалении строки `apple_tokens` токен переходит в очередь `apple_token_revocations`, чтобы его отозвали у Apple.
 
 - **Код:** `drizzle/migrations/0027_cc_telegram.sql`, `supabase/migrations/20261105230000_cc_whatsapp_login.sql`, `supabase/migrations/20261218120000_cc_apple_sign_in.sql`, `supabase/migrations/20261126180000_cc_account_deletion.sql`, `src/lib/auth.tsx`, `src/lib/telegram.ts`, `src/lib/whatsapp.ts`
@@ -713,7 +713,7 @@ Supabase открывает каждую новую таблицу и функц
 1. Создать файл `supabase/migrations/<время>_cc_<что>.sql`. Время должно быть позже последней слитой миграции: порядок проверяет `scripts/migration-marks-guard.mjs`.
 2. Написать create table, включить RLS (`alter table … enable row level security`) и сразу `revoke all on public.<таблица> from anon, authenticated`.
 3. Выдать только нужные grant. Если таблица открыта для чтения, добавить политику. Если нет, оставить без прав и работать через функции.
-4. Решить, что будет со строками при удалении аккаунта: on delete cascade, on delete set null или правка `delete_own_account()`. Файлы стёртого аккаунта ставить в `storage_purge`.
+4. Решить, что будет со строками при удалении аккаунта: on delete cascade, on delete set null с очисткой личного в триггере `profiles_forget…` или отказ в `delete_own_account()`. Файлы стёртого аккаунта ставить в `storage_purge`.
 5. Последней строкой файла записать отметку: `insert into public.cc_migration_marks(name) values ('<имя файла без .sql>') on conflict do nothing;`
 6. Внести таблицу и её права в раздел 5 файла `supabase/tests/cc_grants_test.sql` и написать свой тест `supabase/tests/cc_<что>_test.sql`.
 7. Запустить `scripts/sql-tests.sh` и `scripts/gen-types.sh` с локальным Postgres, закоммитить новый `src/integrations/supabase/types.ts`.
@@ -842,7 +842,7 @@ Supabase открывает каждую новую таблицу и функц
 - Уведомления магазина идут только в Telegram: `shop_account_notify()` молча выходит, если бот не подключён. Гость без Telegram узнает об ответе магазина, только открыв свои заявки (`supabase/migrations/20261120100000_cc_shop_sellers.sql`).
 - «Отели» держатся на частях магазина: очередь `telegram_shop_notifications`, функции `shop_account_notify`, `shop_lang`, `shop_text`, `shop_text_list`. Меняя их, проверяйте оба раздела (`supabase/migrations/20261120100000_cc_shop_sellers.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`).
 - Вид type-hotels нельзя просто включить или удалить: на его slug смотрят триггер `tour_categories_not_hotels`, сайт и оба приложения (`src/lib/hotelsCategory.ts`, `supabase/migrations/20261222130000_cc_hotels_replace_homes.sql`).
-- `delete_own_account()` проверяет открытые заявки на туры, в магазине и на жильё по отдельности. Новый раздел с заявками надо добавить туда же, иначе люди останутся ждать (`supabase/migrations/20261223040000_cc_hotels.sql`).
+- `delete_own_account()` проверяет открытые заявки на туры, в магазине и на жильё по отдельности. Новый раздел с заявками надо добавить туда же, а в триггер на удаление профиля — закрытие таких заявок, иначе люди останутся ждать (`supabase/migrations/20270101120000_cc_account_erasure.sql`).
 - Шесть бакетов из одиннадцати миграции не создают. На чистом проекте Supabase avatars, organizer-logos, tour-media, contest-entries, site-media и partner-requests заводят руками (`supabase/migrations/20261120100100_cc_shop_sellers_storage.sql`, `docs/deploy.md`).
 - Правило «кто заблокировал бота, не сбой» записано дважды: в функции telegram-notify и в `_telegram_recipient_gone()`. Менять их нужно вместе (`supabase/functions/telegram-notify/index.ts`, `supabase/migrations/20261201161000_cc_ops_noise.sql`).
 - После изменения правил в старой миграции тест не должен применять её заново: вернётся старый текст функции. Это ловит `scripts/sql-tests-guard.mjs`.
