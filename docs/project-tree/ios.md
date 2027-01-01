@@ -232,6 +232,7 @@
 
 - Лента обновляется раз в 45 секунд, пока экран открыт.
 - Отметка похода: снимок только камерой приложения, к нему координаты, высота и время; из галереи выбрать нельзя. Дальше обычная заявка на опыт с проверкой модератора.
+- «Отметить поход» видно и без связи: открыт ли приём, телефон помнит с последнего ответа сервера (`ClaimsOpen`), выход из аккаунта это стирает.
 - Отметка всегда идёт через очередь xp.claim: фото в закрытую корзину xp-claim-photos, затем `submit_xp_claim`. Путь фото строится из номера операции, поэтому повтор не создаёт второе.
 - Отказ на время (лимит, заявки закрыты, сбой) не теряет отметку: в «Моих отметках» есть «Отправить ещё раз». Окончательный отказ можно только убрать.
 - Измеренные камерой точность и высота и пометка «Tourricon iOS» передаются внутри exif.camera: для точности и пометки отдельных полей в базе нет. Высота ещё подставляется в поле формы и уходит как `p_altitude`, его человек может поправить.
@@ -246,7 +247,7 @@
 - **Флаг:** xp_claims
 - **Приложения:** iOS: родной экран. Android: свои экраны.
 - **Подробно:** `docs/ios-battle.md`, `docs/battle.md`, `docs/xp-claims.md`, `docs/contests.md`, `docs/ios-living-look.md`
-- **Тесты:** `ios/TourriconTests/Battle/ClaimFormTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Battle/LeagueUpTests.swift`, `ios/TourriconTests/Battle/SeasonTests.swift`, `supabase/tests/cc_xp_claims_test.sql`
+- **Тесты:** `ios/TourriconTests/Battle/ClaimFormTests.swift`, `ios/TourriconTests/Battle/ClaimQueueTests.swift`, `ios/TourriconTests/Battle/ClaimsOpenTests.swift`, `ios/TourriconTests/Battle/LeagueUpTests.swift`, `ios/TourriconTests/Battle/SeasonTests.swift`, `supabase/tests/cc_xp_claims_test.sql`
 
 ### Профиль и настройки в iOS
 

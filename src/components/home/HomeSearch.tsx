@@ -6,6 +6,7 @@ import { Bone } from "@/components/Skeletons";
 import { count, formatDurationIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import type { Dict, SiteLang } from "@/i18n";
 import { trackTourCardClick } from "@/lib/analytics";
+import { CURRENCY_OF, formatMoney } from "@/lib/currency";
 import { getImageUrl } from "@/lib/images";
 import type { Found, SearchBook, SearchPart } from "@/lib/smartSearch";
 import { catalogKey, fetchCatalogTours, type CatalogTour } from "@/lib/tours";
@@ -547,7 +548,17 @@ function Results({
 const money = (n: number, lang: SiteLang, t: Dict) =>
   t.catalog.from.replace("{price}", formatNumberIn(lang, n));
 
-/** «Сон-Куль», «Конные туры», «на 3 дня», «до 5 000 сом». */
+/** The sum as it was asked for, in its own money: «500 $», «100 $–200 $». */
+const askedSum = (
+  { min, max, money }: NonNullable<Extract<SearchPart, { kind: "price" }>["asked"]>,
+  lang: SiteLang,
+) =>
+  [min, max]
+    .filter((n) => n > 0 && n !== Infinity)
+    .map((n) => formatMoney(lang, CURRENCY_OF[money], n))
+    .join("–");
+
+/** «Сон-Куль», «Конные туры», «на 3 дня», «до 5 000 сом», «до 43 800 сом (500 $)». */
 function partLabel(part: SearchPart, lang: SiteLang, t: Dict): string {
   const p = t.home.search.parts;
   switch (part.kind) {
@@ -557,11 +568,15 @@ function partLabel(part: SearchPart, lang: SiteLang, t: Dict): string {
       return p.near;
     case "type":
       return part.types.map((k) => k.name).join(", ");
-    case "price":
-      if (part.max === Infinity) return p.priceFrom.replace("{price}", money(part.min, lang, t));
-      return part.min > 0
-        ? `${formatNumberIn(lang, part.min)}–${money(part.max, lang, t)}`
-        : p.priceTo.replace("{price}", money(part.max, lang, t));
+    case "price": {
+      const som =
+        part.max === Infinity
+          ? p.priceFrom.replace("{price}", money(part.min, lang, t))
+          : part.min > 0
+            ? `${formatNumberIn(lang, part.min)}–${money(part.max, lang, t)}`
+            : p.priceTo.replace("{price}", money(part.max, lang, t));
+      return part.asked ? `${som} (${askedSum(part.asked, lang)})` : som;
+    }
     case "hours": {
       const says = part.says;
       switch (says.as) {

@@ -32,17 +32,19 @@ export function parseNbkr(xml: string): Rates | null {
   return { usd, eur: rate("EUR"), kzt: rate("KZT"), rub: rate("RUB"), cny: rate("CNY"), date };
 }
 
+/** The day's rates, one copy for the page. Without an answer it fails: a failure is asked again, not kept. */
+export const ratesQuery = {
+  queryKey: ["nbkr-rates"],
+  staleTime: 6 * 3600_000,
+  queryFn: async (): Promise<Rates> => {
+    const res = await fetch("/api/rates");
+    if (!res.ok) throw new Error(`/api/rates: ${res.status}`);
+    return (await res.json()) as Rates;
+  },
+};
+
 /** The day's rates, read only while a currency other than som is shown. */
 export function useRates(enabled: boolean): Rates | null {
-  const q = useQuery({
-    queryKey: ["nbkr-rates"],
-    enabled,
-    staleTime: 6 * 3600_000,
-    retry: 1,
-    queryFn: async (): Promise<Rates | null> => {
-      const res = await fetch("/api/rates");
-      return res.ok ? ((await res.json()) as Rates) : null;
-    },
-  });
+  const q = useQuery({ ...ratesQuery, enabled, retry: 1 });
   return enabled ? (q.data ?? null) : null;
 }

@@ -24,9 +24,17 @@ final class BattleHomeModel {
     /// counted and not shown.
     var showsExperience: Bool { battle.value?.open == true }
     @ObservationIgnored private var battleAt: Date?
+    /// The person `xp` and `claimsOpen` are of; nil inside: a guest, nil: nobody yet.
+    @ObservationIgnored private var shownTo: String??
     @ObservationIgnored private var polling: Task<Void, Never>?
 
     init() {}
+
+    /// For previews: the phone is opened where there is no network.
+    init(failed text: String, claimsOpen: Bool) {
+        battle = .failed(text)
+        self.claimsOpen = claimsOpen
+    }
 
     /// For previews.
     init(battle: Battle, feed: BattleFeed, xp: MyXp?, catalog: XpCatalog?, contest: ContestCard?, claimsOpen: Bool) {
@@ -38,14 +46,20 @@ final class BattleHomeModel {
         self.claimsOpen = claimsOpen
     }
 
+    /// What the server did not answer stays as it was.
     func load(signedIn: Bool, force: Bool = true) async {
         if !force, let battleAt, Date().timeIntervalSince(battleAt) < Self.battleFreshFor { return }
         let person = PhoneOwner().person
+        if shownTo != .some(person) {
+            shownTo = .some(person)
+            xp = nil
+            claimsOpen = ClaimsOpen.kept
+        }
         async let battleAnswer: Result<Battle?, Error> = await Result { try await rpc(GetBattle()) }
         async let feedAnswer: BattleFeed? = try? await rpc(GetBattleFeed())
         async let xpAnswer: MyXp? = signedIn ? (try? await rpc(GetMyXp())) : nil
         async let catalogAnswer: XpCatalog? = try? await rpc(GetXpCatalog())
-        async let contestAnswer: ContestCard? = try? await rpc(GetContestBanner(p_lang: AppConfig.language))
+        async let contestAnswer: Result<ContestCard?, Error> = await Result { try await rpc(GetContestBanner(p_lang: AppConfig.language)) }
         async let open = BattleFlags.claimsOpen(signedIn: signedIn)
 
         let answer = await battleAnswer
@@ -63,13 +77,16 @@ final class BattleHomeModel {
         if let found = await feedAnswer { feed = found }
         let mine = await xpAnswer
         guard PhoneOwner().person == person else { return }
-        xp = mine
+        if let mine { xp = mine }
         if let found = await catalogAnswer {
             catalog = found
             ClaimSupport.shared.use(rules: found.rules)
         }
-        contest = await contestAnswer
-        claimsOpen = await open
+        // No contest is an answer too, no network is not.
+        if case .success(let found) = await contestAnswer { contest = found }
+        let claims = await open
+        guard PhoneOwner().person == person else { return }
+        claimsOpen = ClaimsOpen.keep(claims)
     }
 
     /// Asks the feed again every 45 s until `stopPolling()`: the screen calls
