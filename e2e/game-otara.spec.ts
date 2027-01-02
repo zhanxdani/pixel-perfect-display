@@ -139,6 +139,62 @@ test.describe("The flock", () => {
     await expect(page.getByTestId("game-start")).not.toContainText("Рекорд");
   });
 
+  test("the end is told on the pasture first; «Чү!» pressed meanwhile does not begin a new day", async ({
+    page,
+  }) => {
+    open();
+    await ownClock(page);
+    await page.goto("/game/otara");
+    await phase(page, "ready");
+    await page.getByRole("button", { name: "На джайлоо" }).click();
+    await phase(page, "running");
+    // The shepherd stands still: a neighbour leads the sheep away, or the sun sets.
+    const end = page.locator(".otara-tells").getByText(/Овцы ушли к соседу|Солнце село/);
+    const result = page.getByTestId("otara-result");
+    for (let i = 0; i < 380 && !(await end.count()) && !(await result.count()); i++)
+      await pass(page, 400);
+    await expect(end).toBeVisible();
+    await expect(result).toHaveCount(0);
+    await page.keyboard.press("Space");
+    await pass(page, 1500);
+    await phase(page, "over");
+    await expect(result).toBeVisible();
+  });
+
+  test("an arrow let go on the pause does not lead the shepherd after it", async ({ page }) => {
+    open();
+    await ownClock(page);
+    await page.goto("/game/otara");
+    await phase(page, "ready");
+    // Where the shepherd is, is known only to the rules of the game.
+    await page.evaluate(async () => {
+      const rules = await import("/src/components/game/otara/rules.ts" as string);
+      const { step } = rules.Otara.prototype;
+      rules.Otara.prototype.step = function (dt: number) {
+        Object.assign(window, { shepherd: this.me });
+        step.call(this, dt);
+      };
+    });
+    const x = () =>
+      page.evaluate(() => (window as unknown as { shepherd: { x: number } }).shepherd.x);
+    await page.getByRole("button", { name: "На джайлоо" }).click();
+    await phase(page, "running");
+    await pass(page, 300);
+    const start = await x();
+    await page.keyboard.down("ArrowRight");
+    await pass(page, 600);
+    expect(await x()).toBeGreaterThan(start + 2);
+    await page.keyboard.press("p");
+    await phase(page, "paused");
+    await page.keyboard.up("ArrowRight");
+    await page.getByRole("button", { name: "Продолжить" }).click();
+    // «3, 2, 1», and the horse comes to a stand.
+    await pass(page, 3500);
+    const stood = await x();
+    await pass(page, 1500);
+    expect(Math.abs((await x()) - stood)).toBeLessThan(0.5);
+  });
+
   test("English and Kyrgyz; search may show it once it is open to everyone", async ({ page }) => {
     open();
     await page.goto("/en/game/otara");

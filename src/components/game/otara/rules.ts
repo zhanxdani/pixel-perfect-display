@@ -410,6 +410,8 @@ export class Otara {
         vx: 0,
         vz: 0,
         king: false,
+        // The five of the morning are the player's already.
+        counted: to === 0,
       });
       this.join(h, id);
     }
@@ -468,8 +470,10 @@ export class Otara {
       let due = (this.stealAt[a.i] ?? 0) + dt * rate;
       while (due >= 1 && prey.flock.length) {
         due -= 1;
-        this.join(a, this.lose(prey, this.nearest(prey, a.x, a.z)));
+        const id = this.lose(prey, this.nearest(prey, a.x, a.z));
+        this.join(a, id);
         if (a === this.me) {
+          this.sheep[id]!.counted = true;
           this.points += POINTS.rival;
           this.taken++;
           this.events.push({ type: "steal", from: prey.i });

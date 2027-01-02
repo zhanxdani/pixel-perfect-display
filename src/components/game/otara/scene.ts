@@ -315,6 +315,9 @@ export class OtaraGame extends Stage {
   private step = 0;
   private rest = 0;
   private ended = 0;
+  /** The day is over, its card comes in `wait` seconds. */
+  private wait = 0;
+  private end: OtaraResult | null = null;
   private hud: OtaraHud = {
     sheep: 0,
     score: 0,
@@ -359,16 +362,18 @@ export class OtaraGame extends Stage {
     this.state = "running";
     this.sound.wake();
   }
+  /** On the pause too: keys let go meanwhile lead nowhere after it. */
   steer(x: number, z: number) {
-    if (this.state === "running") this.run.steer(x, z);
+    if (this.state === "running" || this.state === "paused") this.run.steer(x, z);
   }
   dash() {
     if (this.state === "running") this.run.dash();
   }
   /** What a day that is left before its end has gathered. */
   unfinished(): OtaraResult | null {
+    if (this.state === "falling") return this.end;
     const on = this.state === "running" || this.state === "paused";
-    return on && !this.run.over && this.run.points > 0 ? this.result("lost", null) : null;
+    return on && this.run.points > 0 ? this.result("lost", null) : null;
   }
   override dispose() {
     super.dispose();
@@ -711,6 +716,16 @@ export class OtaraGame extends Stage {
       this.ended += dt;
       return;
     }
+    if (this.state === "falling") {
+      // The end is seen before the card covers it, and the hand leaves «Чү!».
+      this.settle(dt);
+      this.wait -= dt;
+      if (this.wait <= 0) {
+        this.state = "over";
+        this.on.over(this.end!);
+      }
+      return;
+    }
     if (this.state !== "running") return;
     this.intro = Math.min(1, this.intro + dt / 1.5);
     const STEP = 1 / 60;
@@ -721,7 +736,6 @@ export class OtaraGame extends Stage {
       for (const e of this.run.events) this.tell(e);
       this.run.events.length = 0;
     }
-    if (this.state !== "running") return;
     const { run, hud } = this;
     const { me } = run;
     hud.sheep = me.flock.length;
@@ -734,6 +748,19 @@ export class OtaraGame extends Stage {
     hud.safe = me.safe;
     hud.rank = run.ranking().map((s) => ({ who: PEOPLE[s.i]!.who, n: s.flock.length }));
     this.on.hud(hud);
+  }
+
+  /** The day is over: whoever was on the way comes to a stand. */
+  private settle(dt: number) {
+    const { shepherds, sheep } = this.run;
+    const k = Math.exp(-dt * 4);
+    for (const all of [shepherds, sheep])
+      for (const a of all) {
+        a.vx *= k;
+        a.vz *= k;
+        a.x += a.vx * dt;
+        a.z += a.vz * dt;
+      }
   }
 
   private tell(e: OtaraEvent) {
@@ -801,8 +828,9 @@ export class OtaraGame extends Stage {
         who = e.by < 0 ? null : PEOPLE[e.by]!.who;
         if (e.why === "sunset") sound.power();
         else sound.over();
-        this.state = "over";
-        this.on.over(this.result(e.why, who));
+        this.state = "falling";
+        this.wait = 1.3;
+        this.end = this.result(e.why, who);
         break;
       }
     }
@@ -904,7 +932,7 @@ export class OtaraGame extends Stage {
       at.z + Math.cos(pitch) * this.far,
     );
     // Beside the shepherd: the card of the start stands to the left, or below on a phone.
-    const spin = Math.sin(this.clock * 0.16) * 0.14;
+    const spin = this.calm ? 0 : Math.sin(this.clock * 0.16) * 0.14;
     const front = me.turn + 0.55 + spin;
     const near = tall ? 9.4 : 8.2;
     const begin = new Vector3(me.x + Math.sin(front) * near, 2.5, me.z + Math.cos(front) * near);

@@ -1,4 +1,4 @@
-import { Hand, MousePointer2, Pause, RotateCcw, Zap } from "lucide-react";
+import { Bot, Hand, MousePointer2, Pause, RotateCcw, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   OtaraGame,
@@ -7,7 +7,7 @@ import {
   type RivalKey,
   type Who,
 } from "@/components/game/otara/scene";
-import type { OtaraEvent } from "@/components/game/otara/rules";
+import { DAY, type OtaraEvent } from "@/components/game/otara/rules";
 import { PauseCard, SoundButton, TroubleCard, useStage } from "@/components/game/shell";
 import type { Dict } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export function OtaraRun({
   const [powers, setPowers] = useState({ kymyz: false, dog: false });
   const [tells, setTells] = useState<Tell[]>([]);
   const [result, setResult] = useState<(OtaraResult & { record: boolean }) | null>(null);
-  const told = useRef({ rows: "", powers: "", id: 0, lost: 0 });
+  const told = useRef({ rows: "", powers: "", id: 0, lost: 0, left: 0 });
   const now = { t, onStart, onOver, best, number, pointsWord, sheepWord };
   const latest = useRef(now);
   latest.current = now;
@@ -100,7 +100,14 @@ export function OtaraRun({
       "transform",
       `translate(${60 + Math.cos(a) * 48} ${50 - Math.sin(a) * 38})`,
     );
-    sun.current?.parentElement?.style.setProperty("--day", String(h.day));
+    const sky = sun.current?.parentElement;
+    sky?.style.setProperty("--day", String(h.day));
+    // In tens of seconds: for those who hear the page.
+    const left = Math.ceil(((1 - h.day) * DAY) / 10) * 10;
+    if (left !== told.current.left) {
+      told.current.left = left;
+      sky?.setAttribute("aria-label", latest.current.t.sun.replace("{n}", num(left)));
+    }
     dashButton.current?.style.setProperty("--wait", String(h.dashWait / 4));
     const key = h.rank.map((r) => `${r.who}${r.n}`).join();
     if (key !== told.current.rows) {
@@ -144,6 +151,9 @@ export function OtaraRun({
           return;
         case "place":
           if (e.place === 1) say(x.tell.first, "good");
+          return;
+        case "over":
+          say(e.why === "sunset" ? x.sunset : x.gone, e.why === "sunset" ? "good" : "bad");
       }
     },
     [say],
@@ -219,6 +229,7 @@ export function OtaraRun({
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      if (held.size) game.current?.steer(0, 0);
     };
   }, [phase, game, dash]);
 
@@ -315,7 +326,7 @@ export function OtaraRun({
                 {powers.dog ? <b className="otara-power">🐕</b> : null}
               </span>
             </div>
-            <svg className="otara-sun" viewBox="0 0 120 58" aria-hidden>
+            <svg className="otara-sun" viewBox="0 0 120 58" role="img">
               <path d="M12 50a48 38 0 0 1 96 0" pathLength={1} />
               <path d="M12 50a48 38 0 0 1 96 0" pathLength={1} className="otara-sun-gone" />
               <path d="M2 54h116" className="otara-sun-land" />
@@ -405,8 +416,14 @@ export function OtaraRun({
                 <li>
                   <i className="otara-ring otara-ring-danger" aria-hidden /> {t.how.danger}
                 </li>
-                <li>
+                <li className="otara-how-touch">
                   <Zap aria-hidden /> {t.how.dash}
+                </li>
+                <li className="otara-how-keys">
+                  <Zap aria-hidden /> {t.how.dashKeys}
+                </li>
+                <li>
+                  <Bot aria-hidden /> {t.how.rivals}
                 </li>
               </ul>
             </div>

@@ -159,13 +159,14 @@ begin
 
   -- День — 150 секунд, овец на поле не больше 900, чабанов восемь. Начинают с
   -- пятью овцами; каждая следующая принесла не меньше 4 очков, уведённая — 7.
-  -- Хороший день даёт 10–14 очков в секунду, 30 и 300 сверху — с запасом.
+  -- Потолок — 45 очков в секунду и 300 за место. Внимательный человек набирает
+  -- 1000–2000 за день, лучший день бота в сотнях прогонов — 4600, потолок — 7050.
   if p_sheep is null or p_taken is null or p_place is null or p_points is null or p_seconds is null
      or p_sheep not between 0 and 900 or p_taken < 0 or p_place not between 1 and 8
      or p_seconds < 0 or p_seconds > 155
      or p_seconds > extract(epoch from now() - _run.started_at) + 60
      or p_points < 4 * (p_sheep - 5) or p_points < 7::bigint * p_taken
-     or p_points < 0 or p_points > 300 + 30 * p_seconds then
+     or p_points < 0 or p_points > 300 + 45 * p_seconds then
     raise exception 'game_score_invalid: Очки не сходятся с забегом' using errcode = '22023', hint = 'game_score_invalid';
   end if;
 

@@ -320,3 +320,9 @@
     display: grid;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .otara-arrow-wolf,
+  .otara-tell {
+    animation: none;
+  }
+}

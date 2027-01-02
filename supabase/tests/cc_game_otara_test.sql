@@ -131,6 +131,7 @@ select pg_temp.check(pg_temp.lie(150, 100, 0, 0, 900, 150) = 'game_score_invalid
   'a place there is not, no sheep at all, nothing');
 select pg_temp.check(pg_temp.total(2) = 0, 'none of them gave experience');
 select pg_temp.check(pg_temp.lie(12, 5, 0, 8, 0, 12.5) is null, 'lost at once: a day all the same');
+select pg_temp.check(pg_temp.lie(150, 520, 380, 1, 5600, 150) is null, 'a day better than any bot has played is still honest');
 select pg_temp.check(pg_temp.lie(100, 273, 48, 1, 2100, 150) is null, 'the word of the start came late: the day counts');
 
 -- ---------- one day of experience for both games ----------

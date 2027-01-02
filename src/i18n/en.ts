@@ -363,6 +363,8 @@ export const en: Dict = {
       prey: "yellow ring: a smaller flock, catch it",
       danger: "red ring: a bigger flock, get away",
       dash: "“Chü!”: a leap that scares a wolf",
+      dashKeys: "“Chü!” (space or a click): a leap that scares a wolf",
+      rivals: "the neighbours are computer players",
     },
     dash: "Chü!",
     dashName: "Chü! Leap ahead",
