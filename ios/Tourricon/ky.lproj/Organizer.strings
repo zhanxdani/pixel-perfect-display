@@ -422,6 +422,7 @@
 "editor.photos.sending" = "Жүктөлүүдө";
 "editor.photos.waiting" = "Байланышты күтүүдө";
 "editor.photos.failed" = "Жүктөлгөн жок";
+"editor.photos.again" = "Кайра жөнөтүү";
 "editor.photos.unreadable" = "Сүрөттү окуу мүмкүн болгон жок. Башкасын тандаңыз.";
 "editor.photos.item" = "Сүрөт %@";
 "editor.photos.actions" = "Сүрөт менен аракеттер";

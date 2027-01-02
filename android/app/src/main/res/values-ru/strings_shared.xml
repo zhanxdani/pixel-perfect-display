@@ -536,7 +536,7 @@
     <string name="chats_settings_unavailable">Настройки уведомлений пока недоступны.</string>
     <string name="chats_settings_saveFailed">Не получилось сохранить. Попробуйте ещё раз.</string>
     <string name="chats_settings_testFailed">Не получилось отправить проверочное уведомление. Попробуйте через минуту.</string>
-    <string name="chats_settings_xpMaster">Уведомления об опыте выключены в настройках XP. Включите их там, чтобы получать и на телефон.</string>
+    <string name="chats_settings_xpMaster">Уведомления об опыте и батле выключены в настройках XP. Включите их там, чтобы получать и на телефон.</string>
     <string name="chats_settings_kind_bookings">Заявки</string>
     <string name="chats_settings_kind_bookings_text">Подтверждение, отказ, отмена</string>
     <string name="chats_settings_kind_chat">Сообщения</string>

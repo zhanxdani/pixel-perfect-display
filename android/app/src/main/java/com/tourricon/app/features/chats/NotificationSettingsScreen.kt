@@ -163,11 +163,10 @@ private fun Kinds(status: PushStatus?, isLoading: Boolean, onSwitch: (NewsKind, 
             return@Column
         }
         val shown = NewsKind.shown(status)
-        val isXpOff = status?.xpMaster == false
         RowGroup(
             shown.map { kind ->
                 {
-                    val enabled = status != null && !(kind == NewsKind.XP && isXpOff)
+                    val enabled = status != null && !kind.isHeld(status)
                     val on = kind.isOn(status)
                     Row(
                         Modifier.fillMaxWidth().toggleable(on, enabled, Role.Switch) { onSwitch(kind, it) }
@@ -185,7 +184,7 @@ private fun Kinds(status: PushStatus?, isLoading: Boolean, onSwitch: (NewsKind, 
                 }
             },
         )
-        if (NewsKind.XP in shown && isXpOff) {
+        if (shown.any { it.isHeld(status) }) {
             Quiet(stringResource(R.string.chats_settings_xpMaster), Modifier.padding(horizontal = Space.l))
         }
     }

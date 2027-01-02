@@ -1,5 +1,6 @@
 package com.tourricon.app.features.chats
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasText
@@ -300,6 +301,23 @@ class ChatsScreensTest : ScreenTest() {
         await("Включить уведомления")
         compose.onNodeWithText("О чём сообщать").assertDoesNotExist()
         shot("notifications-off")
+    }
+
+    /** The site's switch of experience is over the battle too: neither says it is on when nothing comes. */
+    @Test fun withTheExperienceOffOnTheSiteTheBattleIsHeldToo() {
+        answer(
+            "/rest/v1/rpc/my_app_push_status",
+            """{"prefs":{"bookings":true,"chat":true,"trips":true,"xp":true,"battle":true},"xp_master":false,
+              "sending":["bookings","chat","trips","xp","battle"],"devices":1,"this_device":false,"android_ready":false}""",
+        )
+        navigator.open(Route.NotificationSettings)
+        app(person)
+        await("О чём сообщать")
+        await("Батл областей")
+        compose.onNodeWithText("Опыт").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Батл областей").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Заявки").performScrollTo().assertIsEnabled()
+        compose.onNodeWithText("Уведомления об опыте и батле выключены", substring = true).assertExists()
     }
 
     @Test fun theAppOffersNotificationsAfterTheFirstMessage() {

@@ -133,6 +133,7 @@
 - О сообщениях друзей и команды телефон не уведомляет ни одним путём, видно только счётчик на вкладке.
 - Сервер шлёт только data, без готового уведомления. Рисует его приложение: `Notices.kt` выбирает вид, текст и экран, core/Notifier.kt показывает.
 - Виды уведомлений общие с iPhone: bookings, chat, trips, xp, battle, contests, `new_tours`. Для contests и `new_tours` событий на сервере пока нет.
+- Пока опыт выключен в настройках XP на сайте, «Опыт» и «Батл областей» в настройках недоступны: ни то, ни другое не приходит.
 - Доставка на настоящий телефон не проверена: для неё нужен проект Firebase владельца.
 
 - **Код:** `android/app/src/main/java/com/tourricon/app/features/chats/PhonePush.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/Notices.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/NewsWorker.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/GoogleMessages.kt`, `android/app/src/main/java/com/tourricon/app/features/chats/NotificationSettingsScreen.kt`, `android/app/src/main/java/com/tourricon/app/core/Notifier.kt`, `supabase/functions/_shared/fcm.ts`, `supabase/migrations/20261222100000_cc_push_android.sql`

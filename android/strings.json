@@ -85,9 +85,9 @@
       "ky": "Телефондун жөндөөлөрүн ачуу"
     },
     "chats.settings.xpMaster": {
-      "ru": "Уведомления об опыте выключены в настройках XP. Включите их там, чтобы получать и на телефон.",
-      "en": "XP notifications are switched off in the XP settings. Switch them on there to get them on the phone too.",
-      "ky": "XP билдирүүлөрү XP жөндөөлөрүндө өчүрүлгөн. Телефонго да алуу үчүн ошол жерден күйгүзүңүз."
+      "ru": "Уведомления об опыте и батле выключены в настройках XP. Включите их там, чтобы получать и на телефон.",
+      "en": "XP and battle notifications are switched off in the XP settings. Switch them on there to get them on the phone too.",
+      "ky": "XP жана батл билдирүүлөрү XP жөндөөлөрүндө өчүрүлгөн. Телефонго да алуу үчүн ошол жерден күйгүзүңүз."
     },
     "chats.settings.kind.trips.text": {
       "ru": "Напоминание вечером накануне поездки, свободное место на тур",
