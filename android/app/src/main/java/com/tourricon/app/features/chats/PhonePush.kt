@@ -265,10 +265,7 @@ class PhonePush(
         if (answered.isNotEmpty()) hike.refreshTrips(force = true)
     }
 
-    private fun isOn(kind: NewsKind): Boolean {
-        val ofExperience = kind == NewsKind.XP || kind == NewsKind.BATTLE
-        return kind.isOn(status) && (!ofExperience || status?.xpMaster != false)
-    }
+    private fun isOn(kind: NewsKind): Boolean = kind.isOn(status) && !kind.isHeld(status)
 
     private fun marks(): NewsMarks? =
         prefs.getString(MARKS, null)?.let { runCatching { BackendJson.decodeFromString<NewsMarks>(it) }.getOrNull() }

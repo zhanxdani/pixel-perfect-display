@@ -399,6 +399,18 @@ import Testing
         #expect(NotificationSettingsView.isOn("battle", in: PushStatus.Prefs(battle: true)))
     }
 
+    /// The site's switch of experience is over the battle too: neither says it is on when nothing comes.
+    @Test func withTheExperienceOffOnTheSiteTheBattleIsHeldToo() {
+        for kind in ["xp", "battle"] {
+            #expect(NotificationSettingsView.isHeld(kind, xpMaster: false))
+            #expect(!NotificationSettingsView.isHeld(kind, xpMaster: true))
+            #expect(!NotificationSettingsView.isHeld(kind, xpMaster: nil))
+        }
+        for kind in ["bookings", "chat", "trips", "contests", "new_tours"] {
+            #expect(!NotificationSettingsView.isHeld(kind, xpMaster: false))
+        }
+    }
+
     @Test func aTripIsRemindedOfTheEveningBeforeAndTheMorningOfTheDay() throws {
         let calendar = TripReminders.calendar
         let trip = TripReminder(booking_id: "b1", date: "2027-07-05", tour: .init(slug: "ala-kul", title: "Ала-Куль"), start_point: "Филармония", organizer: nil)

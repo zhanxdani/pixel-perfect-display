@@ -30,6 +30,12 @@ struct NotificationSettingsView: View {
         return kinds.map(\.name).filter { $0 == "trips" || sent.contains($0) }
     }
 
+    /// «Батл и опыт» is off on the site (/account/profile#xp-notify): it sends
+    /// nothing of experience and nothing of the battle, whatever is chosen here.
+    static func isHeld(_ kind: String, xpMaster: Bool?) -> Bool {
+        xpMaster == false && ["xp", "battle"].contains(kind)
+    }
+
     static func isOn(_ kind: String, in prefs: PushStatus.Prefs?) -> Bool {
         let value: Bool? = switch kind {
         case "bookings": prefs?.bookings
@@ -135,10 +141,10 @@ struct NotificationSettingsView: View {
                         }
                         .frame(minHeight: 44)
                         .padding(.vertical, Theme.Space.xs)
-                        .disabled(kind == "xp" && status?.xp_master == false)
+                        .disabled(Self.isHeld(kind, xpMaster: status?.xp_master))
                     }
                 }
-                if shown.contains("xp"), status?.xp_master == false {
+                if shown.contains(where: { Self.isHeld($0, xpMaster: status?.xp_master) }) {
                     Text("settings.xpMaster", tableName: ChatsText.table)
                         .font(.footnote)
                         .foregroundStyle(.secondary)

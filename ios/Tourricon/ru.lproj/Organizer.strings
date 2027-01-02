@@ -422,6 +422,7 @@
 "editor.photos.sending" = "Загружается";
 "editor.photos.waiting" = "Ждёт сети";
 "editor.photos.failed" = "Не загрузилось";
+"editor.photos.again" = "Отправить ещё раз";
 "editor.photos.unreadable" = "Не удалось прочитать фото. Выберите другое.";
 "editor.photos.item" = "Фото %@";
 "editor.photos.actions" = "Действия с фото";
