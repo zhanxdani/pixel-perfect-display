@@ -13,10 +13,12 @@ import { XpProgress } from "@/components/xp/XpProgress";
 import { XpShareButton } from "@/components/xp/XpShare";
 import { put } from "@/components/xp/text";
 import {
+  count,
   formatDateIn,
   formatNumberIn,
   localePath,
   routeTo,
+  UNITS,
   useLang,
   useT,
   type SiteLang,
@@ -306,7 +308,7 @@ function GameRule({ lang }: { lang: SiteLang }) {
         <p className="text-[15px] font-semibold text-foreground">{t.title}</p>
         <p className="mt-0.5 text-[14px] text-muted-foreground">
           {t.account.rule
-            .replace("{per}", formatNumberIn(lang, data.points_per_xp))
+            .replace("{points}", count(lang, data.points_per_xp, UNITS.point))
             .replace("{max}", formatNumberIn(lang, data.day_xp))}
         </p>
       </div>

@@ -170,11 +170,11 @@ begin
   perform public._game_open(_run.game, _uid);
 
   -- Конь идёт 14 м/с и разгоняется до 33: больше этого пути за это время не
-  -- проскакать. Монет на метр — около 0,1; под кымызом монета — две. Пять
-  -- секунд — на дорогу запросов.
+  -- проскакать. Монет на метр — около 0,1; под кымызом монета — две. Минута —
+  -- на случай, когда game_start дошёл не сразу: конь его не ждёт.
   if p_metres is null or p_coins is null or p_points is null or p_seconds is null
      or p_metres < 0 or p_coins < 0 or p_seconds < 0 or p_seconds > 7200
-     or p_seconds > extract(epoch from now() - _run.started_at) + 5
+     or p_seconds > extract(epoch from now() - _run.started_at) + 60
      or p_metres > (33 * p_seconds - 19 * 80 * (1 - exp(-p_seconds / 80.0))) * 1.02 + 5
      or p_coins > p_metres * 0.2 + 10
      or p_points < p_metres + 10 * p_coins

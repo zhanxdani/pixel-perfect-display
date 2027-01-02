@@ -51,7 +51,7 @@ export type GameEvents = {
   hud(h: Hud): void;
   place(key: PlaceKey): void;
   over(r: Result): void;
-  /** The page was left or the window lost the focus. */
+  /** The page was left, the window lost the focus or the browser lost the picture. */
   paused(): void;
 };
 
@@ -286,7 +286,8 @@ export class JailooGame {
   private stride = 0;
   private place = 0;
   private look = { lake: 0, night: 0, snow: 0 };
-  private slow = { ms: 16, frames: 0, scale: 1 };
+  private slow = { ms: 16, frames: 0, scale: 1, before: 0, done: false };
+  private gone = false;
   private hud: Hud = { score: 0, metres: 0, coins: 0, seconds: 0, power: {} };
   private stop: (() => void)[] = [];
 
@@ -309,20 +310,28 @@ export class JailooGame {
 
   async load(url: string) {
     this.models = await loadModels(url, this.paint);
+    // The page was left meanwhile: nothing may begin after dispose().
+    if (this.gone) return;
     this.build();
     this.restartWorld(1);
     this.settle(PLACES[0]!.palette, 1);
     this.resize();
     const seen = new ResizeObserver(() => this.resize());
     seen.observe(this.canvas.parentElement ?? this.canvas);
-    const hidden = () => document.hidden && this.pause();
-    const blur = () => this.pause();
+    // Told even in a pause: «3, 2, 1» must not end while nobody looks.
+    const away = () => (this.state === "paused" ? this.on.paused() : this.pause());
+    const hidden = () => document.hidden && away();
+    const back = () => this.redraw();
     document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("blur", blur);
+    window.addEventListener("blur", away);
+    this.canvas.addEventListener("webglcontextlost", away);
+    this.canvas.addEventListener("webglcontextrestored", back);
     this.stop.push(
       () => seen.disconnect(),
       () => document.removeEventListener("visibilitychange", hidden),
-      () => window.removeEventListener("blur", blur),
+      () => window.removeEventListener("blur", away),
+      () => this.canvas.removeEventListener("webglcontextlost", away),
+      () => this.canvas.removeEventListener("webglcontextrestored", back),
     );
     this.state = "ready";
     this.play("idle", 0);
@@ -360,11 +369,23 @@ export class JailooGame {
     this.last = performance.now();
   }
 
+  /** What a run that is left before its end has gathered. */
+  unfinished(): Result | null {
+    const on = this.state === "running" || this.state === "paused" || this.state === "falling";
+    return on && this.run.score > 0 ? this.result() : null;
+  }
+
+  private result(): Result {
+    const { score, distance, coins, time } = this.run;
+    return { score, metres: Math.floor(distance), coins, seconds: time };
+  }
+
   setSound(v: boolean) {
     this.sound.set(v);
   }
 
   dispose() {
+    this.gone = true;
     cancelAnimationFrame(this.raf);
     for (const f of this.stop) f();
     this.sound.dispose();
@@ -667,25 +688,36 @@ export class JailooGame {
 
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    const passed = (now - this.last) / 1000;
+    const dt = Math.min(0.1, passed);
     this.last = now;
     if (this.state === "paused") return;
-    this.pace(dt);
+    this.pace(Math.min(1, passed));
     this.advance(dt);
     this.draw(dt);
   };
 
-  /** Fewer points on a slow phone. */
-  private pace(dt: number) {
+  /**
+   * Fewer points on a slow phone, in two steps; the second takes the shadows too.
+   * If they gave nothing, the browser itself goes at 30 frames a second (an
+   * iPhone saving its battery) and the full picture comes back.
+   */
+  private pace(passed: number) {
     const s = this.slow;
-    s.ms += (dt * 1000 - s.ms) * 0.05;
-    if (++s.frames < 90) return;
-    if (s.ms > 23 && s.scale > 0.5) {
+    s.ms += (passed * 1000 - s.ms) * 0.05;
+    if (s.done || ++s.frames < 90) return;
+    s.frames = 0;
+    if (s.ms <= 23) return;
+    if (s.scale > 0.65) {
+      s.before ||= s.ms;
       s.scale *= 0.8;
-      if (s.scale < 0.66 && this.sun.castShadow) this.sun.castShadow = false;
-      s.frames = 0;
-      this.resize();
+    } else {
+      s.done = true;
+      if (s.ms < s.before * 0.85) return;
+      s.scale = 1;
     }
+    this.sun.castShadow = s.scale > 0.65;
+    this.resize();
   }
 
   /** The rules go by small equal steps, whatever the screen does. */
@@ -850,12 +882,7 @@ export class JailooGame {
       this.fallen += dt;
       if (this.fallen > 1.15) {
         this.state = "over";
-        this.on.over({
-          score: run.score,
-          metres: Math.floor(run.distance),
-          coins: run.coins,
-          seconds: run.time,
-        });
+        this.on.over(this.result());
       }
     }
     this.shake = Math.max(0, this.shake - dt * 2.4);
@@ -985,5 +1012,11 @@ export class JailooGame {
     this.renderer.setSize(box.width, box.height, false);
     this.camera.aspect = box.width / box.height;
     this.camera.updateProjectionMatrix();
+    this.redraw();
+  }
+
+  /** A new size clears the picture, and in a pause no frame would draw it again. */
+  private redraw() {
+    if (this.state === "paused") this.draw(0);
   }
 }

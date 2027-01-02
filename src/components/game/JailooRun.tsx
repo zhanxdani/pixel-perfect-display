@@ -37,6 +37,16 @@ const POWERS: { kind: PowerKind; icon: string }[] = [
 ];
 const SWIPE = 24;
 
+const SOUND = "tourricon:game-sound";
+
+function soundChoice() {
+  try {
+    return localStorage.getItem(SOUND) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 function canDraw() {
   try {
     return !!document.createElement("canvas").getContext("webgl2");
@@ -48,12 +58,14 @@ function canDraw() {
 /**
  * The game itself (docs/game.md): the scene, the figures over it, the start, the
  * pause and the result. It knows nothing of the account: `onStart` tells that a
- * run began, `onOver` how it ended, `account` is drawn in the result.
+ * run began, `onOver` how it ended or where it was left, `account` is drawn in
+ * the result.
  */
 export function JailooRun({
   t,
   models,
   number,
+  pointsWord,
   best,
   exit,
   account,
@@ -65,6 +77,8 @@ export function JailooRun({
   /** The address of jailoo.glb. */
   models: string;
   number: (n: number) => string;
+  /** «очко», «очка», «очков». */
+  pointsWord: (n: number) => string;
   best: number;
   exit: (className: string, children: ReactNode) => ReactNode;
   account?: ReactNode;
@@ -86,7 +100,7 @@ export function JailooRun({
   const [powers, setPowers] = useState("");
   const [result, setResult] = useState<(Result & { record: boolean }) | null>(null);
   const [count, setCount] = useState(0);
-  const [sound, setSound] = useState(() => localStorage.getItem("tourricon:game-sound") !== "off");
+  const [sound, setSound] = useState(soundChoice);
   const latest = useRef({ onStart, onOver, best, number });
   latest.current = { onStart, onOver, best, number };
 
@@ -113,7 +127,10 @@ export function JailooRun({
         setPowers(active);
       },
       place: (k: PlaceKey) => setPlace(k),
-      paused: () => setPhase("paused"),
+      paused() {
+        setCount(0);
+        setPhase("paused");
+      },
       over(r: Result) {
         setResult({ ...r, record: r.score > latest.current.best });
         setPowers("");
@@ -136,6 +153,9 @@ export function JailooRun({
     return () => {
       here = false;
       game.current = null;
+      // Left in the middle of a run: its points count too.
+      const left = g.unfinished();
+      if (left) latest.current.onOver(left);
       g.dispose();
     };
   }, [models, tries]);
@@ -143,7 +163,7 @@ export function JailooRun({
   useEffect(() => {
     game.current?.setSound(sound);
     try {
-      localStorage.setItem("tourricon:game-sound", sound ? "on" : "off");
+      localStorage.setItem(SOUND, sound ? "on" : "off");
     } catch {
       // A browser without storage: the choice lives as long as the page.
     }
@@ -152,6 +172,9 @@ export function JailooRun({
   const start = useCallback(() => {
     setResult(null);
     setPlace("jailoo");
+    // «Ещё раз» from a pause: the points of the run before it count.
+    const left = game.current?.unfinished();
+    if (left) latest.current.onOver(left);
     latest.current.onStart();
     game.current?.start(Math.floor(Math.random() * 2 ** 31));
     setPhase("running");
@@ -372,7 +395,7 @@ export function JailooRun({
             <h2>{result.record ? t.newBest : t.over}</h2>
             <p className="game-total" data-testid="game-total">
               {number(result.score)}
-              <small>{t.score}</small>
+              <small>{pointsWord(result.score)}</small>
             </p>
             <ul className="game-facts">
               <li>

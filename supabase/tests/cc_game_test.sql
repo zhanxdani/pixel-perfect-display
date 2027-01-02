@@ -134,6 +134,8 @@ select pg_temp.check(pg_temp.lie(60, pg_temp.metres(60), 10, pg_temp.metres(60) 
 select pg_temp.check(pg_temp.lie(60, -5, 0, 0, 60) = 'game_score_invalid' and pg_temp.lie(60, 0, 0, 0, 0) is null,
   'a negative way; a run that ended at once is a run');
 select pg_temp.check(pg_temp.total(2) = 1, 'none of them gave experience');
+-- A start that reached the database late: the horse did not wait for it.
+select pg_temp.check(pg_temp.lie(20, pg_temp.metres(70), 5, pg_temp.metres(70) + 50, 70) is null, 'the word of the start came 50 seconds late: the run counts');
 
 -- ---------- the limit of the day ----------
 select pg_temp.check((pg_temp.ride(600, 800) ->> 'today_xp')::int = 10 and pg_temp.total(2) = 10, 'no more than 10 a day');

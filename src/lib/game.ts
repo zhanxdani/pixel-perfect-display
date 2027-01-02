@@ -39,13 +39,21 @@ export function useMyGame(enabled = true) {
   });
 }
 
-/** Opens a run; once more after a blink of the network. The answer is the run's id. */
-export const startRun = () =>
-  rpc<string>("game_start", { p_game: GAME }).catch(async (e: unknown) => {
-    if (refused(e)) throw e;
-    await new Promise((go) => setTimeout(go, 1500));
-    return rpc<string>("game_start", { p_game: GAME });
-  });
+/** Seconds before asking again. The database takes a start that came up to a minute late. */
+const AGAIN = [1.5, 3, 6, 12, 20];
+
+/** Opens a run, the horse does not wait for it. The answer is the run's id. */
+export async function startRun(): Promise<string> {
+  for (const wait of AGAIN) {
+    try {
+      return await rpc<string>("game_start", { p_game: GAME });
+    } catch (e) {
+      if (refused(e)) throw e;
+      await new Promise((go) => setTimeout(go, wait * 1000));
+    }
+  }
+  return rpc<string>("game_start", { p_game: GAME });
+}
 
 export const finishRun = (run: string, r: Result) =>
   rpc<GameAnswer>("game_finish", {

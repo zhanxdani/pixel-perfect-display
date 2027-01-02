@@ -4,7 +4,16 @@ import { useCallback, useRef, useState, type ReactNode } from "react";
 import models from "@/assets/game/jailoo.glb?url";
 import { JailooRun } from "@/components/game/JailooRun";
 import type { Result } from "@/components/game/engine/game";
-import { formatNumberIn, localePath, routeTo, useLang, useT } from "@/i18n";
+import {
+  count,
+  formatNumberIn,
+  localePath,
+  pluralWord,
+  routeTo,
+  UNITS,
+  useLang,
+  useT,
+} from "@/i18n";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/lib/auth";
 import {
@@ -84,6 +93,7 @@ export function GameScreen() {
       t={t}
       models={models}
       number={number}
+      pointsWord={(n) => pluralWord(lang, n, UNITS.point)}
       best={best}
       onStart={onStart}
       onOver={onOver}
@@ -121,7 +131,7 @@ function Account({ sent, number }: { sent: Sent; number: (n: number) => string }
   if (sent.state === "guest")
     return box(
       <>
-        <span>{xpOn ? t.signIn : t.signInSaved}</span>
+        <span>{t.signIn}</span>
         <Link
           to={routeTo(lang, "/login")}
           search={{ redirect: localePath(lang, "/game") }}
@@ -155,7 +165,9 @@ function Account({ sent, number }: { sent: Sent; number: (n: number) => string }
       <div className="game-bar" aria-hidden>
         <i style={{ width: `${Math.min(100, (today_xp / day_xp) * 100)}%` }} />
       </div>
-      <small>{today_xp >= day_xp ? t.full : t.toNext.replace("{n}", number(left))}</small>
+      <small>
+        {today_xp >= day_xp ? t.full : t.toNext.replace("{points}", count(lang, left, UNITS.point))}
+      </small>
     </>,
   );
 }
