@@ -81,6 +81,7 @@ export type StaticPage =
   | "contests"
   | "tutorials"
   | "guides"
+  | "game"
   | "quiz"
   | "battle"
   | "hotels"

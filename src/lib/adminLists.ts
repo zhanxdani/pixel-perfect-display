@@ -39,5 +39,6 @@ export const XP_SOURCES = [
   "invite",
   "group_trip",
   "backfill",
+  "game",
 ] as const;
 export type XpSource = (typeof XP_SOURCES)[number];

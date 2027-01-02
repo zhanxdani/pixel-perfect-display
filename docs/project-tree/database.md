@@ -10,9 +10,9 @@ Postgres в Supabase. Почти всё идёт через функции ба�
 
 Вся бизнес-логика Tourricon живёт в Postgres на Supabase: правила, права и уведомления проверяют функции и триггеры, а сайт и приложения только вызывают их. База одна на сайт, iPhone и Android.
 
-- Точный счёт в схеме public: 160 таблиц, 0 представлений, 962 функции. Из функций 80 триггерных, остальные 882 описаны в `types.ts`. Перегруженных имён нет.
-- 835 функций объявлены security definer, у каждой задан `search_path`. 262 функции начинаются с «_» и считаются внутренними.
-- Триггеров 103. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 160 таблицах, у 100 из них политик нет: API их не видит, работа идёт только через функции.
+- Точный счёт в схеме public: 161 таблица, 0 представлений, 991 функция. Из функций 85 триггерных, остальные 906 описаны в `types.ts`. Перегруженных имён нет.
+- 860 функций объявлены security definer, у каждой задан `search_path`. 282 функции начинаются с «_» и считаются внутренними.
+- Триггеров 109. Политик RLS 90 в public и 34 на storage.objects. RLS включён на всех 161 таблице, у 101 из них политик нет: API их не видит, работа идёт только через функции.
 - Как считали: в отдельном локальном Postgres 16 собрали базу из `e2e/db/bootstrap.sql` и всех миграций (порядок даёт `e2e/support/migrations.mjs`) и сосчитали объекты по системному каталогу. Имена таблиц и функций совпали с `types.ts`.
 - Какие флаги включены и какие миграции применены, знает только рабочая база: таблицы `site_flags` и `cc_migration_marks`.
 - Сайт вызывает функции через rpc() из `src/lib/rpc.ts`: имя и аргументы сверяются с `types.ts` при сборке. Часть вызовов идёт мимо него через `untypedSupabase`.
@@ -48,9 +48,9 @@ Supabase открывает каждую новую таблицу и функц
 - В `supabase/migrations` 127 файлов: 111 с меткой _cc_ в имени и 16 первых с именами Lovable. В `drizzle/migrations` 42 файла, это замороженный архив.
 - Всего 169 файлов, но 11 файлов архива слово в слово повторяют файлы из `supabase/migrations`. Для сборки с нуля нужны 158.
 - Порядок сборки с нуля печатает `e2e/support/migrations.mjs`: файлы Supabase идут по времени в имени, архив по времени из `drizzle/migrations/meta/_journal.json`.
-- 44 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
+- 54 миграции записывают своё имя в таблицу `cc_migration_marks`. Остальные 83 перечислены в закрытом списке `scripts/migration-marks-unmarked.txt`.
 - Перед выкладкой Deploy проверяет отметки в рабочей базе и без любой из них останавливается: секрет `SUPABASE_SERVICE_ROLE_KEY` в GitHub задан. `MIGRATIONS_WITHOUT_KEY`: skip в `deploy.yml` — только на случай, если секрета не станет.
-- В `types.ts` 13 114 строк, 160 таблиц и 882 функции. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
+- В `types.ts` 13 282 строки, 161 таблица и 906 функций. Checks запускает `gen-types.sh` --check и падает, если файл отстал.
 
 - **Код:** `supabase/migrations/20261129223000_cc_migration_marks.sql`, `drizzle/migrations/meta/_journal.json`, `e2e/support/migrations.mjs`, `scripts/migration-marks.mjs`, `scripts/migration-marks-guard.mjs`, `scripts/migrations-applied.mjs`, `scripts/gen-types.sh`, `src/integrations/supabase/types.ts`
 - **Таблицы:** `cc_migration_marks`
@@ -378,20 +378,21 @@ Supabase открывает каждую новую таблицу и функц
 Опыт начисляется за поездки, отзывы, конкурсы, приглашения и подтверждённые походы. Участники «Батла областей» приносят этим опытом очки своей области.
 
 - Весь опыт проходит через `xp_award()` и `_xp_apply()`: строка в `xp_ledger`, новый итог в `traveller_xp`, событие в `xp_events`. Журнал видят только модераторы и администраторы.
-- Шесть лиг по общему опыту: Бронза 0, Серебро 300, Золото 1000, Платина 2500, Алмаз 5000, «Легенда Тянь-Шаня» 10 000. Правил 25, достижений 24.
+- Шесть лиг по общему опыту: Бронза 0, Серебро 300, Золото 1000, Платина 2500, Алмаз 5000, «Легенда Тянь-Шаня» 10 000. Правил 27, достижений 24.
 - Отметка организатора даёт опыт сразу. Отметка самого туриста — через 7 дней, если организатор её не оспорил (`xp_award_due` раз в час).
 - Заявка на поход (`xp_claims`) с фото проверяется модератором: до 3 ждущих и до 5 за 7 дней, аккаунт старше 7 дней.
 - Областей батла 9. Очки области — сумма 50 лучших участников, область можно сменить раз в сезон.
 - Опыт превращает в очки батла триггер на `xp_ledger`. Сезоны закрывает `battle_close_seasons()` раз в час, обгоны ищет `battle_track_places()` раз в минуту.
 - Модератор меняет опыт до 500 за раз и 2000 в сутки, не себе. У администратора предела нет.
+- Забеги игры «Галоп по джайлоо» лежат в `game_runs`. Опыт за них идёт с пределом дня и не идёт в батл: это условие триггера на журнале.
 
 - **Код:** `supabase/migrations/20261206100000_cc_xp_core.sql`, `supabase/migrations/20261207130000_cc_xp_auto.sql`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/migrations/20261207160000_cc_battle.sql`, `supabase/migrations/20261207210000_cc_battle_feed.sql`, `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`, `src/lib/xp.ts`, `src/lib/battle.ts`
-- **Таблицы:** `traveller_xp`, `xp_ledger`, `xp_rules`, `xp_leagues`, `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_booking_completions`, `xp_claims`, `xp_claim_photos`, `xp_events`, `xp_place_tags`, `xp_restrictions`, `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_members`, `battle_season_results`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`
-- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`
+- **Таблицы:** `traveller_xp`, `xp_ledger`, `xp_rules`, `xp_leagues`, `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_booking_completions`, `xp_claims`, `xp_claim_photos`, `xp_events`, `xp_place_tags`, `xp_restrictions`, `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_members`, `battle_season_results`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`, `game_runs`
+- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`, `my_game`, `game_start`, `game_finish`
 - **Edge-функции:** `telegram-notify`, `push-notify`
 - **Флаг:** battle, battle_nav, xp_claims, league_discounts
 - **Приложения:** Батл, опыт и заявки на походы родные на iPhone и Android.
-- **Подробно:** `docs/xp.md`, `docs/xp-claims.md`, `docs/battle.md`
+- **Подробно:** `docs/xp.md`, `docs/xp-claims.md`, `docs/battle.md`, `docs/game.md`
 - **Тесты:** `supabase/tests/cc_xp_core_test.sql`, `supabase/tests/cc_xp_auto_test.sql`, `supabase/tests/cc_xp_claims_test.sql`, `supabase/tests/cc_battle_test.sql`, `supabase/tests/cc_battle_feed_test.sql`, `supabase/tests/cc_xp_invites_notify_test.sql`
 
 ### Данные: билет и паспорт
@@ -439,8 +440,8 @@ Supabase открывает каждую новую таблицу и функц
 
 То, чем команда управляет без выкладки: выключатели и флаги новых функций, фон и тексты главной, превью ссылки, страница «О нас», видеоуроки и статьи «В походе».
 
-- В `site_flags` 17 ключей: 4 выключателя сайта (shop, `shop_rent`, `investors_link`, `agents_credit`) и 13 флагов выкатки.
-- Выключатель читают по `is_on`. Флаг выкатки — по audience: off, staff, percent, all, и по языкам. По миграциям все 13 флагов выключены.
+- В `site_flags` 18 ключей: 4 выключателя сайта (shop, `shop_rent`, `investors_link`, `agents_credit`) и 14 флагов выкатки.
+- Выключатель читают по `is_on`. Флаг выкатки — по audience: off, staff, percent, all, и по языкам. По миграциям все 14 флагов выключены.
 - Долю посетителей решает страница. Функция базы при percent пропускает всех, при staff проверяет роль.
 - `site_flag`(ключ) годится только для четырёх выключателей: для незнакомого ключа она отвечает true.
 - Не прочитались — это не «выключено»: сайт держит последние известные и спрашивает снова (`src/lib/siteFlags.ts`).

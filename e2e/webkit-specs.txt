@@ -80,3 +80,6 @@ checkin.spec.ts
 android-app.spec.ts
 # The first load (docs/i18n.md, «Что загружается»): Safari never asks again for a file that failed.
 first-load.spec.ts
+
+# «Галоп по джайлоо» (docs/game.md): WebGL, the whole screen, the points in the account.
+game.spec.ts
