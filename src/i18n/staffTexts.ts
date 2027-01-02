@@ -202,6 +202,7 @@ const staffTexts = {
         invite: "Приглашение",
         group_trip: "Поездка вместе",
         backfill: "Задним числом",
+        game: "Игра",
       },
       reasons: {
         community_help: "Помощь сообществу",
@@ -389,6 +390,8 @@ const staffTexts = {
           moderator_daily_max: "Модератор: в сутки на все действия, не больше",
           tourist_mark_delay_days: "Отметка туриста «состоялся»: опыт через, дней",
           battle_top_per_region: "Батл: сколько лучших идут в очки области",
+          game_points_per_xp: "Игра: очков за 1 XP (0 — без опыта)",
+          game_xp_per_day: "Игра: опыта в день, не больше",
         } as Record<string, string>,
         params: {
           min_days: "от дней",
@@ -2210,6 +2213,7 @@ const staffTexts = {
             hotels:
               "Раздел «Отели» (в разработке: пока только «Отельный бизнес» для владельцев жилья)",
             hike_guides: "Страница «В походе» на сайте (/guides)",
+            game: "Игра «Галоп по джайлоо» (/game)",
             android_app:
               "Страница приложения для Android (/app), ссылка внизу сайта и карточка на телефонах",
           },
