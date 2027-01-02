@@ -2,13 +2,14 @@ import {
   ArrowUpDown,
   LayoutGrid,
   List,
+  Loader2,
   Map as MapIcon,
   Search,
   SlidersHorizontal,
-  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Bone } from "@/components/Skeletons";
 import { TourCatalogCard, type PhoneCardLayout } from "@/components/tours/TourCatalogCard";
@@ -21,7 +22,6 @@ import {
 } from "@/components/tours/catalog/CatalogFilters";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
 import { WorldWhere } from "@/components/tours/catalog/WorldFilters";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { count, refName, UNITS, useLang, useT } from "@/i18n";
 import { trackCatalogFilter, trackCatalogView, trackTourCardClick } from "@/lib/analytics";
 import {
@@ -47,6 +47,7 @@ import {
   type CatalogCategory,
   type CatalogTour,
 } from "@/lib/tours";
+import { loadOptional, reloadForPart } from "@/lib/staleBuild";
 import { cn } from "@/lib/utils";
 import { useFeatured } from "@/lib/featured";
 import { isWorldCategory } from "@/lib/world";
@@ -120,7 +121,10 @@ export function CatalogPage({
   // «Популярные»: «Популярное» and the 👍 counts (get_featured).
   const featured = useFeatured();
   const [view, setView] = usePhoneView();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const { FilterSheet, sheetOpen, setSheetOpen, openSheet, opening } = useFilterSheet(
+    view,
+    t.filtersFailed,
+  );
 
   // The tours for the text, best first (the order stays unless another is
   // chosen); not searched yet — nothing rather than tours that do not fit.
@@ -174,7 +178,8 @@ export function CatalogPage({
         </label>
         <FiltersButton
           count={filterCount}
-          onClick={() => setSheetOpen(true)}
+          busy={opening}
+          onClick={openSheet}
           className="h-12 w-12 rounded-[14px] lg:hidden"
         />
       </div>
@@ -266,67 +271,77 @@ export function CatalogPage({
         world={!!world}
         filterCount={filterCount}
         total={visible.length}
-        onFilters={() => setSheetOpen(true)}
+        opening={opening}
+        onFilters={openSheet}
         onView={setView}
       />
 
-      <Drawer open={sheetOpen} onOpenChange={setSheetOpen} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[94dvh] rounded-t-[24px] border-0 bg-card lg:hidden">
-          <div className="flex h-[52px] items-center justify-between border-b border-border pl-1 pr-2">
-            <button
-              type="button"
-              aria-label={t.close}
-              onClick={() => setSheetOpen(false)}
-              className="flex h-11 w-11 items-center justify-center text-foreground"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <DrawerTitle className="text-[17px] font-extrabold">{t.filters}</DrawerTitle>
-            <button
-              type="button"
-              onClick={() => set(clearAll(), ["all", "reset"])}
-              className="h-11 px-3 text-[14px] font-bold text-primary disabled:text-muted-foreground"
-              disabled={filterCount === 0}
-            >
-              {t.resetAll}
-            </button>
-          </div>
-          <DrawerDescription className="sr-only">{t.whereHint}</DrawerDescription>
-          <div className="overflow-y-auto overscroll-contain px-5 pb-4 pt-4">
-            <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
-          </div>
-          <div className="border-t border-border px-5 pb-[calc(16px+var(--safe-bottom))] pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSheetOpen(false);
-                if (regionsView) setView("list");
-              }}
-              className={cn(
-                "flex h-[52px] w-full items-center justify-center rounded-[14px] text-[16px] font-extrabold text-primary-foreground transition-colors duration-150",
-                facets.total > 0
-                  ? "bg-primary shadow-[0_4px_12px_rgb(15_110_116/0.3)] hover:bg-primary/90"
-                  : "bg-muted-foreground",
-              )}
-            >
-              {facets.total > 0
-                ? t.showTours.replace("{tours}", count(lang, facets.total, UNITS.tour))
-                : t.nothingFound}
-            </button>
-          </div>
-        </DrawerContent>
-      </Drawer>
+      {FilterSheet ? (
+        <FilterSheet
+          {...filterProps}
+          facets={facets}
+          prices={prices}
+          world={world}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          filterCount={filterCount}
+          onShow={() => {
+            setSheetOpen(false);
+            if (regionsView) setView("list");
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+const loadFilterSheet = () =>
+  loadOptional(() => import("@/components/tours/catalog/FilterSheet")).then((m) => m.FilterSheet);
+
+/**
+ * The phone's filter sheet, not in the page's first load (docs/seo.md,
+ * «Скорость»): it comes by itself once the page is up, or at the tap. Not
+ * loaded by the tap either — a new page if the site answers, else the catalog
+ * stays and says so. Gone to another view meanwhile — the sheet does not open.
+ */
+function useFilterSheet(view: PhoneView, failed: string) {
+  const [FilterSheet, setFilterSheet] = useState<Awaited<
+    ReturnType<typeof loadFilterSheet>
+  > | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    loadFilterSheet().then(
+      (sheet) => setFilterSheet(() => sheet),
+      () => {},
+    );
+  }, []);
+  useEffect(() => setSheetOpen(false), [view]);
+  const openSheet = () => {
+    setSheetOpen(true);
+    if (FilterSheet || sheetOpen) return;
+    loadFilterSheet().then(
+      (sheet) => setFilterSheet(() => sheet),
+      async () => {
+        if (await reloadForPart()) return;
+        setSheetOpen(false);
+        toast.error(failed, { id: "catalog-filters" });
+      },
+    );
+  };
+  return { FilterSheet, sheetOpen, setSheetOpen, openSheet, opening: sheetOpen && !FilterSheet };
 }
 
 /** The filters button: an icon with how many filters are on. */
 function FiltersButton({
   count: n,
+  busy,
   onClick,
   className,
 }: {
   count: number;
+  /** Tapped, and the sheet is still loading. */
+  busy: boolean;
   onClick: () => void;
   className?: string;
 }) {
@@ -336,6 +351,7 @@ function FiltersButton({
       type="button"
       onClick={onClick}
       aria-label={n > 0 ? `${t.filters}: ${n}` : t.filters}
+      aria-busy={busy}
       className={cn(
         "relative flex shrink-0 items-center justify-center border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
         n > 0
@@ -344,7 +360,7 @@ function FiltersButton({
         className,
       )}
     >
-      <SlidersHorizontal className="h-5 w-5" />
+      <FiltersIcon busy={busy} className="h-5 w-5" />
       {n > 0 ? (
         <span
           aria-hidden
@@ -354,6 +370,14 @@ function FiltersButton({
         </span>
       ) : null}
     </button>
+  );
+}
+
+function FiltersIcon({ busy, className }: { busy: boolean; className: string }) {
+  return busy ? (
+    <Loader2 className={cn("animate-spin", className)} />
+  ) : (
+    <SlidersHorizontal className={className} />
   );
 }
 
@@ -682,6 +706,7 @@ function PhoneBar({
   world,
   filterCount,
   total,
+  opening,
   onFilters,
   onView,
 }: {
@@ -690,6 +715,8 @@ function PhoneBar({
   world: boolean;
   filterCount: number;
   total: number;
+  /** «Фильтры» tapped, and the sheet is still loading. */
+  opening: boolean;
   onFilters: () => void;
   onView: (v: PhoneView) => void;
 }) {
@@ -712,9 +739,10 @@ function PhoneBar({
       <button
         type="button"
         onClick={onFilters}
+        aria-busy={opening}
         className={cn(item, "text-foreground hover:bg-muted")}
       >
-        <SlidersHorizontal className="h-[18px] w-[18px]" />
+        <FiltersIcon busy={opening} className="h-[18px] w-[18px]" />
         {t.filters}
         {filterCount > 0 ? (
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground">

@@ -1100,6 +1100,7 @@ export const ky: Dict = {
     /** A tour marked in /admin/featured (docs/top-picks.md). */
     topPick: "Топ тандоо",
     filters: "Чыпкалар",
+    filtersFailed: "Чыпкалар жүктөлгөн жок. Интернетти текшерип, кайра басыңыз.",
     resetAll: "Баарын тазалоо",
     showTours: "{tours} көрсөтүү",
     nothingFound: "Эч нерсе табылган жок",

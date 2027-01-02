@@ -1538,6 +1538,7 @@ export const ru = {
     topPick: "Топ-выбор",
     /** The catalog's filters (docs/catalog.md). */
     filters: "Фильтры",
+    filtersFailed: "Фильтры не загрузились. Проверьте интернет и нажмите ещё раз.",
     resetAll: "Сбросить всё",
     showTours: "Показать {tours}",
     nothingFound: "Ничего не найдено",
