@@ -18,6 +18,11 @@ window.__e2eReject = function (message, name) {
   if (name) error.name = name;
   Promise.reject(error);
 };
+window.__e2eThrowTwice = function (message, wrapper, plain) {
+  var reason = plain ? { code: "P0001", message: message } : new Error(message);
+  setTimeout(function () { throw new Error(wrapper, { cause: reason }); });
+  setTimeout(function () { throw reason; });
+};
 `;
 
 /**
@@ -162,6 +167,88 @@ test("the home page with a review written late in the UTC day hydrates without a
   } finally {
     sql(`update public.reviews set created_at = '${was}' where booking_id = '${review}'`);
   }
+});
+
+test("an error React wrapped in its own words is reported as what it is, once", async ({
+  page,
+}) => {
+  // React tells of an error it drew the page again after (#422, #423, #520) in
+  // words of its own; what happened is its cause.
+  const built =
+    "Minified React error #520; visit https://react.dev/errors/520 for the full message";
+  const dev =
+    "There was an error while hydrating but React was able to recover by instead client rendering the entire root.";
+  // The last one: a refusal of the database is a plain object (src/lib/rpc.ts).
+  for (const [wrapper, plain] of [
+    [built, false],
+    [dev, false],
+    [built, true],
+  ] as const) {
+    const mark = markOf("wrapped");
+    await openWithHelpers(page, "/about");
+    await page.evaluate(
+      ([m, w, p]) =>
+        (
+          window as unknown as { __e2eThrowTwice: (m: string, w: string, p: boolean) => void }
+        ).__e2eThrowTwice(m, w, p),
+      [mark, wrapper, plain] as const,
+    );
+    await expect.poll(() => rowsWith(mark).length, { timeout: 10_000 }).toBe(1);
+    // A later report has landed: another one of the same error would have too.
+    const after = markOf("after");
+    await throwIn(page, after);
+    await expect.poll(() => rowsWith(after).length, { timeout: 10_000 }).toBe(1);
+    expect(rowsWith(mark).map((row) => row.message)).toEqual([
+      `${plain ? "P0001" : "Error"}: ${mark}`,
+    ]);
+  }
+  expect(
+    sql(`select count(*) from public.app_errors
+         where source = 'client' and message ~ '#520|able to recover'`),
+  ).toBe("0");
+});
+
+/** What the log holds about /about, without the report the test sent itself. */
+async function aboutRowsBut(page: Page, what: string) {
+  await page.route(`${APP_URL}${HELPERS}`, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: HELPERS_JS }),
+  );
+  await page.addScriptTag({ url: HELPERS });
+  // A later report has landed: the ones sent before it would have too.
+  const after = markOf(what);
+  await throwIn(page, after);
+  await expect.poll(() => rowsWith(after).length, { timeout: 10_000 }).toBe(1);
+  return JSON.parse(
+    sql(`select coalesce(json_agg(message order by id), '[]') from public.app_errors
+         where source = 'client' and path = '/about' and message not like '%${after}%'`),
+  ) as string[];
+}
+
+test("a page's file went with an old build: the tab is taken anew, nothing in the log", async ({
+  page,
+}) => {
+  let asked = 0;
+  await page.route(/\/AboutPage\.tsx/, (route) =>
+    ++asked === 1 ? route.fulfill({ status: 404, body: "" }) : route.fallback(),
+  );
+  await page.goto("/about");
+  await expect.poll(() => asked).toBeGreaterThan(1);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Открываем Кыргызстан");
+  expect(await aboutRowsBut(page, "old-build")).toEqual([]);
+});
+
+test("a page's file is missing after the reload too: a fault of the site, in the log once", async ({
+  page,
+}) => {
+  await page.route(/\/AboutPage\.tsx/, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "Страница не загрузилась" })).toBeVisible({
+    timeout: 20_000,
+  });
+  const rows = await aboutRowsBut(page, "missing");
+  expect(rows).toHaveLength(1);
+  // The browser's own words, not React's or the router's.
+  expect(rows[0]).toMatch(/dynamically imported module|Importing a module script failed/);
 });
 
 test("an unhandled rejection is reported too", async ({ page }) => {

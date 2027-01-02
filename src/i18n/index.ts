@@ -52,9 +52,7 @@ export function loadDictionary(lang: SiteLang): Promise<Dict> {
   const have = loaded[lang];
   if (have) return Promise.resolve(have);
   return (loading[lang] ??= FILES[lang]()
-    .then((m: { default: Dict } | undefined) => {
-      // Vite gives no module when the page is being reloaded for it (watchForNewBuild).
-      if (!m) return new Promise<never>(() => undefined);
+    .then((m) => {
       addDictionary(lang, m.default);
       return m.default;
     })

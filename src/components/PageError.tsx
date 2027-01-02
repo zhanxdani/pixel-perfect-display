@@ -1,9 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
+import { PageLoader } from "@/components/RamLoader";
 import { routeTo, useLang, useT } from "@/i18n";
 import { reportError } from "@/lib/errorReport";
-import { isStaleBuildError, reloadForNewBuild } from "@/lib/staleBuild";
+import { isReloading, isStaleBuildError, reloadForNewBuild } from "@/lib/staleBuild";
+
+/** A reload that has not come by then did not work: the error is shown after all. */
+const RELOAD_WAIT_MS = 10_000;
 
 /**
  * A page that failed to load or draw: the site's own error page in the page's
@@ -20,14 +24,26 @@ export function PageError({ error, reset }: { error: unknown; reset: () => void 
   const text = t.common.pageError;
   // The page's code is gone after a deploy: the new version loads on a reload.
   const stale = isStaleBuildError(error);
-  // The error log (docs/errors.md); a stale build, offline and the like are left out there.
   // On the server effects do not run: the page drawn with this error is reported here.
   if (typeof window === "undefined") reportError(error);
-  useEffect(() => reportError(error), [error]);
+  // The new version is on its way: the page's loader, not the error for a moment.
+  const [reloading, setReloading] = useState(() => stale && isReloading());
   useEffect(() => {
+    // The error log (docs/errors.md); offline and the like are left out there.
     // Offline it is not a new build: the reload would only show the browser's «no network».
-    if (stale && window.navigator.onLine !== false) reloadForNewBuild();
-  }, [stale]);
+    if (!stale || window.navigator.onLine === false) return reportError(error);
+    if (isReloading()) return;
+    if (reloadForNewBuild()) setReloading(true);
+    // Just taken anew, and the file still does not come: the site lacks it.
+    else reportError(error, { lasting: true });
+  }, [error, stale]);
+  useEffect(() => {
+    if (!reloading) return;
+    const late = setTimeout(() => setReloading(false), RELOAD_WAIT_MS);
+    return () => clearTimeout(late);
+  }, [reloading]);
+
+  if (reloading) return <PageLoader />;
 
   return (
     <div className="container-page flex min-h-[70vh] flex-col justify-center py-24">

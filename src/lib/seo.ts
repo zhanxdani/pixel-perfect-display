@@ -65,13 +65,12 @@ let staffTexts: StaffTexts | undefined;
  * tick) would jump back for that moment.
  */
 export const staffHead = (title: (texts: StaffTexts) => string) => () => {
-  // No module: the page is being reloaded for it (watchForNewBuild).
   const head = () => ({
     meta: [...(staffTexts ? [{ title: title(staffTexts) }] : []), noindex()],
   });
   if (staffTexts) return head();
-  return import("@/i18n/staffTexts").then((m: { default: StaffTexts } | undefined) => {
-    staffTexts = m?.default;
+  return import("@/i18n/staffTexts").then((m) => {
+    staffTexts = m.default;
     return head();
   });
 };
