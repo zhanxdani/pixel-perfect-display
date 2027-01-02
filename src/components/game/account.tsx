@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Gamepad2 } from "lucide-react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import {
   count,
@@ -96,6 +97,7 @@ export function useGameAccount<R extends Score>(
   );
 
   const another: GameId = game === "jailoo" ? "otara" : "jailoo";
+  const { title: name } = another === "otara" ? t.otara : t.game;
   return {
     best,
     number,
@@ -110,8 +112,12 @@ export function useGameAccount<R extends Score>(
     ),
     /** The way to the other game. */
     other: (className: string) => (
-      <Link to={routeTo(lang, GAME_PATHS[another])} className={className}>
-        {(another === "otara" ? t.otara : t.game).title}
+      <Link
+        to={routeTo(lang, GAME_PATHS[another])}
+        className={className}
+        aria-label={t.game.other.replace("{name}", name)}
+      >
+        <Gamepad2 aria-hidden /> {name}
       </Link>
     ),
   };

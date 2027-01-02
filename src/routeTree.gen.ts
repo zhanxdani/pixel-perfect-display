@@ -20,7 +20,6 @@ import { Route as EsimRouteImport } from './routes/esim'
 import { Route as ForOrganizersRouteImport } from './routes/for-organizers'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GRouteImport } from './routes/g'
-import { Route as GameRouteImport } from './routes/game'
 import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as HotelBusinessRouteImport } from './routes/hotel-business'
 import { Route as HotelCabinetRouteImport } from './routes/hotel-cabinet'
@@ -102,7 +101,6 @@ import { Route as EnDeleteAccountRouteImport } from './routes/en.delete-account'
 import { Route as EnEsimRouteImport } from './routes/en.esim'
 import { Route as EnForOrganizersRouteImport } from './routes/en.for-organizers'
 import { Route as EnForgotPasswordRouteImport } from './routes/en.forgot-password'
-import { Route as EnGameRouteImport } from './routes/en.game'
 import { Route as EnGuidesRouteImport } from './routes/en.guides'
 import { Route as EnHotelBusinessRouteImport } from './routes/en.hotel-business'
 import { Route as EnInvestorsRouteImport } from './routes/en.investors'
@@ -115,7 +113,8 @@ import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as EnTicketsRouteImport } from './routes/en.tickets'
 import { Route as EnTutorialsRouteImport } from './routes/en.tutorials'
-import { Route as GameOtaraRouteImport } from './routes/game_.otara'
+import { Route as GameIndexRouteImport } from './routes/game.index'
+import { Route as GameOtaraRouteImport } from './routes/game.otara'
 import { Route as HotelsIndexRouteImport } from './routes/hotels.index'
 import { Route as HotelsSlugRouteImport } from './routes/hotels.$slug'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
@@ -127,7 +126,6 @@ import { Route as KyDeleteAccountRouteImport } from './routes/ky.delete-account'
 import { Route as KyEsimRouteImport } from './routes/ky.esim'
 import { Route as KyForOrganizersRouteImport } from './routes/ky.for-organizers'
 import { Route as KyForgotPasswordRouteImport } from './routes/ky.forgot-password'
-import { Route as KyGameRouteImport } from './routes/ky.game'
 import { Route as KyGuidesRouteImport } from './routes/ky.guides'
 import { Route as KyHotelBusinessRouteImport } from './routes/ky.hotel-business'
 import { Route as KyInvestorsRouteImport } from './routes/ky.investors'
@@ -185,7 +183,8 @@ import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
 import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
-import { Route as EnGameOtaraRouteImport } from './routes/en.game_.otara'
+import { Route as EnGameIndexRouteImport } from './routes/en.game.index'
+import { Route as EnGameOtaraRouteImport } from './routes/en.game.otara'
 import { Route as EnHotelsIndexRouteImport } from './routes/en.hotels.index'
 import { Route as EnHotelsSlugRouteImport } from './routes/en.hotels.$slug'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
@@ -214,7 +213,8 @@ import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
 import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
-import { Route as KyGameOtaraRouteImport } from './routes/ky.game_.otara'
+import { Route as KyGameIndexRouteImport } from './routes/ky.game.index'
+import { Route as KyGameOtaraRouteImport } from './routes/ky.game.otara'
 import { Route as KyHotelsIndexRouteImport } from './routes/ky.hotels.index'
 import { Route as KyHotelsSlugRouteImport } from './routes/ky.hotels.$slug'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
@@ -319,11 +319,6 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const GRoute = GRouteImport.update({
   id: '/g',
   path: '/g',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const GameRoute = GameRouteImport.update({
-  id: '/game',
-  path: '/game',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GuidesRoute = GuidesRouteImport.update({
@@ -731,11 +726,6 @@ const EnForgotPasswordRoute = EnForgotPasswordRouteImport.update({
   path: '/en/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EnGameRoute = EnGameRouteImport.update({
-  id: '/en/game',
-  path: '/en/game',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EnGuidesRoute = EnGuidesRouteImport.update({
   id: '/en/guides',
   path: '/en/guides',
@@ -796,8 +786,13 @@ const EnTutorialsRoute = EnTutorialsRouteImport.update({
   path: '/en/tutorials',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GameIndexRoute = GameIndexRouteImport.update({
+  id: '/game/',
+  path: '/game/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GameOtaraRoute = GameOtaraRouteImport.update({
-  id: '/game_/otara',
+  id: '/game/otara',
   path: '/game/otara',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -854,11 +849,6 @@ const KyForOrganizersRoute = KyForOrganizersRouteImport.update({
 const KyForgotPasswordRoute = KyForgotPasswordRouteImport.update({
   id: '/ky/forgot-password',
   path: '/ky/forgot-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const KyGameRoute = KyGameRouteImport.update({
-  id: '/ky/game',
-  path: '/ky/game',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyGuidesRoute = KyGuidesRouteImport.update({
@@ -1145,8 +1135,13 @@ const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
   path: '/en/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnGameIndexRoute = EnGameIndexRouteImport.update({
+  id: '/en/game/',
+  path: '/en/game/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnGameOtaraRoute = EnGameOtaraRouteImport.update({
-  id: '/en/game_/otara',
+  id: '/en/game/otara',
   path: '/en/game/otara',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -1290,8 +1285,13 @@ const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
   path: '/ky/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KyGameIndexRoute = KyGameIndexRouteImport.update({
+  id: '/ky/game/',
+  path: '/ky/game/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KyGameOtaraRoute = KyGameOtaraRouteImport.update({
-  id: '/ky/game_/otara',
+  id: '/ky/game/otara',
   path: '/ky/game/otara',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -1573,7 +1573,6 @@ export interface FileRoutesByFullPath {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
-  '/game': typeof GameRoute
   '/guides': typeof GuidesRoute
   '/hotel-business': typeof HotelBusinessRoute
   '/hotel-cabinet': typeof HotelCabinetRoute
@@ -1651,7 +1650,6 @@ export interface FileRoutesByFullPath {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
-  '/en/game': typeof EnGameRoute
   '/en/guides': typeof EnGuidesRoute
   '/en/hotel-business': typeof EnHotelBusinessRoute
   '/en/investors': typeof EnInvestorsRoute
@@ -1674,7 +1672,6 @@ export interface FileRoutesByFullPath {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
-  '/ky/game': typeof KyGameRoute
   '/ky/guides': typeof KyGuidesRoute
   '/ky/hotel-business': typeof KyHotelBusinessRoute
   '/ky/investors': typeof KyInvestorsRoute
@@ -1699,6 +1696,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/game/': typeof GameIndexRoute
   '/hotels/': typeof HotelsIndexRoute
   '/ky/': typeof KyIndexRoute
   '/partners/': typeof PartnersIndexRoute
@@ -1778,12 +1776,14 @@ export interface FileRoutesByFullPath {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
+  '/en/game/': typeof EnGameIndexRoute
   '/en/hotels/': typeof EnHotelsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/game/': typeof KyGameIndexRoute
   '/ky/hotels/': typeof KyHotelsIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
@@ -1828,7 +1828,6 @@ export interface FileRoutesByTo {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
-  '/game': typeof GameRoute
   '/guides': typeof GuidesRoute
   '/hotel-business': typeof HotelBusinessRoute
   '/hotel-cabinet': typeof HotelCabinetRoute
@@ -1905,7 +1904,6 @@ export interface FileRoutesByTo {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
-  '/en/game': typeof EnGameRoute
   '/en/guides': typeof EnGuidesRoute
   '/en/hotel-business': typeof EnHotelBusinessRoute
   '/en/investors': typeof EnInvestorsRoute
@@ -1927,7 +1925,6 @@ export interface FileRoutesByTo {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
-  '/ky/game': typeof KyGameRoute
   '/ky/guides': typeof KyGuidesRoute
   '/ky/hotel-business': typeof KyHotelBusinessRoute
   '/ky/investors': typeof KyInvestorsRoute
@@ -1952,6 +1949,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/contests': typeof ContestsIndexRoute
   '/en': typeof EnIndexRoute
+  '/game': typeof GameIndexRoute
   '/hotels': typeof HotelsIndexRoute
   '/ky': typeof KyIndexRoute
   '/partners': typeof PartnersIndexRoute
@@ -2031,12 +2029,14 @@ export interface FileRoutesByTo {
   '/admin/xp': typeof AdminXpIndexRoute
   '/en/account': typeof EnAccountIndexRoute
   '/en/contests': typeof EnContestsIndexRoute
+  '/en/game': typeof EnGameIndexRoute
   '/en/hotels': typeof EnHotelsIndexRoute
   '/en/partners': typeof EnPartnersIndexRoute
   '/en/shop': typeof EnShopIndexRoute
   '/en/tours': typeof EnToursIndexRoute
   '/ky/account': typeof KyAccountIndexRoute
   '/ky/contests': typeof KyContestsIndexRoute
+  '/ky/game': typeof KyGameIndexRoute
   '/ky/hotels': typeof KyHotelsIndexRoute
   '/ky/partners': typeof KyPartnersIndexRoute
   '/ky/shop': typeof KyShopIndexRoute
@@ -2083,7 +2083,6 @@ export interface FileRoutesById {
   '/for-organizers': typeof ForOrganizersRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/g': typeof GRoute
-  '/game': typeof GameRoute
   '/guides': typeof GuidesRoute
   '/hotel-business': typeof HotelBusinessRoute
   '/hotel-cabinet': typeof HotelCabinetRoute
@@ -2161,7 +2160,6 @@ export interface FileRoutesById {
   '/en/esim': typeof EnEsimRoute
   '/en/for-organizers': typeof EnForOrganizersRoute
   '/en/forgot-password': typeof EnForgotPasswordRoute
-  '/en/game': typeof EnGameRoute
   '/en/guides': typeof EnGuidesRoute
   '/en/hotel-business': typeof EnHotelBusinessRoute
   '/en/investors': typeof EnInvestorsRoute
@@ -2174,7 +2172,7 @@ export interface FileRoutesById {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
-  '/game_/otara': typeof GameOtaraRoute
+  '/game/otara': typeof GameOtaraRoute
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
@@ -2184,7 +2182,6 @@ export interface FileRoutesById {
   '/ky/esim': typeof KyEsimRoute
   '/ky/for-organizers': typeof KyForOrganizersRoute
   '/ky/forgot-password': typeof KyForgotPasswordRoute
-  '/ky/game': typeof KyGameRoute
   '/ky/guides': typeof KyGuidesRoute
   '/ky/hotel-business': typeof KyHotelBusinessRoute
   '/ky/investors': typeof KyInvestorsRoute
@@ -2210,6 +2207,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/contests/': typeof ContestsIndexRoute
   '/en/': typeof EnIndexRoute
+  '/game/': typeof GameIndexRoute
   '/hotels/': typeof HotelsIndexRoute
   '/ky/': typeof KyIndexRoute
   '/partners/': typeof PartnersIndexRoute
@@ -2241,7 +2239,7 @@ export interface FileRoutesById {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
-  '/en/game_/otara': typeof EnGameOtaraRoute
+  '/en/game/otara': typeof EnGameOtaraRoute
   '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
@@ -2264,7 +2262,7 @@ export interface FileRoutesById {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
-  '/ky/game_/otara': typeof KyGameOtaraRoute
+  '/ky/game/otara': typeof KyGameOtaraRoute
   '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
@@ -2289,12 +2287,14 @@ export interface FileRoutesById {
   '/admin/xp/': typeof AdminXpIndexRoute
   '/en/account/': typeof EnAccountIndexRoute
   '/en/contests/': typeof EnContestsIndexRoute
+  '/en/game/': typeof EnGameIndexRoute
   '/en/hotels/': typeof EnHotelsIndexRoute
   '/en/partners/': typeof EnPartnersIndexRoute
   '/en/shop/': typeof EnShopIndexRoute
   '/en/tours/': typeof EnToursIndexRoute
   '/ky/account/': typeof KyAccountIndexRoute
   '/ky/contests/': typeof KyContestsIndexRoute
+  '/ky/game/': typeof KyGameIndexRoute
   '/ky/hotels/': typeof KyHotelsIndexRoute
   '/ky/partners/': typeof KyPartnersIndexRoute
   '/ky/shop/': typeof KyShopIndexRoute
@@ -2343,7 +2343,6 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
-    | '/game'
     | '/guides'
     | '/hotel-business'
     | '/hotel-cabinet'
@@ -2421,7 +2420,6 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
-    | '/en/game'
     | '/en/guides'
     | '/en/hotel-business'
     | '/en/investors'
@@ -2444,7 +2442,6 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
-    | '/ky/game'
     | '/ky/guides'
     | '/ky/hotel-business'
     | '/ky/investors'
@@ -2469,6 +2466,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/game/'
     | '/hotels/'
     | '/ky/'
     | '/partners/'
@@ -2548,12 +2546,14 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
+    | '/en/game/'
     | '/en/hotels/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
+    | '/ky/game/'
     | '/ky/hotels/'
     | '/ky/partners/'
     | '/ky/shop/'
@@ -2598,7 +2598,6 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
-    | '/game'
     | '/guides'
     | '/hotel-business'
     | '/hotel-cabinet'
@@ -2675,7 +2674,6 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
-    | '/en/game'
     | '/en/guides'
     | '/en/hotel-business'
     | '/en/investors'
@@ -2697,7 +2695,6 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
-    | '/ky/game'
     | '/ky/guides'
     | '/ky/hotel-business'
     | '/ky/investors'
@@ -2722,6 +2719,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/contests'
     | '/en'
+    | '/game'
     | '/hotels'
     | '/ky'
     | '/partners'
@@ -2801,12 +2799,14 @@ export interface FileRouteTypes {
     | '/admin/xp'
     | '/en/account'
     | '/en/contests'
+    | '/en/game'
     | '/en/hotels'
     | '/en/partners'
     | '/en/shop'
     | '/en/tours'
     | '/ky/account'
     | '/ky/contests'
+    | '/ky/game'
     | '/ky/hotels'
     | '/ky/partners'
     | '/ky/shop'
@@ -2852,7 +2852,6 @@ export interface FileRouteTypes {
     | '/for-organizers'
     | '/forgot-password'
     | '/g'
-    | '/game'
     | '/guides'
     | '/hotel-business'
     | '/hotel-cabinet'
@@ -2930,7 +2929,6 @@ export interface FileRouteTypes {
     | '/en/esim'
     | '/en/for-organizers'
     | '/en/forgot-password'
-    | '/en/game'
     | '/en/guides'
     | '/en/hotel-business'
     | '/en/investors'
@@ -2943,7 +2941,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
-    | '/game_/otara'
+    | '/game/otara'
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
@@ -2953,7 +2951,6 @@ export interface FileRouteTypes {
     | '/ky/esim'
     | '/ky/for-organizers'
     | '/ky/forgot-password'
-    | '/ky/game'
     | '/ky/guides'
     | '/ky/hotel-business'
     | '/ky/investors'
@@ -2979,6 +2976,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/contests/'
     | '/en/'
+    | '/game/'
     | '/hotels/'
     | '/ky/'
     | '/partners/'
@@ -3010,7 +3008,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
-    | '/en/game_/otara'
+    | '/en/game/otara'
     | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
@@ -3033,7 +3031,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
-    | '/ky/game_/otara'
+    | '/ky/game/otara'
     | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
@@ -3058,12 +3056,14 @@ export interface FileRouteTypes {
     | '/admin/xp/'
     | '/en/account/'
     | '/en/contests/'
+    | '/en/game/'
     | '/en/hotels/'
     | '/en/partners/'
     | '/en/shop/'
     | '/en/tours/'
     | '/ky/account/'
     | '/ky/contests/'
+    | '/ky/game/'
     | '/ky/hotels/'
     | '/ky/partners/'
     | '/ky/shop/'
@@ -3111,7 +3111,6 @@ export interface RootRouteChildren {
   ForOrganizersRoute: typeof ForOrganizersRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GRoute: typeof GRoute
-  GameRoute: typeof GameRoute
   GuidesRoute: typeof GuidesRoute
   HotelBusinessRoute: typeof HotelBusinessRoute
   HotelCabinetRoute: typeof HotelCabinetRoute
@@ -3154,7 +3153,6 @@ export interface RootRouteChildren {
   EnEsimRoute: typeof EnEsimRoute
   EnForOrganizersRoute: typeof EnForOrganizersRoute
   EnForgotPasswordRoute: typeof EnForgotPasswordRoute
-  EnGameRoute: typeof EnGameRoute
   EnGuidesRoute: typeof EnGuidesRoute
   EnHotelBusinessRoute: typeof EnHotelBusinessRoute
   EnInvestorsRoute: typeof EnInvestorsRoute
@@ -3177,7 +3175,6 @@ export interface RootRouteChildren {
   KyEsimRoute: typeof KyEsimRoute
   KyForOrganizersRoute: typeof KyForOrganizersRoute
   KyForgotPasswordRoute: typeof KyForgotPasswordRoute
-  KyGameRoute: typeof KyGameRoute
   KyGuidesRoute: typeof KyGuidesRoute
   KyHotelBusinessRoute: typeof KyHotelBusinessRoute
   KyInvestorsRoute: typeof KyInvestorsRoute
@@ -3199,6 +3196,7 @@ export interface RootRouteChildren {
   UnsubscribeContestsRoute: typeof UnsubscribeContestsRoute
   ContestsIndexRoute: typeof ContestsIndexRoute
   EnIndexRoute: typeof EnIndexRoute
+  GameIndexRoute: typeof GameIndexRoute
   HotelsIndexRoute: typeof HotelsIndexRoute
   KyIndexRoute: typeof KyIndexRoute
   PartnersIndexRoute: typeof PartnersIndexRoute
@@ -3233,11 +3231,13 @@ export interface RootRouteChildren {
   ShopSellerItemRoute: typeof ShopSellerItemRoute
   ShopSellersSlugRoute: typeof ShopSellersSlugRoute
   EnContestsIndexRoute: typeof EnContestsIndexRoute
+  EnGameIndexRoute: typeof EnGameIndexRoute
   EnHotelsIndexRoute: typeof EnHotelsIndexRoute
   EnPartnersIndexRoute: typeof EnPartnersIndexRoute
   EnShopIndexRoute: typeof EnShopIndexRoute
   EnToursIndexRoute: typeof EnToursIndexRoute
   KyContestsIndexRoute: typeof KyContestsIndexRoute
+  KyGameIndexRoute: typeof KyGameIndexRoute
   KyHotelsIndexRoute: typeof KyHotelsIndexRoute
   KyPartnersIndexRoute: typeof KyPartnersIndexRoute
   KyShopIndexRoute: typeof KyShopIndexRoute
@@ -3334,13 +3334,6 @@ declare module '@tanstack/react-router' {
       path: '/g'
       fullPath: '/g'
       preLoaderRoute: typeof GRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/game': {
-      id: '/game'
-      path: '/game'
-      fullPath: '/game'
-      preLoaderRoute: typeof GameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/guides': {
@@ -3910,13 +3903,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/en/game': {
-      id: '/en/game'
-      path: '/en/game'
-      fullPath: '/en/game'
-      preLoaderRoute: typeof EnGameRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/en/guides': {
       id: '/en/guides'
       path: '/en/guides'
@@ -4001,8 +3987,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTutorialsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/game_/otara': {
-      id: '/game_/otara'
+    '/game/': {
+      id: '/game/'
+      path: '/game'
+      fullPath: '/game/'
+      preLoaderRoute: typeof GameIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game/otara': {
+      id: '/game/otara'
       path: '/game/otara'
       fullPath: '/game/otara'
       preLoaderRoute: typeof GameOtaraRouteImport
@@ -4083,13 +4076,6 @@ declare module '@tanstack/react-router' {
       path: '/ky/forgot-password'
       fullPath: '/ky/forgot-password'
       preLoaderRoute: typeof KyForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ky/game': {
-      id: '/ky/game'
-      path: '/ky/game'
-      fullPath: '/ky/game'
-      preLoaderRoute: typeof KyGameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/guides': {
@@ -4491,8 +4477,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/en/game_/otara': {
-      id: '/en/game_/otara'
+    '/en/game/': {
+      id: '/en/game/'
+      path: '/en/game'
+      fullPath: '/en/game/'
+      preLoaderRoute: typeof EnGameIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/game/otara': {
+      id: '/en/game/otara'
       path: '/en/game/otara'
       fullPath: '/en/game/otara'
       preLoaderRoute: typeof EnGameOtaraRouteImport
@@ -4694,8 +4687,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KyDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ky/game_/otara': {
-      id: '/ky/game_/otara'
+    '/ky/game/': {
+      id: '/ky/game/'
+      path: '/ky/game'
+      fullPath: '/ky/game/'
+      preLoaderRoute: typeof KyGameIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/game/otara': {
+      id: '/ky/game/otara'
       path: '/ky/game/otara'
       fullPath: '/ky/game/otara'
       preLoaderRoute: typeof KyGameOtaraRouteImport
@@ -5336,7 +5336,6 @@ const rootRouteChildren: RootRouteChildren = {
   ForOrganizersRoute: ForOrganizersRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GRoute: GRoute,
-  GameRoute: GameRoute,
   GuidesRoute: GuidesRoute,
   HotelBusinessRoute: HotelBusinessRoute,
   HotelCabinetRoute: HotelCabinetRoute,
@@ -5379,7 +5378,6 @@ const rootRouteChildren: RootRouteChildren = {
   EnEsimRoute: EnEsimRoute,
   EnForOrganizersRoute: EnForOrganizersRoute,
   EnForgotPasswordRoute: EnForgotPasswordRoute,
-  EnGameRoute: EnGameRoute,
   EnGuidesRoute: EnGuidesRoute,
   EnHotelBusinessRoute: EnHotelBusinessRoute,
   EnInvestorsRoute: EnInvestorsRoute,
@@ -5402,7 +5400,6 @@ const rootRouteChildren: RootRouteChildren = {
   KyEsimRoute: KyEsimRoute,
   KyForOrganizersRoute: KyForOrganizersRoute,
   KyForgotPasswordRoute: KyForgotPasswordRoute,
-  KyGameRoute: KyGameRoute,
   KyGuidesRoute: KyGuidesRoute,
   KyHotelBusinessRoute: KyHotelBusinessRoute,
   KyInvestorsRoute: KyInvestorsRoute,
@@ -5424,6 +5421,7 @@ const rootRouteChildren: RootRouteChildren = {
   UnsubscribeContestsRoute: UnsubscribeContestsRoute,
   ContestsIndexRoute: ContestsIndexRoute,
   EnIndexRoute: EnIndexRoute,
+  GameIndexRoute: GameIndexRoute,
   HotelsIndexRoute: HotelsIndexRoute,
   KyIndexRoute: KyIndexRoute,
   PartnersIndexRoute: PartnersIndexRoute,
@@ -5458,11 +5456,13 @@ const rootRouteChildren: RootRouteChildren = {
   ShopSellerItemRoute: ShopSellerItemRoute,
   ShopSellersSlugRoute: ShopSellersSlugRoute,
   EnContestsIndexRoute: EnContestsIndexRoute,
+  EnGameIndexRoute: EnGameIndexRoute,
   EnHotelsIndexRoute: EnHotelsIndexRoute,
   EnPartnersIndexRoute: EnPartnersIndexRoute,
   EnShopIndexRoute: EnShopIndexRoute,
   EnToursIndexRoute: EnToursIndexRoute,
   KyContestsIndexRoute: KyContestsIndexRoute,
+  KyGameIndexRoute: KyGameIndexRoute,
   KyHotelsIndexRoute: KyHotelsIndexRoute,
   KyPartnersIndexRoute: KyPartnersIndexRoute,
   KyShopIndexRoute: KyShopIndexRoute,

@@ -189,6 +189,8 @@ const TRANSLATED_PAGES = [
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
   /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|game|delete-account|app)\/?$/,
+  // «Отара», the second game (docs/game.md).
+  /^\/game\/otara\/?$/,
   // «Батл областей» (docs/battle.md).
   /^\/battle\/?$/,
   // «Отельный бизнес» (docs/hotels-plan.md): the application of an owner.

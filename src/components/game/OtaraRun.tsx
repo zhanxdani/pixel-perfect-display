@@ -384,7 +384,7 @@ export function OtaraRun({
             >
               {phase === "loading" ? t.loading : t.play}
             </button>
-            <div className="game-how">
+            <div className="game-how otara-how">
               <p className="game-lead">{t.lead}</p>
               <ul>
                 <li className="otara-how-touch">

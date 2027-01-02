@@ -3,8 +3,8 @@ import { OtaraPage } from "@/components/game/GamePage";
 import { gameHead, loadGamePage } from "@/lib/game";
 
 // «Отара» (docs/game.md): the second 3D game, behind the same switch «game».
-export const Route = createFileRoute("/game_/otara")({
+export const Route = createFileRoute("/ky/game/otara")({
   loader: ({ context }) => loadGamePage(context.queryClient),
-  head: ({ loaderData }) => gameHead("ru", loaderData, "otara"),
+  head: ({ loaderData }) => gameHead("ky", loaderData, "otara"),
   component: OtaraPage,
 });

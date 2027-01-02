@@ -292,6 +292,7 @@ export const en: Dict = {
   game: {
     /** Of the two games together. */
     both: "3D games",
+    other: "Another game: {name}",
     title: "Jailoo Gallop",
     lead: "Kochkor the ram gallops from the summer pastures to a snowy pass. Collect the tunduk coins and mind the hay carts.",
     play: "Gallop",

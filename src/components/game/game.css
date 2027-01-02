@@ -417,6 +417,14 @@
 }
 /* A phone on its side */
 @media (max-height: 520px) {
+  /* The name of the game stands between the buttons here. */
+  .game-corner {
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .game-corner > :last-child {
+    margin-left: auto;
+  }
   .game-start {
     padding-top: 20px;
   }
@@ -496,6 +504,8 @@
 .game-other {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 40px;
   padding: 0 14px;
   color: inherit;
@@ -504,6 +514,11 @@
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
+}
+.game-other svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 .game-corner .game-other {
   min-height: 48px;

@@ -143,6 +143,11 @@ test.describe("The flock", () => {
     open();
     await page.goto("/en/game/otara");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Otara");
+    // The other game in the same language.
+    await expect(page.getByRole("link", { name: "Jailoo Gallop" })).toHaveAttribute(
+      "href",
+      "/en/game",
+    );
     await page.goto("/ky/game/otara");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Короо кой");
     await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);

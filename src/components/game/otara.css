@@ -314,3 +314,9 @@
     display: none !important;
   }
 }
+/* A phone on its side: the lines are long, each under the other. */
+@media (max-height: 520px) {
+  .otara-how ul {
+    display: grid;
+  }
+}
