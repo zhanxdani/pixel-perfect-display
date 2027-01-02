@@ -293,13 +293,14 @@
 - Друзья, которых человек звал в свою поездку, узнают, что она отменена; телефон, WhatsApp и адрес его магазина стираются.
 - Жильё удалённого владельца выключается, гости с заездом впереди получают отказ или отмену с пояснением, контакты и адрес стираются и в журнале команды.
 - Имя, телефон, почту и комментарий в очередях сообщений организатору, магазину, команде и друзьям стирает триггер `profiles_forget_queues`. Новую очередь добавляют в него.
-- Фото профиля, файлы документов продавца и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
+- Заявки «Стать партнёром» стираются целиком, с файлами; в журнале команды остаётся только смена статуса.
+- Фото профиля, файлы документов продавца, заявок на партнёрство и фото заявок на походы ставятся в очередь `storage_purge`, их стирает telegram-notify.
 - Каждая новая таблица со ссылкой на profiles или auth.users требует решения и строки в тесте.
 
 - **Адреса:** `/delete-account`, `/account/profile`
-- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20270101120000_cc_account_erasure.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`
+- **Код:** `src/components/account/pages/ProfilePage.tsx`, `src/components/pages/DeleteAccountPage.tsx`, `src/routes/delete-account.tsx`, `supabase/migrations/20270101120000_cc_account_erasure.sql`, `supabase/migrations/20261223040000_cc_hotels.sql`, `supabase/migrations/20261222120000_cc_avatar_purge.sql`, `supabase/migrations/20261224120000_cc_health_fixes.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`, `supabase/migrations/20270102120000_cc_health_small.sql`
 - **Таблицы:** `profiles`, `bookings`, `storage_purge`, `apple_token_revocations`
-- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_requests`, `_profiles_forget_queues`
+- **Функции базы:** `delete_own_account`, `_profiles_forget`, `_profiles_forget_avatars`, `_profiles_forget_requests`, `_profiles_forget_queues`, `_profiles_forget_partner_requests`
 - **Edge-функции:** `telegram-notify`, `apple-auth`
 - **Приложения:** iOS: свой экран. Android: страница сайта.
 - **Подробно:** `docs/account-deletion.md`
@@ -424,13 +425,13 @@
 Страница администратора: идут ли письма и сообщения, работают ли фоновые задания, сколько ошибок, какая версия сайта на сервере.
 
 - Данные даёт `admin_health()` и `/api/health`, обновление раз в 30 секунд, пока вкладка видна.
-- Семь очередей: `booking_emails`, четыре `telegram_*_notifications`, `esim_emails`, `contest_emails`. Отдельные карточки: события опыта, уведомления iPhone и Android.
+- Восемь очередей: `booking_emails`, четыре `telegram_*_notifications`, `esim_emails`, `contest_emails`, `push_notifications`. Уведомления без ключа показаны отдельно. Отдельные карточки: события опыта, уведомления iPhone и Android.
 - Цвета: красный — сработало правило оповещения или стоит очередь, жёлтый — внимание, серый — нет данных или не настроено.
 - «Запустить сейчас» есть у очередей, кроме писем конкурсов; не чаще раза в 10 секунд.
 - `/api/health` открыт всем и отвечает 503, если база не ответила за 3 секунды.
 
 - **Адреса:** `/admin/health`, `/api/health`
-- **Код:** `src/routes/admin.health.tsx`, `src/lib/health.ts`, `src/routes/api.health.ts`, `src/lib/release.ts`, `supabase/migrations/20261201161000_cc_ops_noise.sql`
+- **Код:** `src/routes/admin.health.tsx`, `src/lib/health.ts`, `src/routes/api.health.ts`, `src/lib/release.ts`, `supabase/migrations/20270102120000_cc_health_small.sql`
 - **Таблицы:** `cc_migration_marks`, `app_errors`, `ops_alert_state`
 - **Функции базы:** `admin_health`, `admin_xp_events_health`, `admin_push_devices_health`
 - **Edge-функции:** `booking-emails`, `telegram-notify`, `esim-orders`, `contest-emails`, `push-notify`
@@ -582,7 +583,7 @@
 - Вход через Apple написан в приложении и на сервере, но не включён: нужны провайдер в Supabase и секреты apple-auth. Без него App Store не примет приложение, где есть вход через Google (`docs/apple-sign-in.md`).
 - Маска адресов возврата Telegram принимается только под своим доменом. Маска `*.workers.dev` или `*.lovable.app` отдала бы токен входа чужому сайту, поэтому функция её отбрасывает и пишет об этом в лог; своя маска вида `*``.<аккаунт>.workers.dev` принимается (`supabase/functions/telegram-auth/index.ts`).
 - Администратор и модератор не могут войти сообщением WhatsApp (`privileged_account`) — это защита, а не ошибка (`supabase/migrations/20261106090000_cc_whatsapp_message_login.sql`).
-- Очередь `apple_token_revocations` не входит в `ops_check()` и `admin_health()`: о неотозванных токенах Apple сообщения не будет. Очередь `push_notifications` есть в `ops_check()`, а в `admin_health()` её нет: у неё свои карточки (`supabase/migrations/20261224140000_cc_health_rest.sql`).
+- Очередь `apple_token_revocations` не входит в `ops_check()` и `admin_health()`: о неотозванных токенах Apple сообщения не будет. Остальные очереди в обеих функциях одни и те же: правило, как считать очередь, меняют сразу в двух местах (`supabase/migrations/20270102120000_cc_health_small.sql`).
 - Оповещения о сбоях идут через telegram-notify. Если стоит он сам, администратор ничего не получит (`docs/errors.md`).
 - До применения миграции сайт должен работать: код читает 42703 и PGRST202 как «ещё нет» (`src/lib/auth.tsx`, `src/lib/rpc.ts`). Это поведение нельзя убирать.
 - Раздел, которого нет в `ADMIN_SECTIONS`, модератору не откроется: незнакомый адрес под `/admin` требует администратора (`sectionAccess` в `src/lib/staff.ts`).
