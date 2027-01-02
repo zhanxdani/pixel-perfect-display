@@ -70,10 +70,13 @@ test("«Удаление аккаунта» in three languages: the steps, the w
     "href",
     "mailto:support@tourricon.com",
   );
-  // Closed requests are kept without the person, not deleted (docs/account-deletion.md).
+  // Closed requests are kept without the person, not deleted; only those to
+  // become a partner go (docs/account-deletion.md).
   const deleted = page.getByRole("region", { name: "Что удаляется" });
   await expect(deleted).toContainText("способы входа");
-  await expect(deleted).not.toContainText("заявки");
+  await expect(deleted.getByRole("listitem").filter({ hasText: "заявки" })).toHaveText([
+    /^заявки «Стать партнёром»: .*файлы — в течение суток/,
+  ]);
   const kept = page.getByRole("region", { name: "Что остаётся и сколько хранится" });
   await expect(kept).toContainText(
     "закрытые заявки на туры и в магазинах остаются без вашего имени",

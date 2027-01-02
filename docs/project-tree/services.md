@@ -340,10 +340,10 @@
 - Принятая заявка партнёра не создаёт: администратор добавляет его отдельно.
 - Файлы лежат в закрытом бакете partner-requests. Этот бакет создают руками, миграция его не создаёт.
 - О новой заявке команде не приходит ни письмо, ни Telegram: виден только счётчик в меню.
-- Если аккаунт удалён, заявка остаётся без пользователя.
+- Если аккаунт удалён, заявка и её файлы стираются вместе с ним.
 
 - **Адреса:** `/partnership`, `/en/partnership`, `/ky/partnership`, `/admin/partner-requests`
-- **Код:** `src/components/partners/PartnershipPage.tsx`, `src/components/partners/BecomePartnerCard.tsx`, `src/lib/partnerRequests.ts`, `src/routes/partnership.tsx`, `src/routes/admin.partner-requests.tsx`, `supabase/migrations/20261112120000_cc_partner_requests.sql`
+- **Код:** `src/components/partners/PartnershipPage.tsx`, `src/components/partners/BecomePartnerCard.tsx`, `src/lib/partnerRequests.ts`, `src/routes/partnership.tsx`, `src/routes/admin.partner-requests.tsx`, `supabase/migrations/20261112120000_cc_partner_requests.sql`, `supabase/migrations/20270102120000_cc_health_small.sql`
 - **Таблицы:** `partner_requests`
 - **Функции базы:** `submit_partner_request`, `my_partner_requests`, `staff_partner_requests`, `staff_partner_requests_new`, `staff_set_partner_request`
 - **Приложения:** Родного экрана нет.

@@ -36,6 +36,9 @@ test.describe("System health", () => {
         from public.tours t where t.status = 'published' order by t.created_at limit 1;
       insert into public.app_errors (source, fingerprint, message, path)
         values ('client', '${FINGERPRINT}', 'TypeError: e2e health check', '/tours');
+      -- A notice for a browser, and the site has no keys for browsers.
+      insert into public.push_notifications (user_id, kind, dedupe_key, status, attempts, last_error, created_at)
+        values ('${MOD.id}', 'test', 'e2e-health-keys', 'pending', 1, 'no VAPID keys', now() - interval '3 hours');
     `);
   });
   test.afterAll(cleanup);
@@ -49,12 +52,19 @@ test.describe("System health", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Здоровье системы" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Здоровье системы" })).toBeVisible();
 
-    // Seven queues, four workers, each card with its colour.
-    await expect(page.getByTestId(/^health-queue-/)).toHaveCount(7);
-    await expect(page.getByTestId(/^health-worker-/)).toHaveCount(4);
+    // Eight queues, five workers, each card with its colour.
+    await expect(page.getByTestId(/^health-queue-/)).toHaveCount(8);
+    await expect(page.getByTestId(/^health-worker-/)).toHaveCount(5);
     for (const card of await page.getByTestId(/^health-(queue|worker)-/).all()) {
       await expect(card).toHaveAttribute("data-level", /^(ok|warn|alert|none)$/);
     }
+
+    // The notices to phones and browsers: those without a key are counted apart.
+    const push = page.getByTestId("health-queue-push_notifications");
+    await expect(push).toContainText("Уведомления на телефон и в браузер");
+    await expect(push.getByTestId("no-key")).toHaveText(/^Не уйдут без ключа: \d+$/);
+    await expect(push.getByRole("button", { name: "Запустить сейчас" })).toBeVisible();
+    await expect(page.getByTestId("health-worker-push")).toContainText("push-notify");
 
     // The iPhone app's notifications: an optional channel, grey without the APNs key (docs/push.md).
     const apns = page.getByTestId("health-push-devices");

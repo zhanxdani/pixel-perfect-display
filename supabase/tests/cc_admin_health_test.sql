@@ -103,6 +103,23 @@ insert into public.telegram_notifications (dedupe_key, kind, chat_id, status, at
   ('h:t-gone', 'test', 1, 'failed', 1, '400 Bad Request: chat not found', now() - interval '3 hours', null),
   ('h:t-real', 'test', 1, 'failed', 5, '400 Bad Request: message is too long', now() - interval '3 hours', now() - interval '2 hours');
 
+-- Notices to phones and browsers (HA-0123), counted as ops_check counts them.
+delete from public.push_notifications;
+update public.push_settings set apns_configured = true, last_run_at = now() - interval '1 minute' where id;
+insert into public.push_notifications (user_id, kind, dedupe_key, status, attempts, last_error, locked_at, created_at, failed_at) values
+  -- waits for 20 minutes
+  (pg_temp.u(3), 'test', 'h:n-wait', 'pending', 0, null, null, now() - interval '20 minutes', null),
+  -- tried three times, the next try is in 8 minutes: does not wait yet
+  (pg_temp.u(3), 'test', 'h:n-retry', 'pending', 3, 'apns 503', now() - interval '1 minute', now() - interval '1 hour', null),
+  -- for a browser, and the site has no keys for browsers; the newest error
+  (pg_temp.u(3), 'test', 'h:n-keys', 'pending', 1, 'no VAPID keys', null, now() - interval '30 minutes', null),
+  -- the same after the fifth try: push_notifications_mark gives it up
+  (pg_temp.u(3), 'test', 'h:n-keys-lost', 'failed', 5, 'no VAPID keys', null, now() - interval '50 minutes', now() - interval '20 minutes'),
+  -- the phone is gone: nobody to tell, not a failure
+  (pg_temp.u(3), 'test', 'h:n-gone', 'failed', 1, 'no devices left', null, now() - interval '20 minutes', now() - interval '5 minutes'),
+  -- a real failure 2 hours ago
+  (pg_temp.u(3), 'test', 'h:n-failed', 'failed', 5, 'apns 403 InvalidProviderToken', null, now() - interval '3 hours', now() - interval '2 hours');
+
 update public.esim_settings set paused_at = now() - interval '1 hour', paused_reason = 'TransitPay 401',
   last_run_at = now() - interval '30 minutes'
 where id;
@@ -141,11 +158,12 @@ select pg_temp.check(
 select pg_temp.check(
   (select array_agg(q ->> 'key' order by ord) from health, jsonb_array_elements(h -> 'queues') with ordinality a(q, ord))
     = array['booking_emails', 'telegram_notifications', 'telegram_social_notifications',
-      'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails'],
-  '2) seven queues in a fixed order');
+      'telegram_shop_notifications', 'telegram_chat_notifications', 'esim_emails', 'contest_emails',
+      'push_notifications'],
+  '2) eight queues in a fixed order, those ops_check looks after');
 select pg_temp.check(
   (select array_agg(distinct q ->> 'worker') from health, jsonb_array_elements(h -> 'queues') q)
-    = array['booking', 'contest', 'esim', 'telegram'],
+    = array['booking', 'contest', 'esim', 'push', 'telegram'],
   '2) each queue names its worker');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'pending')::int = 2, '2) pending');
 select pg_temp.check((pg_temp.queue('esim_emails') ->> 'sending')::int = 2, '2) sending');
@@ -168,6 +186,35 @@ select pg_temp.check(
     and pg_temp.queue('booking_emails') -> 'last_error' = 'null'::jsonb,
   '2) an empty queue: zeros and nulls');
 
+select pg_temp.check((pg_temp.queue('push_notifications') ->> 'pending')::int = 2
+  and (pg_temp.queue('push_notifications') ->> 'no_key')::int = 2,
+  '2) notices: those that cannot go without a key, waiting or given up, are counted apart');
+select pg_temp.check((pg_temp.queue('push_notifications') ->> 'oldest_pending_sec')::int between 1195 and 1260,
+  '2) notices: a retry waits from the moment it is due');
+select pg_temp.check((pg_temp.queue('push_notifications') ->> 'failed_1h')::int = 0
+  and (pg_temp.queue('push_notifications') ->> 'failed_24h')::int = 1,
+  '2) notices: a phone that is gone is not a failure, a refused key is');
+select pg_temp.check(pg_temp.queue('push_notifications') ->> 'last_error' in ('apns 503', 'apns 403 InvalidProviderToken'),
+  '2) notices: the latest error is not the missing keys');
+delete from public.push_notifications where dedupe_key not in ('h:n-wait', 'h:n-retry');
+update public.push_notifications set status = 'sent' where dedupe_key = 'h:n-wait';
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(
+  (select (q ->> 'pending')::int = 1 and q -> 'oldest_pending_sec' = 'null'::jsonb
+   from jsonb_array_elements(public.admin_health() -> 'queues') q where q ->> 'key' = 'push_notifications'),
+  '2) notices: one whose next try is not due yet does not wait');
+select pg_temp.act_as_system();
+update public.push_notifications set status = 'pending' where dedupe_key = 'h:n-wait';
+-- Before the first key is set the worker takes nothing: no alarm, no red card.
+update public.push_settings set apns_configured = false, fcm_configured = false where id;
+delete from public.push_notifications where dedupe_key <> 'h:n-wait';
+select pg_temp.act_as(pg_temp.u(1));
+select pg_temp.check(
+  (select (q ->> 'pending')::int = 0 and (q ->> 'no_key')::int = 1 and q -> 'oldest_pending_sec' = 'null'::jsonb
+   from jsonb_array_elements(public.admin_health() -> 'queues') q where q ->> 'key' = 'push_notifications'),
+  '2) notices: before the first key they wait for it');
+select pg_temp.act_as_system();
+
 -- A long error is cut to 300 characters.
 update public.esim_emails set last_error = repeat('x', 500), failed_at = now() where dedupe_key = 'h:f1';
 select pg_temp.act_as(pg_temp.u(1));
@@ -180,8 +227,11 @@ select pg_temp.act_as_system();
 
 -- ---------- 3) the workers ----------
 select pg_temp.check(
-  (select h -> 'workers' ?& array['booking', 'telegram', 'esim', 'contest'] from health),
-  '3) four workers');
+  (select h -> 'workers' ?& array['booking', 'telegram', 'esim', 'contest', 'push'] from health),
+  '3) five workers');
+select pg_temp.check(
+  (select (h #>> '{workers,push,last_run_at}')::timestamptz between now() - interval '2 minutes' and now() from health),
+  '3) push-notify: last_run_at');
 select pg_temp.check(
   (select (h #>> '{workers,booking,last_run_at}')::timestamptz > now() - interval '3 minutes' from health),
   '3) last_run_at');
