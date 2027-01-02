@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, CheckCheck, Trophy } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Bell, CheckCheck, Loader2, Trophy } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
 import { ListSkeleton } from "@/components/Skeletons";
@@ -14,6 +14,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useTripSheet } from "@/hooks/use-trip-sheet";
 import { routeTo, useLang, useT } from "@/i18n";
 import {
   canGoTogether,
@@ -26,10 +27,6 @@ import {
 import { cn } from "@/lib/utils";
 import { departureDate } from "@/lib/departures";
 import { xpBellHref, xpBellText } from "@/lib/xpSocial";
-
-const CreateTripSheet = lazy(() =>
-  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
-);
 
 /** Where a notification leads. */
 function target(n: SocialNotification, lang: ReturnType<typeof useLang>) {
@@ -62,7 +59,7 @@ function NotificationItem({
   const lang = useLang();
   const dict = useT();
   const t = dict.social.notifications;
-  const [collecting, setCollecting] = useState(false);
+  const { Part: TripSheet, open: collecting, setOpen: setCollecting, opening } = useTripSheet();
   if (n.kind === "xp") {
     // An experience event (docs/xp.md): no person, its page may be /battle or
     // /account/xp — a plain link.
@@ -149,23 +146,23 @@ function NotificationItem({
               smallBtn,
               "ml-[52px] self-start bg-primary text-primary-foreground hover:bg-primary/90",
             )}
+            aria-busy={opening}
             onClick={() => setCollecting(true)}
           >
+            {opening ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
             {t.collectTrip}
           </button>
-          {collecting ? (
-            <Suspense fallback={null}>
-              <CreateTripSheet
-                tour={{
-                  id: n.tour.id,
-                  title: n.tour.title,
-                  min_participants: n.tour.min_participants,
-                  max_participants: n.tour.max_participants,
-                }}
-                open={collecting}
-                onOpenChange={setCollecting}
-              />
-            </Suspense>
+          {collecting && TripSheet ? (
+            <TripSheet
+              tour={{
+                id: n.tour.id,
+                title: n.tour.title,
+                min_participants: n.tour.min_participants,
+                max_participants: n.tour.max_participants,
+              }}
+              open={collecting}
+              onOpenChange={setCollecting}
+            />
           ) : null}
         </>
       ) : null}

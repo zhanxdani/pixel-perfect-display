@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { due, mock, resetEsim, runWorker } from "./support/esim";
-import { open, signIn, signOut, sql } from "./support/helpers";
+import { countLoads, open, signIn, signOut, sql } from "./support/helpers";
 
 // eSIM Travel on the site (docs/extra.md): the admin opens sales, a guest is
 // asked to sign in, the buyer orders and sees how to pay, the admin marks
@@ -84,6 +84,32 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
   await expect(page.getByRole("link", { name: /Грузия/ })).toContainText("от $2.45");
   // 20 % for the specs below.
   sql("update public.esim_settings set markup_percent = 20 where id");
+});
+
+test("the shop did not load: the page says so, «Повторить» opens it", async ({ page }) => {
+  await page.route(/\/esim\/EsimShop\.tsx/, (r) => r.abort("internetdisconnected"));
+  await page.route("**/*", (r) =>
+    r.request().method() === "HEAD" ? r.abort("internetdisconnected") : r.fallback(),
+  );
+  await open(page, "/esim");
+  const retry = page.getByRole("main").getByRole("button", { name: "Повторить" });
+  await expect(retry).toBeVisible();
+  await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+  await page.unroute(/\/esim\/EsimShop\.tsx/);
+  await retry.click();
+  await expect(page.getByRole("heading", { level: 1, name: "eSIM от TransitPay" })).toBeVisible();
+});
+
+test("the shop's file is gone with an old build: the page is taken anew once, then «Повторить»", async ({
+  page,
+}) => {
+  const loads = countLoads(page);
+  await page.route(/\/esim\/EsimShop\.tsx/, (r) => r.fulfill({ status: 404, body: "" }));
+  await open(page, "/esim");
+  await expect.poll(loads).toBe(2);
+  await expect(page.getByRole("main").getByRole("button", { name: "Повторить" })).toBeVisible();
+  await page.waitForTimeout(1_500);
+  expect(loads()).toBe(2);
 });
 
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {

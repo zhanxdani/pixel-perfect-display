@@ -1,10 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Check, Copy, ExternalLink, Loader2, MessageCircle } from "lucide-react";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Field, FormAlert, TextInput } from "@/components/auth/AuthForm";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { accountPath } from "@/components/account/paths";
+import { useOwnPart } from "@/hooks/use-page-part";
 import { useLang, useT, type Dict } from "@/i18n";
 import { cabinetPath, isProfileComplete, useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ import {
 const WA_GREEN = "#128C7E";
 
 // The QR code (uqr) is loaded only for the desktop view.
-const QrCode = lazy(() => import("@/components/QrCode").then((m) => ({ default: m.QrCode })));
+const loadQrCode = () => import("@/components/QrCode").then((m) => m.QrCode);
 
 /**
  * «Войти через WhatsApp» (docs/whatsapp.md): the same size and look as the
@@ -551,6 +552,32 @@ export function WhatsAppFlow({
   );
 }
 
+/** On a computer: the code for the phone's camera, and WhatsApp Web. */
+function DesktopWays({ waLink, m }: { waLink: string; m: Dict["auth"]["whatsapp"]["message"] }) {
+  const { Part: QrCode, failed } = useOwnPart(loadQrCode);
+  return (
+    <div className="flex items-start gap-4">
+      {QrCode ? (
+        <QrCode value={waLink} label={m.qrLabel} size={152} testId="whatsapp-qr" />
+      ) : failed ? null : (
+        <div className="h-[152px] w-[152px] shrink-0 rounded-[12px] bg-secondary" />
+      )}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        {failed ? null : <p className="text-[15px] text-foreground">{m.scan}</p>}
+        <a
+          href={waLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
+        >
+          {m.openWeb}
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      </div>
+    </div>
+  );
+}
+
 /** A phone or a tablet: a coarse pointer, or a narrow screen. The desktop gets the QR code. */
 function useDesktop() {
   const [desktop, setDesktop] = useState(false);
@@ -616,27 +643,7 @@ function MessageStep({
       {request && (waiting === "waiting" || waiting === "expired") ? (
         <div className="flex flex-col gap-3">
           {desktop ? (
-            <div className="flex items-start gap-4">
-              <Suspense
-                fallback={
-                  <div className="h-[152px] w-[152px] shrink-0 rounded-[12px] bg-secondary" />
-                }
-              >
-                <QrCode value={request.waLink} label={m.qrLabel} size={152} testId="whatsapp-qr" />
-              </Suspense>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <p className="text-[15px] text-foreground">{m.scan}</p>
-                <a
-                  href={request.waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex w-fit items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
-                >
-                  {m.openWeb}
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                </a>
-              </div>
-            </div>
+            <DesktopWays waLink={request.waLink} m={m} />
           ) : (
             <>
               <a

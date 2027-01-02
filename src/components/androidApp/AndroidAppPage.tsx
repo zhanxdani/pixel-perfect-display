@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Download, Smartphone } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/accordion";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { NotFoundPage } from "@/components/NotFoundPage";
+import { useOwnPart } from "@/hooks/use-page-part";
 import { formatDateIn, localePath, routeTo, useLang, useT } from "@/i18n";
 import { track } from "@/lib/analytics";
 import {
@@ -24,7 +25,7 @@ import { siteOrigin } from "@/lib/seo";
 import { useFlag } from "@/lib/siteFlags";
 import { cn } from "@/lib/utils";
 
-const QrCode = lazy(() => import("@/components/QrCode").then((m) => ({ default: m.QrCode })));
+const loadQrCode = () => import("@/components/QrCode").then((m) => m.QrCode);
 
 /** The app's own screens, drawn by its tests in the three languages (SitePicturesTest.kt). */
 const SCREENS = ["tours", "ticket", "battle", "passport"] as const;
@@ -229,25 +230,33 @@ function Notice({ title, children }: { title: string; children: ReactNode }) {
 
 /** On a computer: this page's address for the phone's camera. */
 function QrBlock() {
-  const lang = useLang();
-  const t = useT().androidApp;
   // Drawn in the browser, and only where it is seen: a phone cannot point its camera at itself.
   const [wide, setWide] = useState(false);
   useEffect(() => {
     setWide(window.matchMedia("(width >= 1024px)").matches);
   }, []);
-  if (!wide) return null;
+  return wide ? <QrCard /> : null;
+}
+
+function QrCard() {
+  const lang = useLang();
+  const t = useT().androidApp;
+  const { Part: QrCode, failed } = useOwnPart(loadQrCode);
+  // It is about the code: without one there is nothing to point a camera at.
+  if (failed) return null;
   return (
     <section className="container-page pt-16" aria-labelledby="app-qr">
       <div className="flex items-center gap-8 rounded-[20px] border border-border bg-card p-6 shadow-[var(--shadow-card)]">
-        <Suspense fallback={<div className="h-[132px] w-[132px]" />}>
+        {QrCode ? (
           <QrCode
             value={`${siteOrigin()}${localePath(lang, "/app")}`}
             label={t.qrLabel}
             size={132}
             testId="app-qr"
           />
-        </Suspense>
+        ) : (
+          <div className="h-[132px] w-[132px]" />
+        )}
         <div>
           <h2 id="app-qr" className="h3-display flex items-center gap-2 text-foreground">
             <Smartphone className="h-5 w-5 text-primary" aria-hidden />

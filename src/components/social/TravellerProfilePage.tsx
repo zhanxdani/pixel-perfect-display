@@ -1,6 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff, MessageSquareText, Settings2, Share2, Star, UserRound } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  MessageSquareText,
+  Settings2,
+  Share2,
+  Star,
+  UserRound,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
 import { ListSkeleton } from "@/components/Skeletons";
@@ -22,6 +31,7 @@ import {
 } from "@/components/social/SocialBits";
 import { TourRow } from "@/components/social/TourRow";
 import type { TripTour } from "@/components/social/CreateTripSheet";
+import { useTripSheet } from "@/hooks/use-trip-sheet";
 import {
   formatDate,
   formatNumberIn,
@@ -60,11 +70,6 @@ import { cn } from "@/lib/utils";
 import { useTravellerXp, useXpCatalog, useXpOn } from "@/lib/xp";
 import { LeagueFrameIf } from "@/components/xp/LeagueFrameIf";
 import { ProfileAchievements, ProfileXpLine } from "@/components/xp/ProfileXp";
-
-// The calendar is not in the profile's bundle (docs/seo.md, «Скорость»).
-const CreateTripSheet = lazy(() =>
-  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
-);
 
 type Tab = "completed" | "wishlist" | "upcoming" | "reviews";
 const TABS: Tab[] = ["completed", "wishlist", "upcoming", "reviews"];
@@ -567,7 +572,7 @@ function WishRow({
   const t = dict.social.profile;
   const goWith = useToggleGoWith(username);
   const action = useTripAction();
-  const [creating, setCreating] = useState(false);
+  const { Part: TripSheet, open: creating, setOpen: setCreating, opening } = useTripSheet();
   const fail = (e: unknown) => toast.error(socialErrorMessage(e, lang));
   const tripTour: TripTour = {
     id: item.tour.id,
@@ -590,8 +595,10 @@ function WishRow({
       <button
         type="button"
         className={cn(smallBtn, "bg-secondary text-primary hover:bg-secondary/70")}
+        aria-busy={opening}
         onClick={() => setCreating(true)}
       >
+        {opening ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
         {dict.social.match.collect}
       </button>
     );
@@ -687,10 +694,8 @@ function WishRow({
         ) : null}
         {actionNode}
       </TourRow>
-      {creating ? (
-        <Suspense fallback={null}>
-          <CreateTripSheet tour={tripTour} open={creating} onOpenChange={setCreating} />
-        </Suspense>
+      {creating && TripSheet ? (
+        <TripSheet tour={tripTour} open={creating} onOpenChange={setCreating} />
       ) : null}
     </>
   );

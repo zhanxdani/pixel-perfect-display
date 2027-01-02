@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Image as ImageIcon, Info, Loader2, Pencil, Plus, X } from "lucide-react";
-import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
+import { iconNames } from "lucide-react/dynamic";
 import {
   useEffect,
   useMemo,
@@ -22,6 +22,7 @@ import {
   Thumb,
   table,
 } from "@/components/admin/AdminUi";
+import { RareIcon } from "@/components/home/hero/CategoryIcon";
 import { SegmentedTabs } from "@/components/SegmentedTabs";
 import {
   CategoryCoverDialog,
@@ -83,7 +84,7 @@ const knownIcons = new Set<string>(iconNames);
 /** A Lucide icon by its kebab-case name ("mountain-snow"), loaded on demand. */
 function CategoryIcon({ name, className }: { name: string | null; className: string }) {
   const key = (name ?? "").trim().toLowerCase();
-  return knownIcons.has(key) ? <DynamicIcon name={key as IconName} className={className} /> : null;
+  return knownIcons.has(key) ? <RareIcon key={key} name={key} className={className} /> : null;
 }
 
 function ReferencesPage() {

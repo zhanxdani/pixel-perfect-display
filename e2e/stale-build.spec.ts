@@ -1,36 +1,11 @@
-import { expect, test, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { expect, test } from "@playwright/test";
+import { MISSING_FILE, open, reloadsOn, sayFileMissing } from "./support/helpers";
 
 // An old tab after a deploy (docs/deploy.md, «Старая вкладка после выкладки»;
 // health audit HA-0033): Vite reports a page's code that did not load
 // (vite:preloadError). The tab reloads only when that is a new build and
 // nothing typed would be lost — not on any failure, not offline, not over a
 // message being written.
-
-const MISSING = "Failed to fetch dynamically imported module: https://tourricon.com/assets/x.js";
-
-/** Marks the page, sends the event, and tells whether the page was reloaded. */
-async function reloadsOn(page: Page, message: string): Promise<boolean> {
-  await page.evaluate(() => {
-    (window as unknown as { __mark?: boolean }).__mark = true;
-    window.sessionStorage.removeItem("tourricon:stale-build-reload");
-  });
-  await page.evaluate((text) => {
-    const event = new Event("vite:preloadError", { cancelable: true });
-    (event as Event & { payload?: unknown }).payload = new Error(text);
-    window.dispatchEvent(event);
-  }, message);
-  // A reload replaces the document: the mark is gone.
-  try {
-    await page.waitForFunction(() => !(window as unknown as { __mark?: boolean }).__mark, null, {
-      timeout: 4_000,
-    });
-    await page.waitForLoadState("load");
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
@@ -40,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a page's code is gone after a deploy: the tab reloads once", async ({ page }) => {
   await open(page, "/about");
-  expect(await reloadsOn(page, MISSING)).toBe(true);
+  expect(await reloadsOn(page)).toBe(true);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
@@ -59,7 +34,7 @@ test("the file that did not load stays a failure while the tab reloads, not an e
     window.dispatchEvent(event);
     window.sessionStorage.setItem("e2e:import", event.defaultPrevented ? "nothing" : "failed");
     (window as unknown as { __mark?: boolean }).__mark = true;
-  }, MISSING);
+  }, MISSING_FILE);
   await page.waitForFunction(() => !(window as unknown as { __mark?: boolean }).__mark);
   expect(await page.evaluate(() => window.sessionStorage.getItem("e2e:import"))).toBe("failed");
 });
@@ -77,11 +52,7 @@ test("the tab is on its way to reload: the page's loader, not the error for a mo
     if (new URL(page.url()).pathname !== "/about") return route.fulfill({ status: 404, body: "" });
     asked++;
     // The dev server does not tell of a file that did not load: the test does.
-    await page.evaluate((text) => {
-      const event = new Event("vite:preloadError", { cancelable: true });
-      (event as Event & { payload?: unknown }).payload = new Error(text);
-      window.dispatchEvent(event);
-    }, MISSING);
+    await sayFileMissing(page);
     await route.fulfill({ status: 404, body: "" });
   });
   await open(page, "/tours");
@@ -120,7 +91,7 @@ test("offline is not a new build: the tab stays", async ({ page, context }) => {
   await open(page, "/about");
   await context.setOffline(true);
   try {
-    expect(await reloadsOn(page, MISSING)).toBe(false);
+    expect(await reloadsOn(page)).toBe(false);
   } finally {
     await context.setOffline(false);
   }
@@ -137,9 +108,9 @@ test("a message being written is not lost: the tab stays until it is sent or cle
   });
   const draft = page.getByTestId("draft");
   await draft.fill("Здравствуйте! Можно с ребёнком 10 лет?");
-  expect(await reloadsOn(page, MISSING)).toBe(false);
+  expect(await reloadsOn(page)).toBe(false);
   await expect(draft).toHaveValue("Здравствуйте! Можно с ребёнком 10 лет?");
   // Nothing typed any more: the next failure reloads.
   await draft.fill("");
-  expect(await reloadsOn(page, MISSING)).toBe(true);
+  expect(await reloadsOn(page)).toBe(true);
 });

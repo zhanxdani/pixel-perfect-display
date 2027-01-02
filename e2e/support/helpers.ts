@@ -120,6 +120,37 @@ export function countLoads(page: Page) {
   return () => loads;
 }
 
+/** The browser's words for a page's file that is not there. */
+export const MISSING_FILE =
+  "Failed to fetch dynamically imported module: https://tourricon.com/assets/x.js";
+
+/** What the built site's Vite says when a file did not come (docs/deploy.md); the dev server never does. */
+export const sayFileMissing = (page: Page, message = MISSING_FILE) =>
+  page.evaluate((text) => {
+    const event = new Event("vite:preloadError", { cancelable: true });
+    (event as Event & { payload?: unknown }).payload = new Error(text);
+    window.dispatchEvent(event);
+  }, message);
+
+/** Sends Vite's word of a missing file and tells whether the page was reloaded for it. */
+export async function reloadsOn(page: Page, message = MISSING_FILE): Promise<boolean> {
+  await page.evaluate(() => {
+    (window as unknown as { __mark?: boolean }).__mark = true;
+    window.sessionStorage.removeItem("tourricon:stale-build-reload");
+  });
+  await sayFileMissing(page, message);
+  // A reload replaces the document: the mark is gone.
+  try {
+    await page.waitForFunction(() => !(window as unknown as { __mark?: boolean }).__mark, null, {
+      timeout: 4_000,
+    });
+    await page.waitForLoadState("load");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The page is loaded and hydrated (the dev server compiles routes on first
  * visit). WebKit: the site's own redirect after signing in may still be on its

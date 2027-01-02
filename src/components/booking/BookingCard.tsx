@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { usePagePart } from "@/hooks/use-page-part";
+import { useTripSheet } from "@/hooks/use-trip-sheet";
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
@@ -40,9 +41,6 @@ const secondaryButton =
 // loads for signed-in tourists only, once the page is up (docs/seo.md, «Скорость»).
 const loadBookingSheet = () =>
   import("@/components/booking/BookingSheet").then((m) => m.BookingSheet);
-// «Поехать с друзьями» (docs/social.md): the trip form with its calendar, on demand.
-const loadTripSheet = () =>
-  import("@/components/social/CreateTripSheet").then((m) => m.CreateTripSheet);
 
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
@@ -59,12 +57,13 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
     prepare: prepareSheet,
     opening,
   } = usePagePart(loadBookingSheet, { failed: t.sheetFailed, id: "booking-sheet" });
+  // «Поехать с друзьями» (docs/social.md).
   const {
     Part: TripSheet,
     open: tripOpen,
     setOpen: setTripOpen,
     opening: tripOpening,
-  } = usePagePart(loadTripSheet, { failed: t.sheetFailed, id: "trip-sheet" });
+  } = useTripSheet();
   // The departure chosen in «Ближайшие выезды» (docs/departures.md).
   const [departureId, setDepartureId] = useState<string | null>(null);
   const departures = useTourDepartures(tour.id, tour.format === "group").data;

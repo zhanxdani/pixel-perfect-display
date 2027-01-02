@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { primaryBtn, secondaryBtn } from "@/components/social/ProfileActions";
 import { AvatarStack } from "@/components/social/SocialBits";
 import type { TripTour } from "@/components/social/CreateTripSheet";
@@ -9,13 +9,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useTripSheet } from "@/hooks/use-trip-sheet";
 import { useT } from "@/i18n";
 import { firstName, namesLine, type Person } from "@/lib/social";
 import { cn } from "@/lib/utils";
-
-const CreateTripSheet = lazy(() =>
-  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
-);
 
 /**
  * Right after a 👍 that matched a friend's (docs/social.md): «Вы с Нурланом
@@ -33,7 +30,9 @@ export function WishMatchSheet({
 }) {
   const dict = useT();
   const t = dict.social.match;
-  const [collecting, setCollecting] = useState(false);
+  // The match stays until the form is here: it may not load (useTripSheet says so).
+  const { Part: TripSheet, open, setOpen, opening } = useTripSheet();
+  const collecting = open && !!TripSheet;
   const names = namesLine(friends, friends.length, dict.social) || firstName(friends[0]);
   return (
     <>
@@ -56,8 +55,10 @@ export function WishMatchSheet({
             <button
               type="button"
               className={cn(primaryBtn, "w-full")}
-              onClick={() => setCollecting(true)}
+              aria-busy={opening}
+              onClick={() => setOpen(true)}
             >
+              {opening ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
               {t.collect}
             </button>
             <button type="button" className={cn(secondaryBtn, "w-full")} onClick={onClose}>
@@ -67,15 +68,13 @@ export function WishMatchSheet({
         </SheetContent>
       </Sheet>
       {collecting ? (
-        <Suspense fallback={null}>
-          <CreateTripSheet
-            tour={tour}
-            open
-            onOpenChange={(o) => {
-              if (!o) onClose();
-            }}
-          />
-        </Suspense>
+        <TripSheet
+          tour={tour}
+          open
+          onOpenChange={(o) => {
+            if (!o) onClose();
+          }}
+        />
       ) : null}
     </>
   );

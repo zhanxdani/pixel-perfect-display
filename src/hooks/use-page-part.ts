@@ -50,3 +50,45 @@ export function usePagePart<P extends object>(
 
   return { Part, open, setOpen, prepare, opening: open && !Part };
 }
+
+/**
+ * A part in a file of its own that comes by itself, without a tap: a QR code, a
+ * category's rare icon, the congratulation. Used instead of React's `lazy`,
+ * whose failure takes the whole page away. Until it comes `Part` is null;
+ * `failed` — it did not, and the page does without it: nobody asked for it, so
+ * nothing is said. `needed`: the page is about this part — the page is taken
+ * anew when the site answers, else the page offers `retry`.
+ *
+ * `load` is a constant of the module (or of its name, useCallback).
+ */
+export function useOwnPart<P extends object>(
+  load: () => Promise<ComponentType<P>>,
+  { needed = false }: { needed?: boolean } = {},
+) {
+  const [Part, setPart] = useState<ComponentType<P> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+
+  useEffect(() => {
+    let wanted = true;
+    loadOptional(load).then(
+      (part) => {
+        if (wanted) setPart(() => part);
+      },
+      async () => {
+        if (needed && (await reloadForPart(() => wanted))) return;
+        if (wanted) setFailed(true);
+      },
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [load, needed, tries]);
+
+  const retry = useCallback(() => {
+    setFailed(false);
+    setTries((n) => n + 1);
+  }, []);
+
+  return { Part, failed, retry };
+}

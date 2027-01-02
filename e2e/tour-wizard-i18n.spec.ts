@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, signIn, sql } from "./support/helpers";
+import { PASSWORD, open, reloadsOn, signIn, sql } from "./support/helpers";
 
 // The tour editor and the profile in English and Kyrgyz (docs/i18n.md,
 // «Кабинет организатора на трёх языках»): the remembered language picks the
@@ -121,4 +121,28 @@ test("Kyrgyz: the profile form", async ({ page }) => {
   await expect(page.getByText("Tourricon'догу барагыңыз", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Сактоо", exact: true }).click();
   await expect(page.getByText("Профиль сакталды")).toBeVisible();
+});
+
+test("the texts of the language did not come: the profile keeps what is typed, in its language", async ({
+  page,
+}) => {
+  await signIn(page, USER.email);
+  await open(page, "/organizer/profile");
+  const city = page.locator("#org-city");
+  await city.fill("Чолпон-Ата");
+  // The open menu asks for the texts ahead, the choice asks once more.
+  let asked = 0;
+  let fail = () => {};
+  await page.route(/\/i18n\/ky\.ts/, async (r) => {
+    if (++asked > 1) await new Promise<void>((done) => (fail = done));
+    await r.abort("internetdisconnected").catch(() => {});
+  });
+  await page.locator("header").getByTestId("lang-currency").click();
+  await expect.poll(() => asked).toBe(1);
+  await page.getByRole("menuitem", { name: "Кыргызча" }).click();
+  await expect.poll(() => asked).toBe(2);
+  expect(await reloadsOn(page)).toBe(false);
+  fail();
+  await expect(city).toHaveValue("Чолпон-Ата");
+  await expect(page.getByRole("heading", { name: "Профиль организатора" })).toBeVisible();
 });

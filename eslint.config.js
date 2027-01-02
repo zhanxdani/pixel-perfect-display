@@ -32,6 +32,15 @@ export default tseslint.config(
           ],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='lazy'], MemberExpression[object.name='React'][property.name='lazy']",
+          message:
+            "A `lazy` part whose file does not load takes the whole page away. Use usePagePart (opened by a tap) or useOwnPart (comes by itself) from src/hooks/use-page-part.ts.",
+        },
+      ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
     },

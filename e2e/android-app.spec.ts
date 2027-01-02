@@ -235,6 +235,20 @@ test.describe("the app's page", () => {
     for (const path of ["/app", "/en/app", "/ky/app"]) expect(sitemap).toContain(`${path}</loc>`);
   });
 
+  test("a computer: the code did not load — the page does without it", async ({ page }) => {
+    let asked = 0;
+    await page.route(/\/components\/QrCode\.tsx/, (r) => {
+      asked++;
+      return r.abort("internetdisconnected");
+    });
+    await open(page, "/app");
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await page.waitForTimeout(1_500);
+    await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tourricon для Android");
+    await expect(page.getByTestId("app-qr")).toHaveCount(0);
+  });
+
   test.describe("an Android phone", () => {
     const { defaultBrowserType: _browser, ...PIXEL } = devices["Pixel 7"];
     test.use(PIXEL);

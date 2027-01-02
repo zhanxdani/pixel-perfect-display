@@ -1,12 +1,17 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useOwnPart } from "@/hooks/use-page-part";
 import { useAuth } from "@/lib/auth";
 import { CONGRATS_KINDS, useMyXp, useXpOn } from "@/lib/xp";
 
 // The dialog with its badges and icons is not in every page's bundle: loaded
 // only when there is something to congratulate on (docs/seo.md, «Скорость»).
-const LeagueUpDialog = lazy(() =>
-  import("@/components/xp/LeagueUpDialog").then((m) => ({ default: m.LeagueUpDialog })),
-);
+const loadDialog = () => import("@/components/xp/LeagueUpDialog").then((m) => m.LeagueUpDialog);
+
+/** Did not load: the events stay unseen, and the next page load congratulates. */
+function Congrats({ entryIds }: { entryIds: Set<number> }) {
+  const { Part: LeagueUpDialog } = useOwnPart(loadDialog);
+  return LeagueUpDialog ? <LeagueUpDialog entryIds={entryIds} /> : null;
+}
 
 /** A visit ends when the person has not touched the site for this long: the next touch begins another. */
 const VISIT_IDLE_MS = 4 * 60 * 60 * 1000;
@@ -120,9 +125,5 @@ export function XpCongrats() {
     !my.data?.unseen_events.some((e) => ids.has(e.id) && CONGRATS_KINDS.has(e.kind))
   )
     return null;
-  return (
-    <Suspense fallback={null}>
-      <LeagueUpDialog entryIds={ids} />
-    </Suspense>
-  );
+  return <Congrats entryIds={ids} />;
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { countLoads, open, sql } from "./support/helpers";
+import { countLoads, open, sayFileMissing, sql } from "./support/helpers";
 
 // The catalog (/tours, docs/catalog.md): tour-type chips, the region
 // schematic, duration, price, format and reviews — a sidebar on a desktop, a
@@ -387,15 +387,8 @@ test.describe("catalog on a phone", () => {
     await asked;
     await expect(page.locator(CARDS).first()).toBeVisible();
 
-    // What the built site's Vite says when a file did not come: an old tab is
-    // reloaded for it (stale-build.spec.ts), a catalog in use is not.
-    await page.evaluate(() => {
-      const event = new Event("vite:preloadError", { cancelable: true });
-      (event as Event & { payload?: unknown }).payload = new Error(
-        "Failed to fetch dynamically imported module: https://tourricon.com/assets/x.js",
-      );
-      window.dispatchEvent(event);
-    });
+    // An old tab is reloaded for it (stale-build.spec.ts), a catalog in use is not.
+    await sayFileMissing(page);
     await page.waitForTimeout(2_000);
     expect(loads()).toBe(1);
 

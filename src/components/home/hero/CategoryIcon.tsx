@@ -42,12 +42,14 @@ import {
   Wind,
   type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { useCallback } from "react";
+import { useOwnPart } from "@/hooks/use-page-part";
 
 /*
  * A category's Lucide icon by its name (categories.icon, kebab-case), Compass
  * when there is none. Icons a tour site uses are in the page (the server
- * renders them); any other name loads on its own after the page.
+ * renders them); any other name loads on its own after the page: Compass until
+ * then, and when it does not come.
  */
 
 const ICONS: Record<string, LucideIcon> = {
@@ -94,24 +96,38 @@ const ICONS: Record<string, LucideIcon> = {
   wind: Wind,
 };
 
-const DynamicIcon = lazy(() =>
-  import("lucide-react/dynamic").then((m) => ({ default: m.DynamicIcon })),
-);
+/**
+ * Not Lucide's own DynamicIcon: it asks for the icon's file by itself, and a
+ * file that did not come would reload the page. Only the list of the files is
+ * taken: asked for from «lucide-react/dynamic», the build cuts the site's main
+ * file into pieces and the first load grows by 17 KB (scripts/first-load.mjs).
+ */
+async function loadIcon(name: string): Promise<LucideIcon> {
+  const files = (await import("lucide-react/dynamicIconImports")).default;
+  const load = (files as Record<string, () => Promise<{ default: LucideIcon }>>)[name];
+  if (!load) throw new Error(`No such Lucide icon: ${name}`);
+  return (await load()).default;
+}
+
+/** Any Lucide icon by its name; `instead` until it comes, and when it does not. */
+export function RareIcon({
+  name,
+  className,
+  instead: Instead,
+}: {
+  name: string;
+  className: string;
+  instead?: LucideIcon;
+}) {
+  const { Part } = useOwnPart(useCallback(() => loadIcon(name), [name]));
+  const Icon = Part ?? Instead;
+  return Icon ? <Icon aria-hidden className={className} /> : null;
+}
 
 export function CategoryIcon({ name, className }: { name: string | null; className: string }) {
   const key = (name ?? "").trim().toLowerCase();
   const Known = ICONS[key];
-  const fallback = <Compass aria-hidden className={className} />;
   if (Known) return <Known aria-hidden className={className} />;
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) return fallback;
-  return (
-    <Suspense fallback={fallback}>
-      <DynamicIcon
-        name={key as never}
-        aria-hidden
-        className={className}
-        fallback={() => fallback}
-      />
-    </Suspense>
-  );
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) return <Compass aria-hidden className={className} />;
+  return <RareIcon key={key} name={key} className={className} instead={Compass} />;
 }

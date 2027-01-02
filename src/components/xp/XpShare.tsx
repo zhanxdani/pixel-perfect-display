@@ -5,6 +5,7 @@ import { useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import type { LeagueCode } from "@/lib/leagues";
 import { useSiteFlagsQuery } from "@/lib/siteFlags";
+import { loadOptional } from "@/lib/staleBuild";
 import { cn } from "@/lib/utils";
 import { achievementShareText, xpAchievementUrl, xpInviteUrl, type XpAchievement } from "@/lib/xp";
 import { fetchAchievementPage } from "@/lib/xpSocial";
@@ -82,7 +83,7 @@ export function XpShareSheet({
         url={pageUrl}
         analytics={{ type: "achievement" }}
         files={async () => {
-          const m = await import("@/lib/xpImage");
+          const m = await loadOptional(() => import("@/lib/xpImage"));
           const blob = await m.drawAchievementImage({
             format: "story",
             lang,
@@ -110,7 +111,7 @@ export function XpShareSheet({
       url={inviteUrl}
       analytics={{ type: "league" }}
       files={async () => {
-        const m = await import("@/lib/xpImage");
+        const m = await loadOptional(() => import("@/lib/xpImage"));
         const blob = await m.drawLeagueImage({
           format: "story",
           lang,

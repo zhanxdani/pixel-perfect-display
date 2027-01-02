@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteLang } from "@/i18n";
 import { localePath, routeTo } from "@/i18n";
+import { loadOptional } from "@/lib/staleBuild";
 import { isMiniApp, miniAppMarkSignedOut, miniAppRememberOwner, miniAppSession } from "@/lib/tma";
 
 export type UserRole = "tourist" | "organizer" | "admin";
@@ -237,7 +238,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     miniAppMarkSignedOut();
     // This browser stops notifying the account (docs/push.md); needs the session, so first.
     // Loaded here, not imported above: src/lib/push.ts reads useAuth from this file.
-    await import("@/lib/push").then((m) => m.forgetPushOnSignOut()).catch(() => {});
+    // Did not load: the person is signed out all the same, the page is not reloaded halfway.
+    await loadOptional(() => import("@/lib/push"))
+      .then((m) => m.forgetPushOnSignOut())
+      .catch(() => {});
     await supabase.auth.signOut();
   }, []);
 

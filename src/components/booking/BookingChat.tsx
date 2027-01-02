@@ -1,5 +1,5 @@
 import { Loader2, MessageCircle } from "lucide-react";
-import { lazy, Suspense } from "react";
+import type { ComponentProps } from "react";
 import { ChatReportButton } from "@/components/chat/ChatReportDialog";
 import { ChatThread } from "@/components/chat/ChatThread";
 import { ErrorBlock } from "@/components/LoadingBlock";
@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useOwnPart } from "@/hooks/use-page-part";
 import { formatDate, useLang, useT } from "@/i18n";
 import {
   chatErrorMessage,
@@ -34,10 +35,14 @@ import { LeagueAvatarFrame } from "@/components/xp/LeagueAvatarFrame";
  * the booking's data for «Шаблоны» above the input (flag reply_templates).
  */
 
+const loadTemplates = () =>
+  import("@/components/booking/ReplyTemplates").then((m) => m.ReplyTemplatesTools);
+
 /** «Шаблоны» of the organizer's chat: loaded with their texts, a traveller never needs them. */
-const ReplyTemplatesTools = lazy(() =>
-  import("@/components/booking/ReplyTemplates").then((m) => ({ default: m.ReplyTemplatesTools })),
-);
+function TemplatesTools(props: ComponentProps<Awaited<ReturnType<typeof loadTemplates>>>) {
+  const { Part } = useOwnPart(loadTemplates);
+  return Part ? <Part {...props} /> : null;
+}
 
 export type ChatBooking = {
   id: string;
@@ -156,13 +161,7 @@ function Conversation({
         closed: chat.blocked ? t.userBlocked : t.closed,
       }}
       composerTools={
-        templates
-          ? (insert) => (
-              <Suspense fallback={null}>
-                <ReplyTemplatesTools context={templates} insert={insert} />
-              </Suspense>
-            )
-          : undefined
+        templates ? (insert) => <TemplatesTools context={templates} insert={insert} /> : undefined
       }
     />
   );
