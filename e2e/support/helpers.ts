@@ -432,6 +432,8 @@ export const commentInList = (page: Page, text: string) =>
 /**
  * Runs telegram-notify once, as the cron does (its secret from the database),
  * and returns what it sent. The one copy for every spec (health audit HA-0024).
+ * A page starts a run of its own after an action (kickTelegramNotifications):
+ * it may have taken the messages already, so this waits until it has sent them.
  */
 export async function runNotify(): Promise<{ sent: number; failed: number }> {
   const secret = sql("select cron_secret from public.telegram_settings");
@@ -441,7 +443,17 @@ export async function runNotify(): Promise<{ sent: number; failed: number }> {
     body: "{}",
   });
   expect(res.status).toBe(200);
-  return (await res.json()) as { sent: number; failed: number };
+  const report = (await res.json()) as { sent: number; failed: number };
+  const queues = ["", "_social", "_shop", "_chat"].map(
+    (q) => `select 1 from public.telegram${q}_notifications where status = 'sending'`,
+  );
+  await expect
+    .poll(() => sql(`select count(*) from (${queues.join(" union all ")}) q`), {
+      message: "another run of telegram-notify is still sending",
+      timeout: 30_000,
+    })
+    .toBe("0");
+  return report;
 }
 
 /**
