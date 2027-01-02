@@ -14,9 +14,10 @@
  * background preload and for a dropped connection too; then the page stays,
  * and a navigation that really fails ends at the error page with «Обновить».
  *
- * A part the page works without (the catalog's filter sheet) is loaded with
- * loadOptional: its failure never reloads the page by itself. Needed and still
- * not there, it is for reloadForPart to take the page anew.
+ * A part the page works without (the catalog's filter sheet, the form of a
+ * request) is loaded with loadOptional — by usePagePart
+ * (src/hooks/use-page-part.ts): its failure never reloads the page by itself.
+ * Needed and still not there, it is for reloadForPart to take the page anew.
  */
 
 const KEY = "tourricon:stale-build-reload";
@@ -78,9 +79,11 @@ export async function loadOptional<T>(load: () => Promise<T>): Promise<T> {
  * A part from loadOptional was asked for and did not come: the page is taken
  * anew when the site answers — the file went with an old build, or WebKit
  * remembers the failure and does not ask again. No answer — the page stays:
- * the browser's own error page would replace it. True — it reloads.
+ * the browser's own error page would replace it. The answer may take seconds:
+ * something typed meanwhile, or the part no longer `wanted` — the page stays
+ * too. True — it reloads.
  */
-export async function reloadForPart(): Promise<boolean> {
+export async function reloadForPart(wanted: () => boolean): Promise<boolean> {
   if (hasUnsavedInput()) return false;
   try {
     const answer = await fetch(window.location.href, {
@@ -88,7 +91,7 @@ export async function reloadForPart(): Promise<boolean> {
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
     });
-    return answer.ok && reloadForNewBuild();
+    return answer.ok && wanted() && !hasUnsavedInput() && reloadForNewBuild();
   } catch {
     return false;
   }

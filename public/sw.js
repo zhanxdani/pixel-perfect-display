@@ -10,7 +10,9 @@
  * person's data; offline, the «Нет соединения» screen is shown instead.
  *
  * Registered as /sw.js?v=<build>: a new build is a new worker, which takes
- * over at once (the page that registered it is already the new build).
+ * over at once (the page that registered it is already the new build). Inside
+ * the Android app — with &app=1: pages are left to the web view, so the app
+ * learns that one did not load and shows its own «Нет соединения».
  *
  * Browser notifications (docs/push.md): «push» shows what push-notify sent
  * (its title, text and page), «notificationclick» opens that page — in a tab of
@@ -18,9 +20,12 @@
  */
 
 // Raised with every change of this file's behaviour: browsers compare the
-// file byte for byte, and the shell cache gets a new name. 2 — notifications.
-const REVISION = 2;
-const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
+// file byte for byte, and the shell cache gets a new name. 2 — notifications,
+// 3 — the offline screen kept without the redirect.
+const REVISION = 3;
+const PARAMS = new URL(self.location.href).searchParams;
+const VERSION = PARAMS.get("v") || "dev";
+const IN_APP = PARAMS.has("app");
 const SHELL_CACHE = `tourricon-shell-${VERSION}-r${REVISION}`;
 const ASSETS_CACHE = "tourricon-assets";
 const ASSETS_LIMIT = 300;
@@ -42,10 +47,27 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then(async (cache) => {
+        await cache.addAll(SHELL.filter((path) => path !== OFFLINE_URL));
+        await cache.put(OFFLINE_URL, await offlineScreen());
+      })
       .then(() => self.skipWaiting()),
   );
 });
+
+/**
+ * The offline screen as an answer of its own. The live host sends /offline.html
+ * on to /offline, and a browser does not show a page from an answer that went
+ * through a redirect: instead of the screen came its own «This site can't be
+ * reached».
+ */
+async function offlineScreen() {
+  const response = await fetch(OFFLINE_URL);
+  if (!response.ok) throw new Error(`${OFFLINE_URL}: ${response.status}`);
+  return new Response(await response.blob(), {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -76,6 +98,7 @@ self.addEventListener("fetch", (event) => {
   if (NEVER.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
+    if (IN_APP) return;
     event.respondWith(pageOrOffline(request));
     return;
   }

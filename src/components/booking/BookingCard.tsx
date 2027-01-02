@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { CircleCheck, MailWarning, UsersRound } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { CircleCheck, Loader2, MailWarning, UsersRound } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { usePagePart } from "@/hooks/use-page-part";
 import { formatNumberIn, routeTo, useLang, useT } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyOpenBooking, type PublicTour } from "@/lib/booking";
@@ -37,12 +38,11 @@ const secondaryButton =
 
 // The booking form (calendar, date-fns) is not in the tour page's bundle: it
 // loads for signed-in tourists only, once the page is up (docs/seo.md, «Скорость»).
-const loadBookingSheet = () => import("@/components/booking/BookingSheet");
-const BookingSheet = lazy(() => loadBookingSheet().then((m) => ({ default: m.BookingSheet })));
+const loadBookingSheet = () =>
+  import("@/components/booking/BookingSheet").then((m) => m.BookingSheet);
 // «Поехать с друзьями» (docs/social.md): the trip form with its calendar, on demand.
-const CreateTripSheet = lazy(() =>
-  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
-);
+const loadTripSheet = () =>
+  import("@/components/social/CreateTripSheet").then((m) => m.CreateTripSheet);
 
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
@@ -52,8 +52,19 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const { loading, user, profile } = useAuth();
   const href = useRouterState({ select: (s) => s.location.href });
   const [guestOpen, setGuestOpen] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [tripOpen, setTripOpen] = useState(false);
+  const {
+    Part: BookingSheet,
+    open: sheetOpen,
+    setOpen: setSheetOpen,
+    prepare: prepareSheet,
+    opening,
+  } = usePagePart(loadBookingSheet, { failed: t.sheetFailed, id: "booking-sheet" });
+  const {
+    Part: TripSheet,
+    open: tripOpen,
+    setOpen: setTripOpen,
+    opening: tripOpening,
+  } = usePagePart(loadTripSheet, { failed: t.sheetFailed, id: "trip-sheet" });
   // The departure chosen in «Ближайшие выезды» (docs/departures.md).
   const [departureId, setDepartureId] = useState<string | null>(null);
   const departures = useTourDepartures(tour.id, tour.format === "group").data;
@@ -72,8 +83,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
   const openBooking = useMyOpenBooking(tour.id, isTourist && confirmed);
   const canBook = isTourist && confirmed;
   useEffect(() => {
-    if (canBook) void loadBookingSheet();
-  }, [canBook]);
+    if (canBook) prepareSheet();
+  }, [canBook, prepareSheet]);
   const cardRef = useRef<HTMLDivElement>(null);
   const cardInView = useInView(cardRef);
   // «Поехать с друзьями»: a group needs room for two (not on a one-seat tour, not
@@ -105,7 +116,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       ? null
       : user
         ? () => {
-            setDepartureId(null);
+            // The form of a chosen date did not load: this tap opens it, with the date.
+            if (BookingSheet) setDepartureId(null);
             setSheetOpen(true);
           }
         : () => setGuestOpen(true);
@@ -123,7 +135,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
     if (!departures.departures.some((d) => d.id === departureParam && d.status === "open")) return;
     setDepartureId(departureParam);
     setSheetOpen(true);
-  }, [departureParam, canBook, departures, openBooking.data]);
+  }, [departureParam, canBook, departures, openBooking.data, setSheetOpen]);
   const free = tour.price_kgs <= 0;
   const price = free
     ? dict.catalog.free
@@ -199,7 +211,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
     );
   } else {
     action = (
-      <button type="button" className={primaryButton} onClick={() => book?.()}>
+      <button type="button" className={primaryButton} aria-busy={opening} onClick={() => book?.()}>
+        {opening ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden /> : null}
         {t.cta}
       </button>
     );
@@ -249,9 +262,14 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
             className={secondaryButton}
             data-testid="go-with-friends"
             disabled={tripAction.isPending}
+            aria-busy={tripOpening}
             onClick={withFriends}
           >
-            <UsersRound className="mr-2 h-5 w-5" aria-hidden />
+            {tripOpening ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />
+            ) : (
+              <UsersRound className="mr-2 h-5 w-5" aria-hidden />
+            )}
             {dict.social.tour.withFriends}
           </button>
           <p className="text-center text-[13px] text-muted-foreground">
@@ -285,31 +303,27 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         </DialogContent>
       </Dialog>
 
-      {canBook ? (
-        <Suspense fallback={null}>
-          <BookingSheet
-            tour={tour}
-            open={sheetOpen}
-            onOpenChange={setSheetOpen}
-            departures={departures}
-            departureId={departureId}
-          />
-        </Suspense>
+      {canBook && BookingSheet ? (
+        <BookingSheet
+          tour={tour}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          departures={departures}
+          departureId={departureId}
+        />
       ) : null}
 
-      {tripOpen ? (
-        <Suspense fallback={null}>
-          <CreateTripSheet
-            tour={{
-              id: tour.id,
-              title: tour.title,
-              min_participants: tour.min_participants,
-              max_participants: tour.max_participants,
-            }}
-            open={tripOpen}
-            onOpenChange={setTripOpen}
-          />
-        </Suspense>
+      {tripOpen && TripSheet ? (
+        <TripSheet
+          tour={{
+            id: tour.id,
+            title: tour.title,
+            min_participants: tour.min_participants,
+            max_participants: tour.max_participants,
+          }}
+          open={tripOpen}
+          onOpenChange={setTripOpen}
+        />
       ) : null}
 
       {book && !cardInView ? (
@@ -318,6 +332,7 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
           som={free ? 0 : tour.price_kgs}
           perPerson={free ? null : t.perPerson}
           label={t.cta}
+          busy={opening}
           onBook={book}
           whatsapp={isOwnTour ? null : <TourWhatsAppButton tour={tour} compact />}
         />
@@ -350,6 +365,7 @@ function BookingBar({
   som,
   perPerson,
   label,
+  busy,
   onBook,
   whatsapp,
 }: {
@@ -358,6 +374,8 @@ function BookingBar({
   som: number;
   perPerson: string | null;
   label: string;
+  /** Tapped, and the form is still loading. */
+  busy: boolean;
   onBook: () => void;
   /** The WhatsApp icon button next to «Оставить заявку», when the tour has a number. */
   whatsapp?: ReactNode;
@@ -387,8 +405,10 @@ function BookingBar({
       <button
         type="button"
         onClick={onBook}
+        aria-busy={busy}
         className="press ml-auto inline-flex min-h-11 min-w-0 items-center justify-center rounded-[12px] bg-primary px-4 py-2 text-center text-[15px] font-semibold leading-tight text-primary-foreground hover:bg-primary/90 active:bg-primary/85"
       >
+        {busy ? <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" aria-hidden /> : null}
         {label}
       </button>
     </div>,

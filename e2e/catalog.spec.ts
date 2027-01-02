@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { open, sql } from "./support/helpers";
+import { countLoads, open, sql } from "./support/helpers";
 
 // The catalog (/tours, docs/catalog.md): tour-type chips, the region
 // schematic, duration, price, format and reviews — a sidebar on a desktop, a
@@ -311,13 +311,6 @@ test.describe("catalog on a phone", () => {
     page.getByRole("button", { name: "Фильтры", exact: true }).first();
   const sheet = (page: Page) => page.getByRole("dialog", { name: "Фильтры" });
   const failed = (page: Page) => page.getByText("Фильтры не загрузились");
-
-  /** How many times the page was loaded: a reload is one more. */
-  function countLoads(page: Page) {
-    let loads = 0;
-    page.on("load", () => loads++);
-    return () => loads;
-  }
 
   test("the filter sheet did not load, no connection: the catalog stays, a later tap opens it", async ({
     browser,

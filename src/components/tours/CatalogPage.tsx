@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Bone } from "@/components/Skeletons";
 import { TourCatalogCard, type PhoneCardLayout } from "@/components/tours/TourCatalogCard";
@@ -22,6 +21,7 @@ import {
 } from "@/components/tours/catalog/CatalogFilters";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
 import { WorldWhere } from "@/components/tours/catalog/WorldFilters";
+import { usePagePart } from "@/hooks/use-page-part";
 import { count, refName, UNITS, useLang, useT } from "@/i18n";
 import { trackCatalogFilter, trackCatalogView, trackTourCardClick } from "@/lib/analytics";
 import {
@@ -47,7 +47,6 @@ import {
   type CatalogCategory,
   type CatalogTour,
 } from "@/lib/tours";
-import { loadOptional, reloadForPart } from "@/lib/staleBuild";
 import { cn } from "@/lib/utils";
 import { useFeatured } from "@/lib/featured";
 import { isWorldCategory } from "@/lib/world";
@@ -121,10 +120,13 @@ export function CatalogPage({
   // «Популярные»: «Популярное» and the 👍 counts (get_featured).
   const featured = useFeatured();
   const [view, setView] = usePhoneView();
-  const { FilterSheet, sheetOpen, setSheetOpen, openSheet, opening } = useFilterSheet(
-    view,
-    t.filtersFailed,
-  );
+  const {
+    Part: FilterSheet,
+    open: sheetOpen,
+    setOpen: setSheetOpen,
+    opening,
+  } = useFilterSheet(view, t.filtersFailed);
+  const openSheet = () => setSheetOpen(true);
 
   // The tours for the text, best first (the order stays unless another is
   // chosen); not searched yet — nothing rather than tours that do not fit.
@@ -296,40 +298,20 @@ export function CatalogPage({
 }
 
 const loadFilterSheet = () =>
-  loadOptional(() => import("@/components/tours/catalog/FilterSheet")).then((m) => m.FilterSheet);
+  import("@/components/tours/catalog/FilterSheet").then((m) => m.FilterSheet);
 
 /**
- * The phone's filter sheet, not in the page's first load (docs/seo.md,
- * «Скорость»): it comes by itself once the page is up, or at the tap. Not
- * loaded by the tap either — a new page if the site answers, else the catalog
- * stays and says so. Gone to another view meanwhile — the sheet does not open.
+ * The phone's filter sheet (usePagePart): it comes by itself once the page is
+ * up. Gone to another view meanwhile — the sheet does not open.
  */
 function useFilterSheet(view: PhoneView, failed: string) {
-  const [FilterSheet, setFilterSheet] = useState<Awaited<
-    ReturnType<typeof loadFilterSheet>
-  > | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheet = usePagePart(loadFilterSheet, { failed, id: "catalog-filters" });
+  const { prepare, setOpen } = sheet;
   useEffect(() => {
-    if (!window.matchMedia("(max-width: 1023px)").matches) return;
-    loadFilterSheet().then(
-      (sheet) => setFilterSheet(() => sheet),
-      () => {},
-    );
-  }, []);
-  useEffect(() => setSheetOpen(false), [view]);
-  const openSheet = () => {
-    setSheetOpen(true);
-    if (FilterSheet || sheetOpen) return;
-    loadFilterSheet().then(
-      (sheet) => setFilterSheet(() => sheet),
-      async () => {
-        if (await reloadForPart()) return;
-        setSheetOpen(false);
-        toast.error(failed, { id: "catalog-filters" });
-      },
-    );
-  };
-  return { FilterSheet, sheetOpen, setSheetOpen, openSheet, opening: sheetOpen && !FilterSheet };
+    if (window.matchMedia("(max-width: 1023px)").matches) prepare();
+  }, [prepare]);
+  useEffect(() => setOpen(false), [view, setOpen]);
+  return sheet;
 }
 
 /** The filters button: an icon with how many filters are on. */
