@@ -5,6 +5,7 @@ import { button, Card } from "@/components/admin/contests/ContestAdminUi";
 import staffTexts from "@/i18n/staffTexts";
 import { contestErrorMessage } from "@/lib/contests";
 import { downloadContestCsv, useContestEmailStats, type AdminContest } from "@/lib/contestsAdmin";
+import { canSaveFiles } from "@/lib/saveFile";
 import type { ContestEmailStatus } from "@/types/contests";
 
 const t = staffTexts.admin.contests.export;
@@ -34,17 +35,25 @@ export function ExportTab({ contest }: { contest: AdminContest }) {
     <div className="flex flex-col gap-5">
       <Card title={t.title} hint={t.text}>
         <p className="text-[13px] text-muted-foreground">{t.hint}</p>
-        <div>
-          <button
-            type="button"
-            onClick={() => void download()}
-            disabled={busy}
-            className={button.primary}
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {t.download}
-          </button>
-        </div>
+        {canSaveFiles() ? (
+          <div>
+            <button
+              type="button"
+              onClick={() => void download()}
+              disabled={busy}
+              className={button.primary}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {t.download}
+            </button>
+          </div>
+        ) : (
+          <p className="text-[14px] text-foreground">{t.browserOnly}</p>
+        )}
       </Card>
       <Card title={t.emailsTitle}>
         {emails.isPending ? null : stats === null || stats === undefined ? (

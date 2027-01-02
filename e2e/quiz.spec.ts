@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { IPHONE_APP, open } from "./support/helpers";
 
 // «Какой вы путешественник?» (docs/quiz.md): five questions, the kind of
 // traveller, «Подобрать тур» by its kind of tour, the picture for stories.
@@ -71,6 +71,47 @@ test("English: a peak hunter goes to hiking tours", async ({ page }) => {
     "href",
     `/en/tours?category=${HIKING}`,
   );
+});
+
+test("inside an app that saves no files: the result is shared as a link, not «downloaded»", async ({
+  browser,
+}) => {
+  // The Android app's web view: no canShare, navigator.share is the app's own.
+  const app = await browser.newContext({
+    ...IPHONE_APP,
+    userAgent: `${IPHONE_APP.userAgent} Android`,
+  });
+  const page = await app.newPage();
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared: unknown[] };
+    w.__shared = [];
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "share", {
+      value: async (data: unknown) => void w.__shared.push(data),
+      configurable: true,
+    });
+  });
+  await open(page, "/quiz");
+  await page.getByRole("button", { name: "Начать" }).click();
+  await answer(
+    page,
+    "Чай у юрты на рассвете",
+    "Тёплую шапку и термос",
+    "Лошадь",
+    "Бешбармак в юрте",
+    "Войлочный шырдак",
+  );
+  await expect(page.getByRole("button", { name: "Скачать картинку" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Поделиться", exact: true }).click();
+  expect(
+    await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared),
+  ).toEqual([
+    {
+      text: "Я — Кочевник! А какой путешественник ты? Пройди тест Tourricon:",
+      url: "https://tourricon.com/quiz",
+    },
+  ]);
+  await app.close();
 });
 
 test("the ram's menu opens the quiz", async ({ page }) => {

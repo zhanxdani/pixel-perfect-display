@@ -375,22 +375,30 @@ export function entryHead(
 
 /* ---------------- «Батл областей» ---------------- */
 
-export type BattleLoaderData = { battle: Battle | undefined };
+export type BattleLoaderData = {
+  battle: Battle | undefined;
+  /** The languages search may show the page in: those the flag «battle» is open to every visitor in. */
+  langs: readonly SiteLang[];
+};
 
 /**
  * /battle (docs/battle.md): the link preview names the season's leader —
  * «Батл областей: лидирует Нарынская область» — over a picture of the map
  * with that region lit (public/og/battle-<code>.png, scripts/battle-og.ts).
- * A closed battle stays out of search.
+ * A closed battle stays out of search, and one open in some of the languages is
+ * named to the robots only in those (docs/seo.md, «Страница за выключателем»).
  */
 export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
   const b = data?.battle;
   const t = dictionary(lang).battle;
+  const langs = data?.langs ?? [];
+  const search = { langs, ...(langs.includes(lang) ? {} : { robots: "noindex,follow" as const }) };
   if (b && !b.open) return staticHead(lang, "battle", "/battle", { robots: "noindex,follow" });
   const top = b?.open ? leader(b) : null;
   const season = b?.open && b.season ? seasonName(b.season, lang) : null;
   if (!top || !season) {
     return staticHead(lang, "battle", "/battle", {
+      ...search,
       image: { url: "/og/battle.png", width: 1200, height: 630, alt: t.og.plain },
     });
   }
@@ -399,6 +407,7 @@ export function battleHead(lang: SiteLang, data: BattleLoaderData | undefined) {
   const won = b?.open && b.season?.status === "finished";
   const vars = { region: name, points: count(lang, top.points, UNITS.point), season };
   return staticHead(lang, "battle", "/battle", {
+    ...search,
     image: {
       url: `/og/battle-${top.code}.png`,
       width: 1200,

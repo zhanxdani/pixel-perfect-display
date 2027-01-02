@@ -367,6 +367,32 @@ test("1280: «Стань первым» opens joining for that region", async ({
   expect(await hasNoSideScroll(page)).toBe(true);
 });
 
+test("open in Russian only: search is told of no other language", async ({ page }) => {
+  sql(`update public.site_flags set langs = array['ru'] where key = 'battle'`);
+  try {
+    await open(page, "/battle");
+    const versions = page.locator("link[rel='alternate'][hreflang]");
+    await expect(versions).toHaveCount(2);
+    await expect(page.locator("meta[name='robots']")).not.toHaveAttribute("content", /noindex/);
+    await open(page, "/en/battle");
+    await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex,follow");
+    // To a part of the visitors: not for search at all.
+    sql(`update public.site_flags set langs = null, audience = 'percent', percent = 50
+      where key = 'battle'`);
+    await open(page, "/battle");
+    await expect(page.locator("meta[name='robots']")).toHaveAttribute("content", "noindex,follow");
+    // A link to it still shows the season's leader in a chat.
+    await expect(page.locator("meta[property='og:image']")).toHaveAttribute(
+      "content",
+      /\/og\/battle-[a-z_]+\.png$/,
+    );
+  } finally {
+    setFlag("battle", "all");
+  }
+  await open(page, "/ky/battle");
+  await expect(page.locator("link[rel='alternate'][hreflang]")).toHaveCount(4);
+});
+
 test("the flag off: no page", async ({ page }) => {
   setFlag("battle", "off");
   try {

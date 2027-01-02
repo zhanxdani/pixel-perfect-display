@@ -1,3 +1,5 @@
+import { withCleanUrls } from "@/lib/cleanUrls";
+
 /**
  * PostHog (docs/carousels.md, «Аналитика»): loaded only when VITE_POSTHOG_KEY
  * is set, once the page is idle, with a stub so that events sent before the
@@ -6,7 +8,9 @@
  *
  * Privacy: no cookies (localStorage only), no autocapture of clicks or
  * forms, no session recording, Do Not Track respected; page views are sent
- * on every navigation of the single-page app.
+ * on every navigation of the single-page app, their addresses without the
+ * search text (src/lib/cleanUrls.ts). PostHog's own flags are off: the site has
+ * its own (docs/flags.md), and that request would carry the first address whole.
  */
 
 const KEY = (import.meta.env["VITE_POSTHOG_KEY"] as string | undefined)?.trim() ?? "";
@@ -54,6 +58,8 @@ export function startPostHog() {
       capture_pageleave: true,
       disable_session_recording: true,
       respect_dnt: true,
+      before_send: withCleanUrls,
+      advanced_disable_flags: true,
     });
 
     const script = document.createElement("script");
