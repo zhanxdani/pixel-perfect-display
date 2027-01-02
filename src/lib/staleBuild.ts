@@ -14,9 +14,10 @@
  * background preload and for a dropped connection too; then the page stays,
  * and a navigation that really fails ends at the error page with «Обновить».
  *
- * A part the page works without (the catalog's filter sheet) is loaded with
- * loadOptional: its failure never reloads the page by itself. Needed and still
- * not there, it is for reloadForPart to take the page anew.
+ * A part the page works without (the catalog's filter sheet, the form of a
+ * request) is loaded with loadOptional — by usePagePart
+ * (src/hooks/use-page-part.ts): its failure never reloads the page by itself.
+ * Needed and still not there, it is for reloadForPart to take the page anew.
  */
 
 const KEY = "tourricon:stale-build-reload";

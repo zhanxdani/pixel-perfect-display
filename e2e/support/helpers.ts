@@ -113,6 +113,13 @@ export const bishkekDay = (plus: number) =>
 export const uniqueEmail = (prefix: string) =>
   `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e4)}@e2e.kg`;
 
+/** How many times the page is loaded from now on: a reload is one more. */
+export function countLoads(page: Page) {
+  let loads = 0;
+  page.on("load", () => loads++);
+  return () => loads;
+}
+
 /**
  * The page is loaded and hydrated (the dev server compiles routes on first
  * visit). WebKit: the site's own redirect after signing in may still be on its

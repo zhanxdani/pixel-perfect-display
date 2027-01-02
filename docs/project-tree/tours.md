@@ -228,15 +228,16 @@
 - Проверки лежат в одной функции базы `_create_booking`. Её вызывают все три способа.
 - Заявка запоминает язык сайта туриста. На нём ему придут письма и сообщения.
 - Цена в заявке не хранится: сумма считается из нынешней цены тура. Исключение — заявка со скидкой лиги: в `league_discount` записаны цена и суммы на момент заявки.
+- Форма приходит отдельным файлом после страницы. Не пришла — тур остаётся на экране, а нажатие скажет «Форма заявки не загрузилась».
 
 - **Адреса:** `/tours/$slug`
-- **Код:** `src/lib/booking.ts`, `src/lib/departures.ts`, `src/components/booking/BookingCard.tsx`, `src/components/booking/BookingSheet.tsx`, `supabase/migrations/20261106120000_cc_social.sql`
+- **Код:** `src/lib/booking.ts`, `src/lib/departures.ts`, `src/components/booking/BookingCard.tsx`, `src/components/booking/BookingSheet.tsx`, `src/hooks/use-page-part.ts`, `supabase/migrations/20261106120000_cc_social.sql`
 - **Таблицы:** `bookings`, `booking_status_history`
 - **Функции базы:** `create_booking`, `_create_booking`, `book_departure`, `send_trip_booking`
 - **Edge-функции:** `booking-emails`, `telegram-notify`, `push-notify`
 - **Приложения:** iOS и Android: своя форма заявки с выездом или своей датой.
 - **Подробно:** `docs/departures.md`, `docs/dual-mode.md`, `docs/social.md`
-- **Тесты:** `e2e/mvp.spec.ts`, `e2e/departures.spec.ts`, `supabase/tests/cc_dual_mode_test.sql`, `supabase/tests/cc_social_test.sql`
+- **Тесты:** `e2e/mvp.spec.ts`, `e2e/booking-sheet.spec.ts`, `e2e/departures.spec.ts`, `supabase/tests/cc_dual_mode_test.sql`, `supabase/tests/cc_social_test.sql`
 
 ### Запись на выезд
 

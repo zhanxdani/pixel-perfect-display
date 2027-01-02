@@ -18,8 +18,9 @@
  */
 
 // Raised with every change of this file's behaviour: browsers compare the
-// file byte for byte, and the shell cache gets a new name. 2 — notifications.
-const REVISION = 2;
+// file byte for byte, and the shell cache gets a new name. 2 — notifications,
+// 3 — the offline screen kept without the redirect.
+const REVISION = 3;
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const SHELL_CACHE = `tourricon-shell-${VERSION}-r${REVISION}`;
 const ASSETS_CACHE = "tourricon-assets";
@@ -42,10 +43,27 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      .then(async (cache) => {
+        await cache.addAll(SHELL.filter((path) => path !== OFFLINE_URL));
+        await cache.put(OFFLINE_URL, await offlineScreen());
+      })
       .then(() => self.skipWaiting()),
   );
 });
+
+/**
+ * The offline screen as an answer of its own. The live host sends /offline.html
+ * on to /offline, and a browser does not show a page from an answer that went
+ * through a redirect: instead of the screen came its own «This site can't be
+ * reached».
+ */
+async function offlineScreen() {
+  const response = await fetch(OFFLINE_URL);
+  if (!response.ok) throw new Error(`${OFFLINE_URL}: ${response.status}`);
+  return new Response(await response.blob(), {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(

@@ -1,3 +1,5 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { devices, expect, test, type Page } from "@playwright/test";
 import {
   APP_URL,
@@ -47,6 +49,34 @@ async function captureAnalytics(page: Page) {
 }
 const events = (page: Page) =>
   page.evaluate(() => JSON.parse(sessionStorage.getItem("__events") ?? "[]") as string[]);
+
+/**
+ * The site behind a host like the live one: Cloudflare sends /offline.html on to
+ * /offline (docs/app-shell.md). With `down` the connection is dropped, as
+ * without a network — in WebKit too, where Playwright's offline mode is not that.
+ */
+async function liveLikeHost() {
+  const host = { url: "", down: false, close: () => {} };
+  const server = http.createServer((req, res) => {
+    if (host.down) return void req.socket.destroy();
+    if (req.url === "/offline.html") return void res.writeHead(307, { location: "/offline" }).end();
+    const path = req.url === "/offline" ? "/offline.html" : req.url;
+    const { method, headers } = req;
+    const site = http.request(new URL(path ?? "/", APP_URL), { method, headers }, (answer) => {
+      res.writeHead(answer.statusCode ?? 502, answer.headers);
+      answer.pipe(res);
+    });
+    site.on("error", () => req.socket.destroy());
+    req.pipe(site);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  host.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  host.close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return host;
+}
 
 /** PNG width and height from the IHDR chunk. */
 function pngSize(body: Buffer) {
@@ -447,6 +477,31 @@ PHONES.forEach((phone, i) => {
       await expect(heading).toHaveCount(0);
       await expect(page).toHaveURL(/\/tours$/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");
+    });
+
+    test("offline on the live site, where the host redirects offline.html: the screen still comes", async ({
+      page,
+    }) => {
+      const host = await liveLikeHost();
+      try {
+        await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
+        await open(page, `${host.url}/about`);
+        await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
+          timeout: 15000,
+        });
+        host.down = true;
+        await page.goto(`${host.url}/tours`).catch(() => undefined);
+        const heading = page.getByRole("heading", { name: "Нет соединения" });
+        await expect(heading).toBeVisible();
+        await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
+        // The network is back: the screen brings the page by itself.
+        host.down = false;
+        await expect(heading).toHaveCount(0);
+        await expect(page).toHaveURL(`${host.url}/tours`);
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");
+      } finally {
+        host.close();
+      }
     });
 
     test("installed app: the bar 8px from the edge, no install prompt, app_opened_standalone", async ({
