@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, CheckCheck, Trophy } from "lucide-react";
+import { Bell, CheckCheck, Loader2, Trophy } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { SectionTitle } from "@/components/account/EmptyState";
 import { accountPath } from "@/components/account/paths";
@@ -149,6 +149,7 @@ function NotificationItem({
             aria-busy={opening}
             onClick={() => setCollecting(true)}
           >
+            {opening ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
             {t.collectTrip}
           </button>
           {collecting && TripSheet ? (

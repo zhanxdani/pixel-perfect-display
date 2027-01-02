@@ -1,3 +1,4 @@
+import { Loader2 } from "lucide-react";
 import { primaryBtn, secondaryBtn } from "@/components/social/ProfileActions";
 import { AvatarStack } from "@/components/social/SocialBits";
 import type { TripTour } from "@/components/social/CreateTripSheet";
@@ -57,6 +58,7 @@ export function WishMatchSheet({
               aria-busy={opening}
               onClick={() => setOpen(true)}
             >
+              {opening ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
               {t.collect}
             </button>
             <button type="button" className={cn(secondaryBtn, "w-full")} onClick={onClose}>

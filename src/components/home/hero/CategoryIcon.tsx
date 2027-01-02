@@ -104,10 +104,19 @@ async function loadIcon(name: string): Promise<LucideIcon> {
   return (await load()).default;
 }
 
-function RareIcon({ name, className }: { name: string; className: string }) {
+/** Any Lucide icon by its name; `instead` until it comes, and when it does not. */
+export function RareIcon({
+  name,
+  className,
+  instead: Instead,
+}: {
+  name: string;
+  className: string;
+  instead?: LucideIcon;
+}) {
   const { Part } = useOwnPart(useCallback(() => loadIcon(name), [name]));
-  const Icon = Part ?? Compass;
-  return <Icon aria-hidden className={className} />;
+  const Icon = Part ?? Instead;
+  return Icon ? <Icon aria-hidden className={className} /> : null;
 }
 
 export function CategoryIcon({ name, className }: { name: string | null; className: string }) {
@@ -115,5 +124,5 @@ export function CategoryIcon({ name, className }: { name: string | null; classNa
   const Known = ICONS[key];
   if (Known) return <Known aria-hidden className={className} />;
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) return <Compass aria-hidden className={className} />;
-  return <RareIcon key={key} name={key} className={className} />;
+  return <RareIcon key={key} name={key} className={className} instead={Compass} />;
 }

@@ -10,9 +10,11 @@ kochkor-telegram.spec.ts
 reply-templates.spec.ts
 # The organizer's requests the bot's «Оспорить» opens (docs/xp.md, «Отметка „Состоялся“»).
 xp-auto.spec.ts
-# The tour page the bot's links open: «Погода и сезон»; the form of the request that did not load.
+# The tour page the bot's links open: «Погода и сезон»; the form of the request that did not load,
+# and the other windows that did not (WebKit remembers a file that failed).
 tour-weather.spec.ts
 booking-sheet.spec.ts
+page-parts.spec.ts
 
 # The phone shell (docs/app-shell.md): tab bar, installed app, guest bar, «Профиль».
 app-shell.spec.ts

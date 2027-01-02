@@ -288,7 +288,11 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
               aria-busy={editOpening}
               onClick={() => setEditOpen(true)}
             >
-              <Pencil className="h-4 w-4" />
+              {editOpening ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Pencil className="h-4 w-4" />
+              )}
               {t.edit}
             </button>
           ) : null}

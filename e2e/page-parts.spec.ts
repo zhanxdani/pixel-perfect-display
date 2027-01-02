@@ -5,6 +5,7 @@ import {
   completeProfileSql,
   countLoads,
   open,
+  reloadsOn,
   rpcAs,
   signIn,
   sql,
@@ -163,21 +164,35 @@ test("a group trip: «Изменить» did not load — the trip stays, the ne
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("a category's rare icon did not load: the home page shows the compass", async ({ page }) => {
+/** Holds a file until `fail`. The network is not quiet meanwhile: `page.goto`, not `open`. */
+async function hold(page: Page, file: RegExp) {
+  const held: (() => void)[] = [];
+  await page.route(file, async (r) => {
+    await new Promise<void>((done) => held.push(done));
+    await r.abort("internetdisconnected").catch(() => {});
+  });
+  return { asked: () => held.length, fail: () => held.splice(0).forEach((go) => go()) };
+}
+
+test("a category's rare icon did not load: nothing is reloaded, the home page shows the compass", async ({
+  page,
+}) => {
   const before = sql(`select coalesce(icon, '') from public.categories where slug = 'lakes'`);
   sql(`update public.categories set icon = 'anchor' where slug = 'lakes'`);
   try {
-    let asked = 0;
-    await page.route(ICON_FILE, (r) => {
-      asked++;
-      return r.abort("internetdisconnected");
-    });
-    await open(page, "/");
-    await expect.poll(() => asked).toBeGreaterThan(0);
+    const icon = await hold(page, ICON_FILE);
+    await page.goto("/");
+    await expect.poll(icon.asked).toBeGreaterThan(0);
+    expect(await reloadsOn(page)).toBe(false);
+    icon.fail();
     await page.waitForTimeout(1_000);
     await expect(fallen(page)).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.locator("svg.lucide-compass").first()).toBeAttached();
+    await expect(
+      page
+        .getByRole("link", { name: /^Озёра/ })
+        .first()
+        .locator("svg.lucide-compass"),
+    ).toBeAttached();
   } finally {
     sql(`update public.categories set icon = nullif('${before}', '') where slug = 'lakes'`);
   }
@@ -187,23 +202,26 @@ test("the texts of the other languages are on their way: a file that fails does 
   page,
 }) => {
   await open(page, "/");
-  const loads = countLoads(page);
-  const asked: (() => void)[] = [];
-  await page.route(/\/i18n\/(en|ky)\.ts/, async (r) => {
-    await new Promise<void>((done) => asked.push(done));
-    await r.continue();
-  });
-  await page.getByRole("button", { name: /Язык/ }).first().click();
-  await expect.poll(() => asked.length).toBeGreaterThan(0);
-  // What the built site's Vite says when a file did not come.
-  await page.evaluate(() => {
-    const event = new Event("vite:preloadError", { cancelable: true });
-    (event as Event & { payload?: unknown }).payload = new Error(
-      "Failed to fetch dynamically imported module: https://tourricon.com/assets/en.js",
-    );
-    window.dispatchEvent(event);
-  });
-  await page.waitForTimeout(2_000);
-  expect(loads()).toBe(0);
-  asked.forEach((go) => go());
+  const texts = await hold(page, /\/i18n\/(en|ky)\.ts/);
+  await page.locator("header").getByTestId("lang-currency").click();
+  await expect.poll(texts.asked).toBeGreaterThan(0);
+  expect(await reloadsOn(page)).toBe(false);
+  texts.fail();
+});
+
+test("the footer's video: its player did not load — the link opens the file itself", async ({
+  page,
+}) => {
+  await page.route(/ai-agents-16x9\.mp4/, (r) =>
+    r.fulfill({ contentType: "text/html", body: "ok" }),
+  );
+  await page.route(/\/agents\/AgentsVideoDialog\.tsx/, (r) => r.abort("internetdisconnected"));
+  await open(page, "/about");
+  await page.getByTestId("agents-video-link").click();
+  await expect(page).toHaveURL(/ai-agents-16x9\.mp4/);
+
+  await page.unroute(/\/agents\/AgentsVideoDialog\.tsx/);
+  await open(page, "/about");
+  await page.getByTestId("agents-video-link").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 });

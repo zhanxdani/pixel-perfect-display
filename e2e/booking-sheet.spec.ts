@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, completeProfileSql, countLoads, open, signIn, sql } from "./support/helpers";
+import {
+  PASSWORD,
+  completeProfileSql,
+  countLoads,
+  open,
+  sayFileMissing,
+  signIn,
+  sql,
+} from "./support/helpers";
 
 // «Оставить заявку» on the tour page: its form is a file of its own that comes
 // once the page is up (docs/seo.md, «Скорость»). When it does not come, the tour
@@ -186,14 +194,7 @@ test("the form is on its way: the tap waits for it, the page is not reloaded", a
   });
   await page.goto(TOUR);
   await asked;
-  // What the built site's Vite says when a file did not come.
-  await page.evaluate(() => {
-    const event = new Event("vite:preloadError", { cancelable: true });
-    (event as Event & { payload?: unknown }).payload = new Error(
-      "Failed to fetch dynamically imported module: https://tourricon.com/assets/x.js",
-    );
-    window.dispatchEvent(event);
-  });
+  await sayFileMissing(page);
   await page.waitForTimeout(2_000);
   expect(loads()).toBe(1);
 

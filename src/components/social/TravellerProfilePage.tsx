@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Eye, EyeOff, MessageSquareText, Settings2, Share2, Star, UserRound } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  MessageSquareText,
+  Settings2,
+  Share2,
+  Star,
+  UserRound,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { accountPath } from "@/components/account/paths";
@@ -589,6 +598,7 @@ function WishRow({
         aria-busy={opening}
         onClick={() => setCreating(true)}
       >
+        {opening ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
         {dict.social.match.collect}
       </button>
     );

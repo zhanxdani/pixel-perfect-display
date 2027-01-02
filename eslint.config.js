@@ -29,13 +29,16 @@ export default tseslint.config(
               message:
                 "TanStack Start does not use the Next.js `server-only` package. Rename the module to `*.server.ts` or mark it with `@tanstack/react-start/server-only`.",
             },
-            {
-              name: "react",
-              importNames: ["lazy"],
-              message:
-                "A `lazy` part whose file does not load takes the whole page away. Use usePagePart (opened by a tap) or useOwnPart (comes by itself) from src/hooks/use-page-part.ts.",
-            },
           ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name='lazy'], MemberExpression[object.name='React'][property.name='lazy']",
+          message:
+            "A `lazy` part whose file does not load takes the whole page away. Use usePagePart (opened by a tap) or useOwnPart (comes by itself) from src/hooks/use-page-part.ts.",
         },
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],

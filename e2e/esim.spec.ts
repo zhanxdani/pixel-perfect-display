@@ -1,6 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { due, mock, resetEsim, runWorker } from "./support/esim";
-import { open, signIn, signOut, sql } from "./support/helpers";
+import { countLoads, open, signIn, signOut, sql } from "./support/helpers";
 
 // eSIM Travel on the site (docs/extra.md): the admin opens sales, a guest is
 // asked to sign in, the buyer orders and sees how to pay, the admin marks
@@ -98,6 +98,18 @@ test("the shop did not load: the page says so, «Повторить» opens it",
   await page.unroute(/\/esim\/EsimShop\.tsx/);
   await retry.click();
   await expect(page.getByRole("heading", { level: 1, name: "eSIM от TransitPay" })).toBeVisible();
+});
+
+test("the shop's file is gone with an old build: the page is taken anew once, then «Повторить»", async ({
+  page,
+}) => {
+  const loads = countLoads(page);
+  await page.route(/\/esim\/EsimShop\.tsx/, (r) => r.fulfill({ status: 404, body: "" }));
+  await open(page, "/esim");
+  await expect.poll(loads).toBe(2);
+  await expect(page.getByRole("main").getByRole("button", { name: "Повторить" })).toBeVisible();
+  await page.waitForTimeout(1_500);
+  expect(loads()).toBe(2);
 });
 
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {

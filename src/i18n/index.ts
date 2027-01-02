@@ -6,7 +6,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useSyncExternalStore } from "react";
 import type ru from "@/i18n/ru";
-import { reloadForNewBuild } from "@/lib/staleBuild";
+import { loadOptional, reloadForNewBuild } from "@/lib/staleBuild";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import type { Lang } from "@/types/i18n";
 
@@ -48,7 +48,7 @@ export function addDictionary(lang: SiteLang, texts: Dict) {
 }
 
 /** Loads a language's texts; at once when they are here. Fails when the file cannot be read; the next call tries again. */
-export function loadDictionary(lang: SiteLang): Promise<Dict> {
+function loadTexts(lang: SiteLang): Promise<Dict> {
   const have = loaded[lang];
   if (have) return Promise.resolve(have);
   return (loading[lang] ??= FILES[lang]()
@@ -62,6 +62,13 @@ export function loadDictionary(lang: SiteLang): Promise<Dict> {
 }
 
 /**
+ * The texts of another language than the page's: the page lives without them
+ * and a failure is the caller's — a file that did not come does not reload the
+ * page (docs/deploy.md, «Старая вкладка после выкладки»).
+ */
+export const loadDictionary = (lang: SiteLang) => loadOptional(() => loadTexts(lang));
+
+/**
  * What a page needs before it is drawn: the texts of its language, and on the
  * pages without a language (the cabinets, the sign-in returns) of the
  * remembered one too — they speak it in places (src/i18n/cabinet.ts). Null:
@@ -72,7 +79,10 @@ export function loadPageTexts(pathname: string, remembered: SiteLang | null) {
   const lang = langFromPath(pathname);
   const also = remembered && !hasTranslatedPage(stripLang(pathname)) ? remembered : lang;
   if (loaded[lang] && loaded[also]) return null;
-  return Promise.all([loadDictionary(lang), loadDictionary(also).catch(() => null)]);
+  return Promise.all([
+    loadTexts(lang),
+    also === lang ? null : loadDictionary(also).catch(() => null),
+  ]);
 }
 
 /** Seconds to the next try: a dropped request at first, then a network that is away. */
