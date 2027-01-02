@@ -1094,6 +1094,7 @@ export const en: Dict = {
     /** A tour marked in /admin/featured (docs/top-picks.md). */
     topPick: "Top pick",
     filters: "Filters",
+    filtersFailed: "The filters did not load. Check the connection and tap again.",
     resetAll: "Clear all",
     showTours: "Show {tours}",
     nothingFound: "Nothing found",

@@ -9,7 +9,8 @@
  * It takes the build's own list of files (the TanStack Start manifest), adds
  * everything those files import at once and the texts of the page's language.
  * Fails when a page is over its limit, when a page brings the texts of
- * another language, or the staff's texts (src/i18n/staffTexts.ts).
+ * another language, or the staff's texts (src/i18n/staffTexts.ts), or when the
+ * catalog brings its filter sheet, which comes after the page.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -80,6 +81,10 @@ const pageFiles = (route, lang) =>
     texts[lang],
   ]);
 
+/** The bottom sheet (vaul with a dialog of its own): loaded for the phone's filters once the page is up. */
+const sheet = assets.filter((f) => /^drawer-[\w-]{8}\.js$/.test(f));
+if (sheet.length !== 1) fail(`${sheet.length} files with the bottom sheet, one is expected`);
+
 for (const [page, limit] of Object.entries(LIMITS_KB)) {
   const route = routes[page];
   if (!route) {
@@ -95,6 +100,7 @@ for (const [page, limit] of Object.entries(LIMITS_KB)) {
   );
   if (total > limit)
     fail(`${page} loads ${total.toFixed(0)} KB of JavaScript, the limit is ${limit}`);
+  for (const f of sheet) if (files.has(f)) fail(`${page} brings the bottom sheet (${f})`);
 }
 
 // Every page a visitor opens: only its own language, none of the staff's texts.

@@ -5,10 +5,10 @@ import {
   Map as MapIcon,
   Search,
   SlidersHorizontal,
-  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { ErrorBlock } from "@/components/LoadingBlock";
 import { Bone } from "@/components/Skeletons";
 import { TourCatalogCard, type PhoneCardLayout } from "@/components/tours/TourCatalogCard";
@@ -21,7 +21,6 @@ import {
 } from "@/components/tours/catalog/CatalogFilters";
 import { RegionMap } from "@/components/tours/catalog/RegionMap";
 import { WorldWhere } from "@/components/tours/catalog/WorldFilters";
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { count, refName, UNITS, useLang, useT } from "@/i18n";
 import { trackCatalogFilter, trackCatalogView, trackTourCardClick } from "@/lib/analytics";
 import {
@@ -120,7 +119,7 @@ export function CatalogPage({
   // «Популярные»: «Популярное» and the 👍 counts (get_featured).
   const featured = useFeatured();
   const [view, setView] = usePhoneView();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const { FilterSheet, sheetOpen, setSheetOpen, openSheet } = useFilterSheet(t.filtersFailed);
 
   // The tours for the text, best first (the order stays unless another is
   // chosen); not searched yet — nothing rather than tours that do not fit.
@@ -174,7 +173,7 @@ export function CatalogPage({
         </label>
         <FiltersButton
           count={filterCount}
-          onClick={() => setSheetOpen(true)}
+          onClick={openSheet}
           className="h-12 w-12 rounded-[14px] lg:hidden"
         />
       </div>
@@ -266,58 +265,60 @@ export function CatalogPage({
         world={!!world}
         filterCount={filterCount}
         total={visible.length}
-        onFilters={() => setSheetOpen(true)}
+        onFilters={openSheet}
         onView={setView}
       />
 
-      <Drawer open={sheetOpen} onOpenChange={setSheetOpen} shouldScaleBackground={false}>
-        <DrawerContent className="max-h-[94dvh] rounded-t-[24px] border-0 bg-card lg:hidden">
-          <div className="flex h-[52px] items-center justify-between border-b border-border pl-1 pr-2">
-            <button
-              type="button"
-              aria-label={t.close}
-              onClick={() => setSheetOpen(false)}
-              className="flex h-11 w-11 items-center justify-center text-foreground"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <DrawerTitle className="text-[17px] font-extrabold">{t.filters}</DrawerTitle>
-            <button
-              type="button"
-              onClick={() => set(clearAll(), ["all", "reset"])}
-              className="h-11 px-3 text-[14px] font-bold text-primary disabled:text-muted-foreground"
-              disabled={filterCount === 0}
-            >
-              {t.resetAll}
-            </button>
-          </div>
-          <DrawerDescription className="sr-only">{t.whereHint}</DrawerDescription>
-          <div className="overflow-y-auto overscroll-contain px-5 pb-4 pt-4">
-            <FilterPanel {...filterProps} facets={facets} prices={prices} world={world} />
-          </div>
-          <div className="border-t border-border px-5 pb-[calc(16px+var(--safe-bottom))] pt-3">
-            <button
-              type="button"
-              onClick={() => {
-                setSheetOpen(false);
-                if (regionsView) setView("list");
-              }}
-              className={cn(
-                "flex h-[52px] w-full items-center justify-center rounded-[14px] text-[16px] font-extrabold text-primary-foreground transition-colors duration-150",
-                facets.total > 0
-                  ? "bg-primary shadow-[0_4px_12px_rgb(15_110_116/0.3)] hover:bg-primary/90"
-                  : "bg-muted-foreground",
-              )}
-            >
-              {facets.total > 0
-                ? t.showTours.replace("{tours}", count(lang, facets.total, UNITS.tour))
-                : t.nothingFound}
-            </button>
-          </div>
-        </DrawerContent>
-      </Drawer>
+      {FilterSheet ? (
+        <FilterSheet
+          {...filterProps}
+          facets={facets}
+          prices={prices}
+          world={world}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          filterCount={filterCount}
+          onShow={() => {
+            setSheetOpen(false);
+            if (regionsView) setView("list");
+          }}
+        />
+      ) : null}
     </div>
   );
+}
+
+const loadFilterSheet = () =>
+  import("@/components/tours/catalog/FilterSheet").then((m) => m.FilterSheet);
+
+/**
+ * The phone's filter sheet, not in the page's first load (docs/seo.md,
+ * «Скорость»): it comes by itself once the page is up, or at the tap. Not
+ * loaded by the tap either (no connection) — the catalog stays and says so.
+ */
+function useFilterSheet(failed: string) {
+  const [FilterSheet, setFilterSheet] = useState<Awaited<
+    ReturnType<typeof loadFilterSheet>
+  > | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+    loadFilterSheet().then(
+      (sheet) => setFilterSheet(() => sheet),
+      () => {},
+    );
+  }, []);
+  const openSheet = () => {
+    if (FilterSheet) return setSheetOpen(true);
+    loadFilterSheet().then(
+      (sheet) => {
+        setFilterSheet(() => sheet);
+        setSheetOpen(true);
+      },
+      () => toast.error(failed),
+    );
+  };
+  return { FilterSheet, sheetOpen, setSheetOpen, openSheet };
 }
 
 /** The filters button: an icon with how many filters are on. */

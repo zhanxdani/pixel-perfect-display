@@ -21,7 +21,7 @@
 - Поисковики индексируют чистый `/tours` и адрес с одной областью или одним видом. Остальные сочетания закрыты от индексации.
 
 - **Адреса:** `/tours`, `/en/tours`, `/ky/tours`, `/api/rates`
-- **Код:** `src/components/tours/CatalogPage.tsx`, `src/components/tours/catalog/CatalogFilters.tsx`, `src/components/tours/catalog/RegionMap.tsx`, `src/components/tours/TourCatalogCard.tsx`, `src/lib/catalog.ts`, `src/lib/catalogPage.ts`, `src/lib/smartSearch.ts`, `src/lib/useSmartSearch.ts`, `src/routes/tours.index.tsx`
+- **Код:** `src/components/tours/CatalogPage.tsx`, `src/components/tours/catalog/CatalogFilters.tsx`, `src/components/tours/catalog/FilterSheet.tsx`, `src/components/tours/catalog/RegionMap.tsx`, `src/components/tours/TourCatalogCard.tsx`, `src/lib/catalog.ts`, `src/lib/catalogPage.ts`, `src/lib/smartSearch.ts`, `src/lib/useSmartSearch.ts`, `src/routes/tours.index.tsx`
 - **Таблицы:** `tours`, `tour_categories`, `tour_locations`, `categories`, `regions`, `locations`
 - **Функции базы:** `get_tour_cards`, `search_tours`, `get_featured`
 - **Приложения:** iOS: свой экран, есть переключатель «Список / Карта». Android: свой экран без карты. На обоих телефонах фильтры считаются на устройстве.

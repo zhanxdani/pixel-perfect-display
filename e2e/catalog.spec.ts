@@ -304,6 +304,33 @@ test.describe("catalog on a phone", () => {
     await context.close();
   });
 
+  // docs/seo.md, «Скорость»: the sheet is not in the page's first load.
+  test("the filter sheet did not load: the catalog stays, and the next tap opens it", async ({
+    browser,
+  }) => {
+    const { context, page } = await phone(browser);
+    let refused = 0;
+    await page.route(/\/catalog\/FilterSheet\.tsx/, (r) => {
+      refused++;
+      return r.abort("internetdisconnected");
+    });
+    await open(page, "/tours");
+    await expect(page.locator(CARDS).first()).toBeVisible();
+    // Asked for by itself once the page is up; the failure is nobody's business yet.
+    await expect.poll(() => refused).toBeGreaterThan(0);
+    await expect(page.getByText("Фильтры не загрузились")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Фильтры", exact: true }).first().click();
+    await expect(page.getByText("Фильтры не загрузились")).toBeVisible();
+    await expect(page.locator(CARDS).first()).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Фильтры" })).toHaveCount(0);
+
+    await page.unroute(/\/catalog\/FilterSheet\.tsx/);
+    await page.getByRole("button", { name: "Фильтры", exact: true }).first().click();
+    await expect(page.getByRole("dialog", { name: "Фильтры" })).toBeVisible();
+    await context.close();
+  });
+
   test("nothing wider than a 360 px screen, in every language", async ({ browser }) => {
     const { context, page } = await phone(browser, 360);
     for (const path of ["/tours", "/en/tours", "/ky/tours"]) {
