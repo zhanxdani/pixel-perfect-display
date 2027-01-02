@@ -96,10 +96,15 @@ const ICONS: Record<string, LucideIcon> = {
   wind: Wind,
 };
 
-/** Lucide's DynamicIcon asks for the icon's file by itself, and its failure would reload the page. */
+/**
+ * Not Lucide's own DynamicIcon: it asks for the icon's file by itself, and a
+ * file that did not come would reload the page. Only the list of the files is
+ * taken: asked for from «lucide-react/dynamic», the build cuts the site's main
+ * file into pieces and the first load grows by 17 KB (scripts/first-load.mjs).
+ */
 async function loadIcon(name: string): Promise<LucideIcon> {
-  const { dynamicIconImports } = await import("lucide-react/dynamic");
-  const load = (dynamicIconImports as Record<string, () => Promise<{ default: LucideIcon }>>)[name];
+  const files = (await import("lucide-react/dynamicIconImports")).default;
+  const load = (files as Record<string, () => Promise<{ default: LucideIcon }>>)[name];
   if (!load) throw new Error(`No such Lucide icon: ${name}`);
   return (await load()).default;
 }
