@@ -320,6 +320,22 @@ struct PhotosStepView: View {
                     Image(systemName: "wifi.slash")
                 }
                 Text(verbatim: OrgText.s(state)).font(.caption2.weight(.semibold)).multilineTextAlignment(.center)
+                if item.failed {
+                    Button {
+                        model.sendAgain(item)
+                    } label: {
+                        Text("editor.photos.again", tableName: OrgText.table)
+                            .font(.caption2.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .padding(6)
         }

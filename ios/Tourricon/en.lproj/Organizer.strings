@@ -422,6 +422,7 @@
 "editor.photos.sending" = "Sending";
 "editor.photos.waiting" = "Waiting for a connection";
 "editor.photos.failed" = "Not sent";
+"editor.photos.again" = "Send again";
 "editor.photos.unreadable" = "Could not read the photo. Choose another one.";
 "editor.photos.item" = "Photo %@";
 "editor.photos.actions" = "Photo actions";
