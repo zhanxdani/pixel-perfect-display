@@ -111,8 +111,10 @@ insert into public.push_notifications (user_id, kind, dedupe_key, status, attemp
   (pg_temp.u(3), 'test', 'h:n-wait', 'pending', 0, null, null, now() - interval '20 minutes', null),
   -- tried three times, the next try is in 8 minutes: does not wait yet
   (pg_temp.u(3), 'test', 'h:n-retry', 'pending', 3, 'apns 503', now() - interval '1 minute', now() - interval '1 hour', null),
-  -- for a browser, and the site has no keys: as long as it takes
-  (pg_temp.u(3), 'test', 'h:n-keys', 'pending', 1, 'no VAPID keys', null, now() - interval '3 hours', null),
+  -- for a browser, and the site has no keys for browsers; the newest error
+  (pg_temp.u(3), 'test', 'h:n-keys', 'pending', 1, 'no VAPID keys', null, now() - interval '30 minutes', null),
+  -- the same after the fifth try: push_notifications_mark gives it up
+  (pg_temp.u(3), 'test', 'h:n-keys-lost', 'failed', 5, 'no VAPID keys', null, now() - interval '50 minutes', now() - interval '20 minutes'),
   -- the phone is gone: nobody to tell, not a failure
   (pg_temp.u(3), 'test', 'h:n-gone', 'failed', 1, 'no devices left', null, now() - interval '20 minutes', now() - interval '5 minutes'),
   -- a real failure 2 hours ago
@@ -185,8 +187,8 @@ select pg_temp.check(
   '2) an empty queue: zeros and nulls');
 
 select pg_temp.check((pg_temp.queue('push_notifications') ->> 'pending')::int = 2
-  and (pg_temp.queue('push_notifications') ->> 'waiting_keys')::int = 1,
-  '2) notices: those that wait for the site''s keys are counted apart');
+  and (pg_temp.queue('push_notifications') ->> 'no_key')::int = 2,
+  '2) notices: those that cannot go without a key, waiting or given up, are counted apart');
 select pg_temp.check((pg_temp.queue('push_notifications') ->> 'oldest_pending_sec')::int between 1195 and 1260,
   '2) notices: a retry waits from the moment it is due');
 select pg_temp.check((pg_temp.queue('push_notifications') ->> 'failed_1h')::int = 0
@@ -208,7 +210,7 @@ update public.push_settings set apns_configured = false, fcm_configured = false 
 delete from public.push_notifications where dedupe_key <> 'h:n-wait';
 select pg_temp.act_as(pg_temp.u(1));
 select pg_temp.check(
-  (select (q ->> 'pending')::int = 0 and (q ->> 'waiting_keys')::int = 1 and q -> 'oldest_pending_sec' = 'null'::jsonb
+  (select (q ->> 'pending')::int = 0 and (q ->> 'no_key')::int = 1 and q -> 'oldest_pending_sec' = 'null'::jsonb
    from jsonb_array_elements(public.admin_health() -> 'queues') q where q ->> 'key' = 'push_notifications'),
   '2) notices: before the first key they wait for it');
 select pg_temp.act_as_system();

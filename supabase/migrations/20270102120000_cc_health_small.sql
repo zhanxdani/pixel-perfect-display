@@ -5,31 +5,44 @@
 -- 1) Заявка «Стать партнёром» оставалась без аккаунта, но с именем, почтой,
 --    телефоном, текстом и файлами. Решение владельца: она стирается вместе с
 --    аккаунтом, кто бы его ни удалял. Файлы папки аккаунта (бакет
---    partner-requests), отправленные и нет, встают в очередь storage_purge; из
---    журнала команды уходят компания и заметка, сами записи о статусе остаются.
---    Заявки уже удалённых аккаунтов стираются этой миграцией.
+--    partner-requests), отправленные и нет, встают в очередь storage_purge. Из
+--    журнала команды компания и заметка уходят с любой стёртой заявкой, и
+--    удалённой руками тоже; записи о смене статуса остаются. Заявки уже
+--    удалённых аккаунтов стираются этой миграцией (на рабочей базе 2027-01-01
+--    таких не было: три заявки, у всех есть аккаунт).
 -- 2) Пульт /admin/health не показывал очередь уведомлений на телефон и в
 --    браузер (push_notifications) и воркер push-notify, хотя оповещения о них
 --    есть с 20261224140000_cc_health_rest.sql. Считаются они так же, как в
---    ops_check: ждущие ключа — отдельно (waiting_keys), повтор ждёт с минуты,
---    когда его пора отправить, пропавший телефон — не отказ.
+--    ops_check: повтор ждёт с минуты, когда его пора отправить, пропавший
+--    телефон — не отказ. Без ключа — отдельно (no_key): и те, что ждут, и те,
+--    от которых push-notify за сутки отказался после пятой попытки.
 --
 -- Повторный запуск ничего не меняет.
 
 -- ---------- 1) partnership requests go with the account (HA-0122) ----------
--- The journal keeps who changed the status and when, not about whom.
-create or replace function public._partner_log_forget(_requests uuid[])
-returns void
-language sql
+-- The journal keeps who changed the status and when, not about whom. After the
+-- row is gone: a moderator who was just saving the note had the row locked, and
+-- what they wrote to the journal is seen here.
+create or replace function public._partner_requests_log_forget()
+returns trigger
+language plpgsql
 security definer
 set search_path = public
 as $$
+begin
   update public.admin_audit_log l
   set old_value = l.old_value - array['company', 'staff_note'],
       new_value = l.new_value - array['company', 'staff_note']
-  where l.entity = 'partner_request' and l.entity_id = any (_requests)
+  where l.entity = 'partner_request' and l.entity_id = old.id;
+  return null;
+end
 $$;
-revoke all on function public._partner_log_forget(uuid[]) from public, anon, authenticated;
+revoke all on function public._partner_requests_log_forget() from public, anon, authenticated;
+
+drop trigger if exists partner_requests_log_forget on public.partner_requests;
+create trigger partner_requests_log_forget
+  after delete on public.partner_requests
+  for each row execute function public._partner_requests_log_forget();
 
 -- A trigger of its own, as profiles_forget_avatars: it works for the person's
 -- own delete_own_account() and for the team's «Delete user» alike.
@@ -46,7 +59,6 @@ begin
     where o.bucket_id = 'partner-requests' and o.name like old.id::text || '/%'
     on conflict (bucket, path) do nothing;
   end if;
-  perform public._partner_log_forget(array(select r.id from public.partner_requests r where r.user_id = old.id));
   delete from public.partner_requests r where r.user_id = old.id;
   return old;
 end
@@ -68,8 +80,14 @@ begin
       and not exists (select 1 from public.profiles p where p.id::text = split_part(o.name, '/', 1))
     on conflict (bucket, path) do nothing;
   end if;
-  perform public._partner_log_forget(array(select r.id from public.partner_requests r where r.user_id is null));
   delete from public.partner_requests where user_id is null;
+  -- And the journal of the requests the team deleted by hand.
+  update public.admin_audit_log l
+  set old_value = l.old_value - array['company', 'staff_note'],
+      new_value = l.new_value - array['company', 'staff_note']
+  where l.entity = 'partner_request'
+    and (l.old_value ?| array['company', 'staff_note'] or l.new_value ?| array['company', 'staff_note'])
+    and not exists (select 1 from public.partner_requests r where r.id = l.entity_id);
 end
 $$;
 
@@ -121,15 +139,15 @@ begin
         select status, created_at, locked_at, last_error, %5$s as waits_since, %6$s as no_key from public.%1$I
         where status in ('pending', 'sending')
         union all
-        select status, coalesce(failed_at, created_at), locked_at, last_error, null, false from public.%1$I
+        select status, coalesce(failed_at, created_at), locked_at, last_error, null, %7$s from public.%1$I
         where status = 'failed' and failed_at > now() - interval '24 hours'%4$s
         union all
         -- Failed before R3's trigger noted the time.
-        select status, created_at, locked_at, last_error, null, false from public.%1$I
+        select status, created_at, locked_at, last_error, null, %7$s from public.%1$I
         where status = 'failed' and failed_at is null and created_at > now() - interval '24 hours'%4$s
       ), last_failed as (
         select last_error, coalesce(failed_at, created_at) as created_at from public.%1$I
-        where status = 'failed' and last_error is not null%4$s
+        where status = 'failed' and last_error is not null and not %7$s%4$s
         order by failed_at desc nulls last limit 1
       ), last_err as (
         select last_error, created_at from (
@@ -143,13 +161,13 @@ begin
         'key', %2$L,
         'worker', %3$L,
         'pending', count(*) filter (where l.status = 'pending' and not l.no_key),
-        -- No key is set to send them with (docs/push.md): not the worker's wait.
-        'waiting_keys', count(*) filter (where l.status = 'pending' and l.no_key),
+        -- No key is set to send them with (docs/push.md): they wait, or were given up today.
+        'no_key', count(*) filter (where l.status <> 'sending' and l.no_key),
         'sending', count(*) filter (where l.status = 'sending'),
         'stuck', count(*) filter (where l.status = 'sending'
           and l.locked_at < now() - interval '15 minutes'),
-        'failed_24h', count(*) filter (where l.status = 'failed'),
-        'failed_1h', count(*) filter (where l.status = 'failed'
+        'failed_24h', count(*) filter (where l.status = 'failed' and not l.no_key),
+        'failed_1h', count(*) filter (where l.status = 'failed' and not l.no_key
           and l.created_at > now() - interval '1 hour'),
         'oldest_pending_at', min(l.waits_since) filter (where l.status = 'pending' and not l.no_key and l.waits_since <= now()),
         'oldest_pending_sec', floor(extract(epoch from
@@ -161,13 +179,15 @@ begin
     $sql$, _q.tbl, _q.tbl, _q.worker,
       -- A person who blocked the bot is not a failure (health audit HA-0046).
       case when _q.tbl like 'telegram_%' then ' and not public._telegram_recipient_gone(last_error)'
-        when _q.tbl = 'push_notifications' then ' and not public._push_nobody_to_tell(last_error)' else '' end,
+        when _q.tbl = 'push_notifications'
+          then ' and (last_error = ''no VAPID keys'' or not public._push_nobody_to_tell(last_error))' else '' end,
       -- A notice tried before waits from the moment its next try is due.
       case when _q.tbl = 'push_notifications' then 'coalesce(locked_at + make_interval(mins => attempts * attempts), created_at)'
         else 'created_at' end,
       case when _q.tbl <> 'push_notifications' then 'false'
         when _no_keys then 'true'
-        else 'last_error is not distinct from ''no VAPID keys''' end)
+        else 'last_error is not distinct from ''no VAPID keys''' end,
+      case when _q.tbl = 'push_notifications' then '(last_error is not distinct from ''no VAPID keys'')' else 'false' end)
     into _row;
     _queues := _queues || jsonb_build_array(_row);
   end loop;

@@ -143,7 +143,7 @@
   - `staff_partner_requests(p_status, p_limit, p_offset)`, `staff_partner_requests_new()` (бейдж в меню), `staff_set_partner_request(p_id, p_status, p_note)` — администраторы и модераторы (`assert_moderator()`). Изменение пишется в журнал: `partner_request.update`, статус и заметка до и после.
 - Ошибки — `код: русский текст`: `partner_request_invalid_data`, `…_invalid_kind`, `…_invalid_company`, `…_invalid_name`, `…_invalid_email`, `…_invalid_phone`, `…_invalid_website`, `…_invalid_message`, `…_consent_required`, `…_too_many_files`, `…_invalid_file`, `…_rate_limited`, `…_not_found`, `…_invalid_status`, `…_note_too_long`; английские и кыргызские тексты — в `src/i18n/dbErrors.en.ts` и `dbErrors.ky.ts`.
 - **Хранилище** `partner-requests` (приватное): загружает владелец в свою папку и только разрешённые типы; читают владелец и сотрудники; удалить свой файл можно, пока его не несёт заявка.
-- Аккаунт отправителя удалён — заявка и её файлы стираются вместе с ним, а из журнала уходят компания и заметка (триггер `profiles_forget_partner_requests`, `20270102120000_cc_health_small.sql`; [account-deletion.md](account-deletion.md)). До этой миграции заявка оставалась без аккаунта.
+- Аккаунт отправителя удалён — заявка и её файлы стираются вместе с ним, а из журнала уходят компания и заметка (триггеры `profiles_forget_partner_requests` и `partner_requests_log_forget`, `20270102120000_cc_health_small.sql`; [account-deletion.md](account-deletion.md)). До этой миграции заявка оставалась без аккаунта.
 
 ### Админка «Партнёрство» (`/admin/partner-requests`)
 
@@ -164,7 +164,7 @@
 ## Проверка
 
 - `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_partners_test.sql` — права, создание и адреса, чтение, проверки ссылок и логотипа, порядок, удаление, журнал.
-- `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_partner_requests_test.sql` — заявки партнёров: права, поля, файлы, лимит, сотрудники, хранилище (68 проверок).
+- `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/cc_partner_requests_test.sql` — заявки партнёров: права, поля, файлы, лимит, сотрудники, хранилище, удаление аккаунта (74 проверки).
 - `e2e/partnership.spec.ts` — карточка в ленте и на `/partners`, черновик гостя через вход, файлы, отправка, «Ваши заявки», модератор: файл по подписанной ссылке, статус, заметка, бейдж, журнал; en / ky; iPhone 15.
 - `e2e/partners.spec.ts`:
   - лента на 1440 px: стоит сразу под Hero, едет, останавливается под мышью, клик открывает партнёра;

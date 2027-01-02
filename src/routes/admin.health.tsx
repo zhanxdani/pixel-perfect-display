@@ -381,9 +381,7 @@ function QueueCard({
       <Line>
         {t.queues.oldest}: {age(q.oldest_pending_sec)}
       </Line>
-      {q.waiting_keys ? (
-        <Line testId="waiting-keys">{fill(t.queues.waitingKeys, { n: q.waiting_keys })}</Line>
-      ) : null}
+      {q.no_key ? <Line testId="no-key">{fill(t.queues.noKey, { n: q.no_key })}</Line> : null}
       <Line>
         {t.queues.lastRun}: {worker?.last_run_at ? ago(worker.last_run_at, now) : t.queues.never}
       </Line>

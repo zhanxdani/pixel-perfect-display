@@ -30,10 +30,11 @@ export type HealthQueue = {
   worker: HealthWorkerKey;
   pending: number;
   /**
-   * Notices no key is set for (docs/push.md): not among pending, they wait as
-   * long as it takes. Absent before 20270102120000_cc_health_small.sql.
+   * Notices no key is set for (docs/push.md), neither pending nor failed: they
+   * wait, or push-notify gave them up in the last 24 hours after five tries.
+   * Absent before 20270102120000_cc_health_small.sql.
    */
-  waiting_keys?: number;
+  no_key?: number;
   sending: number;
   /** Sending for 15 minutes: the worker died mid-run; the next claim takes them back. */
   stuck: number;

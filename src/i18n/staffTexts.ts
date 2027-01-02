@@ -1227,7 +1227,7 @@ const staffTexts = {
         sending: "Отправляются",
         failed: "Отказы за 24 ч",
         oldest: "Самая старая ждёт",
-        waitingKeys: "Ждут ключей: {n}",
+        noKey: "Не уйдут без ключа: {n}",
         lastError: "Последняя ошибка",
         lastRun: "Воркер запускался",
         never: "ещё не запускался",

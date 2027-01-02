@@ -420,6 +420,21 @@ select pg_temp.check(
        where l.entity_id = (select id from other_id)),
   '7) another person''s request, its file and its journal stay');
 
+-- A request the team deletes by hand, when its sender asks for it alone.
+select pg_temp.act_as(pg_temp.u(2));
+create temp table hand_id on commit drop as
+  select public.submit_partner_request(pg_temp.req('{"company": "Лишняя компания"}')) as id;
+select pg_temp.act_as_system();
+grant select on hand_id to authenticated;
+select pg_temp.act_as(pg_temp.u(4));
+select public.staff_set_partner_request((select id from hand_id), 'declined', 'Просит удалить');
+select pg_temp.act_as_system();
+delete from public.partner_requests where id = (select id from hand_id);
+select pg_temp.check(
+  (select count(*) = 1 and not bool_or(l.new_value ?| array['company', 'staff_note'] or l.old_value ?| array['company', 'staff_note'])
+   from public.admin_audit_log l where l.entity_id = (select id from hand_id)),
+  '7) …and the journal forgets a request deleted by hand');
+
 -- The person deletes it themselves.
 select pg_temp.act_as(pg_temp.u(2));
 select public.delete_own_account();
@@ -438,11 +453,15 @@ insert into public.admin_audit_log (admin_id, action, entity, entity_id, old_val
 select pg_temp.u(4), 'partner_request.update', 'partner_request', r.id,
   '{"company": "Ушедшая компания", "status": "new"}', '{"company": "Ушедшая компания", "status": "spam"}'
 from public.partner_requests r where r.company = 'Ушедшая компания';
+-- …and the journal of a request deleted by hand before.
+insert into public.admin_audit_log (admin_id, action, entity, entity_id, old_value, new_value)
+values (pg_temp.u(4), 'partner_request.update', 'partner_request', gen_random_uuid(),
+  '{"status": "new"}', '{"company": "Стёртая компания", "staff_note": "Звонить Асану", "status": "spam"}');
 \ir ../migrations/20270102120000_cc_health_small.sql
 select pg_temp.check(
   not exists (select 1 from public.partner_requests where user_id is null)
   and exists (select 1 from public.storage_purge where bucket = 'partner-requests' and path = pg_temp.fp(9, 1))
-  and not exists (select 1 from public.admin_audit_log l where l.entity = 'partner_request' and l.new_value ->> 'company' = 'Ушедшая компания'),
-  '7) requests left by accounts deleted before go too');
+  and not exists (select 1 from public.admin_audit_log l where l.entity = 'partner_request' and l.new_value ->> 'company' in ('Ушедшая компания', 'Стёртая компания')),
+  '7) requests left by accounts deleted before go too, and the journal of those already gone');
 
 rollback;

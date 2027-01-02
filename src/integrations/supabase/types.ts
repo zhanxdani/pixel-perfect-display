@@ -9513,7 +9513,6 @@ export type Database = {
         }
         Returns: Json
       }
-      _partner_log_forget: { Args: { _requests: string[] }; Returns: undefined }
       _person: { Args: { _uid: string }; Returns: Json }
       _privacy_json: { Args: { _uid: string }; Returns: Json }
       _push_allowed: { Args: { _uid: string }; Returns: boolean }

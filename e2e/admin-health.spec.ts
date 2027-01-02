@@ -59,10 +59,10 @@ test.describe("System health", () => {
       await expect(card).toHaveAttribute("data-level", /^(ok|warn|alert|none)$/);
     }
 
-    // The notices to phones and browsers: those that wait for a key are counted apart.
+    // The notices to phones and browsers: those without a key are counted apart.
     const push = page.getByTestId("health-queue-push_notifications");
     await expect(push).toContainText("Уведомления на телефон и в браузер");
-    await expect(push.getByTestId("waiting-keys")).toHaveText(/^Ждут ключей: \d+$/);
+    await expect(push.getByTestId("no-key")).toHaveText(/^Не уйдут без ключа: \d+$/);
     await expect(push.getByRole("button", { name: "Запустить сейчас" })).toBeVisible();
     await expect(page.getByTestId("health-worker-push")).toContainText("push-notify");
 
