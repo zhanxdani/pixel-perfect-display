@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
+import { ApproxPrice } from "@/components/ApproxPrice";
 import { Bone } from "@/components/Skeletons";
 import { count, formatDurationIn, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import type { Dict, SiteLang } from "@/i18n";
@@ -507,6 +508,12 @@ function Results({
                       ]
                         .filter(Boolean)
                         .join(", ")}
+                      {tour.price_kgs > 0 ? (
+                        <>
+                          {" "}
+                          <ApproxPrice som={tour.price_kgs} />
+                        </>
+                      ) : null}
                     </span>
                   </span>
                 </Link>

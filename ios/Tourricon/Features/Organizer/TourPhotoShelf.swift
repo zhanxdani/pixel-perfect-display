@@ -22,6 +22,10 @@ final class TourPhotoShelf {
     /// Not a failure of the photo: it was made in another account and goes
     /// when that one is signed in (`signedIn`).
     private static let waitsForOwner = "app_other_account: "
+    /// A storage that answers with a failure of its own (it is down, it is
+    /// busy) is asked this many times: longer, the photo would hold back the
+    /// ones after it. Tries without a network are not counted.
+    static let maxAttempts = 8
 
     struct Item: Codable, Equatable, Identifiable, Sendable {
         let id: UUID
@@ -35,8 +39,20 @@ final class TourPhotoShelf {
         var operation: UUID?
         /// Set when it arrived.
         var url: String?
-        /// The site refused it for good.
+        /// It is not being sent: refused, or the storage was down for too long.
         var failed = false
+        /// Why it failed will not change: it is not sent by itself any more.
+        /// Nothing here — a list of an earlier version, which did not ask why.
+        var forGood: Bool?
+        /// How many times the storage answered with a failure of its own.
+        var answers: Int?
+
+        /// It is sent again, as if it was added now.
+        mutating func startOver() {
+            failed = false
+            forGood = nil
+            answers = nil
+        }
     }
 
     /// What the outbox keeps with the file.
@@ -49,6 +65,7 @@ final class TourPhotoShelf {
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let outbox: Outbox?
     @ObservationIgnored private let currentUser: @MainActor () -> String?
+    @ObservationIgnored private let renewSignIn: @MainActor () async throws -> Void
     @ObservationIgnored private let upload: @MainActor (Data, String) async throws -> String
     @ObservationIgnored private var registered = false
 
@@ -58,11 +75,13 @@ final class TourPhotoShelf {
         directory: URL,
         outbox: Outbox? = .shared,
         currentUser: @escaping @MainActor () -> String? = { SessionStore.shared.user?.id.uuidString.lowercased() },
+        renewSignIn: @escaping @MainActor () async throws -> Void = { _ = try await Backend.client.auth.session },
         upload: @escaping @MainActor (Data, String) async throws -> String = { try await TourPhotoFile.upload($0, path: $1) }
     ) {
         self.directory = directory
         self.outbox = outbox
         self.currentUser = currentUser
+        self.renewSignIn = renewSignIn
         self.upload = upload
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: listURL), let saved = try? JSONDecoder().decode([Item].self, from: data) {
@@ -93,8 +112,10 @@ final class TourPhotoShelf {
     /// person go now. What the site refused for good is not sent again.
     func signedIn(as user: String) {
         guard let outbox else { return }
-        for item in items where item.owner == user && item.url == nil && !item.failed {
-            if let operation = item.operation { outbox.tryAgain(operation) }
+        for item in items where item.owner == user && item.url == nil && item.forGood != true {
+            guard let operation = item.operation else { continue }
+            if item.failed { mark(item.id) { $0.startOver() } }
+            outbox.tryAgain(operation)
         }
     }
 
@@ -146,6 +167,13 @@ final class TourPhotoShelf {
         save()
     }
 
+    /// «Отправить ещё раз» on a photo that failed: as if it was added now.
+    func sendAgain(_ id: UUID) {
+        guard let item = items.first(where: { $0.id == id && $0.failed }), let operation = item.operation else { return }
+        mark(id) { $0.startOver() }
+        outbox?.tryAgain(operation)
+    }
+
     /// The person took a photo back, or has seen that it was refused.
     func remove(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id }) else { return }
@@ -171,21 +199,50 @@ final class TourPhotoShelf {
         // for anybody else it would be a refusal for good.
         guard currentUser() == item.owner else { throw OutboxError.rejected(Self.waitsForOwner) }
         guard let file = operation.files.first, let jpeg = try? Data(contentsOf: file) else {
-            mark(job.item) { $0.failed = true }
+            fail(job.item, forGood: true)
             throw OutboxError.rejected("no file")
         }
+        // A sign-in that ran out and could not be renewed (no network, a busy
+        // server) is thrown on, and tried again. Sent with it, the photo would
+        // be a stranger's for the site, and refused for good.
+        try await renewSignIn()
         do {
             let url = try await upload(jpeg, job.path)
             mark(job.item) {
                 $0.url = url
                 $0.operation = nil
             }
-        } catch let error as StorageError {
-            // The site answered and said no (too large, not allowed): asking again changes nothing.
-            mark(job.item) { $0.failed = true }
-            throw OutboxError.rejected(error.message)
+        } catch {
+            // No network, a timeout: the outbox tries again for as long as it takes.
+            if error is URLError || error is CancellationError { throw error }
+            let forGood = (error as? StorageError).map(Self.isForGood) ?? false
+            let answers = (item.answers ?? 0) + 1
+            guard forGood || answers >= Self.maxAttempts else {
+                mark(job.item) { $0.answers = answers }
+                throw error
+            }
+            fail(job.item, forGood: forGood)
+            throw OutboxError.rejected((error as? StorageError)?.message ?? String(describing: error))
         }
-        // Anything else — no network, a timeout — is thrown on: the outbox tries again.
+    }
+
+    /// The site's no to this photo: it is too large, of a kind the bucket does
+    /// not take, or this person may not put it there. Any other answer of the
+    /// storage — it is down, it is busy, the sign-in has just run out — is not
+    /// about the photo, and passes.
+    static func isForGood(_ error: StorageError) -> Bool {
+        switch error.statusCode {
+        case "413", "415": true
+        case "403": error.message.localizedCaseInsensitiveContains("row-level security")
+        default: false
+        }
+    }
+
+    private func fail(_ id: UUID, forGood: Bool) {
+        mark(id) {
+            $0.failed = true
+            $0.forGood = forGood
+        }
     }
 
     private func mark(_ id: UUID, _ change: (inout Item) -> Void) {

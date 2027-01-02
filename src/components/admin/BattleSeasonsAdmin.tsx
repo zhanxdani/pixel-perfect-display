@@ -34,6 +34,7 @@ import {
   useSaveSeason,
   type AdminSeason,
 } from "@/lib/battle";
+import { canSaveFiles, saveFile } from "@/lib/saveFile";
 import { cn } from "@/lib/utils";
 import { drawSeasonResultImage, xpImageFile, type XpImageFormat } from "@/lib/xpImage";
 
@@ -133,11 +134,7 @@ export function BattleSeasonsAdmin() {
         places: s.results.map((r) => ({ regionName: r.names.ru, points: r.points })),
       });
       const file = xpImageFile(blob, "season", s.names.ru, format);
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      saveFile(file, file.name);
     } catch {
       toast.error(t.downloadFailed);
     } finally {
@@ -314,6 +311,7 @@ export function BattleSeasonsAdmin() {
                           </button>
                         )}
                         {s.results.length > 0 &&
+                          canSaveFiles() &&
                           (["story", "og"] as const).map((f) => (
                             <button
                               key={f}

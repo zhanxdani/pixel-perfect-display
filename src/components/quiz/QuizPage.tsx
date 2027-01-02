@@ -6,10 +6,23 @@ import { localePath, useT, type SiteLang } from "@/i18n";
 import { track } from "@/lib/analytics";
 import { ANSWER_ORDER, TRAVELLER_CATEGORIES, travellerOf, type Traveller } from "@/lib/quiz";
 import { drawQuizImage } from "@/lib/quizImage";
+import { canSaveFiles, saveFile } from "@/lib/saveFile";
+import { miniAppOpenLink } from "@/lib/tma";
 import { useCatalogCategories } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
 const RAM = "/partners/become-partner-ram-720.webp";
+
+/**
+ * What «Поделиться» can do here: give the picture to another app, save it, or
+ * — in the Android app and in Telegram, which do neither — send the link.
+ */
+function shareWay(): "picture" | "save" | "link" {
+  const probe = [new File([], "a.png", { type: "image/png" })];
+  if (typeof navigator.canShare === "function" && navigator.canShare({ files: probe }))
+    return "picture";
+  return canSaveFiles() ? "save" : "link";
+}
 
 /**
  * «Какой вы путешественник?» (docs/quiz.md): five questions one by one, the
@@ -17,7 +30,8 @@ const RAM = "/partners/become-partner-ram-720.webp";
  * picture for stories made in the browser.
  */
 export function QuizPage({ lang }: { lang: SiteLang }) {
-  const t = useT().quiz;
+  const texts = useT();
+  const t = texts.quiz;
   const [answers, setAnswers] = useState<Traveller[] | null>(null);
   const [busy, setBusy] = useState(false);
   const categories = useCatalogCategories();
@@ -40,10 +54,23 @@ export function QuizPage({ lang }: { lang: SiteLang }) {
     return c ? `${base}?category=${c.id}` : base;
   };
 
-  const sharePicture = async (tr: Traveller) => {
+  // Only with the answers given: never on the server.
+  const way = type ? shareWay() : null;
+
+  const shareResult = async (tr: Traveller) => {
+    const r = t.types[tr];
+    const url = `https://tourricon.com${localePath(lang, "/quiz")}`;
+    const words = t.shareText.replace("{type}", r.name);
+    if (way === "link") {
+      track("quiz_share", { type: tr, how: "link" });
+      // Telegram first: inside its web version navigator.share is there, but refuses.
+      const telegram = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(words)}`;
+      if (!miniAppOpenLink(telegram))
+        await navigator.share?.({ text: words, url }).catch(() => undefined);
+      return;
+    }
     setBusy(true);
     try {
-      const r = t.types[tr];
       const headline = `${t.result.replace("{type}", r.name)} ${r.emoji}`;
       const blob = await drawQuizImage({
         headline,
@@ -53,18 +80,12 @@ export function QuizPage({ lang }: { lang: SiteLang }) {
         ramSrc: RAM,
       });
       const file = new File([blob], `tourricon-${tr}.png`, { type: "image/png" });
-      const url = `https://tourricon.com${localePath(lang, "/quiz")}`;
-      const text = `${t.shareText.replace("{type}", r.name)} ${url}`;
-      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      if (way === "picture") {
         track("quiz_share", { type: tr, how: "share" });
-        await navigator.share({ files: [file], text }).catch(() => undefined);
+        await navigator.share({ files: [file], text: `${words} ${url}` }).catch(() => undefined);
       } else {
         track("quiz_share", { type: tr, how: "download" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = file.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+        saveFile(file, file.name);
       }
     } finally {
       setBusy(false);
@@ -144,19 +165,17 @@ export function QuizPage({ lang }: { lang: SiteLang }) {
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void sharePicture(type)}
+                onClick={() => void shareResult(type)}
                 className={cn(
                   "press inline-flex h-12 items-center justify-center gap-2 rounded-[12px] border border-primary px-6 text-[15px] font-semibold text-primary hover:bg-primary/5 disabled:opacity-60",
                 )}
               >
-                {typeof navigator !== "undefined" && typeof navigator.canShare === "function" ? (
-                  <Share2 className="h-4 w-4" aria-hidden />
-                ) : (
+                {way === "save" ? (
                   <Download className="h-4 w-4" aria-hidden />
+                ) : (
+                  <Share2 className="h-4 w-4" aria-hidden />
                 )}
-                {typeof navigator !== "undefined" && typeof navigator.canShare === "function"
-                  ? t.share
-                  : t.download}
+                {way === "save" ? t.download : way === "link" ? texts.xpShare.share : t.share}
               </button>
             </div>
             <button

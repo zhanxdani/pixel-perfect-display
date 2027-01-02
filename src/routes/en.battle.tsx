@@ -7,7 +7,7 @@ import { battleHead } from "@/lib/pageSeo";
 export const Route = createFileRoute("/en/battle")({
   validateSearch: validateBattleSearch,
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => loadBattle(deps),
+  loader: ({ deps, context }) => loadBattle(deps, context.queryClient),
   head: ({ loaderData }) => battleHead("en", loaderData),
   component: Battle,
 });
