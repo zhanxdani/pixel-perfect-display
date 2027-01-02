@@ -507,6 +507,7 @@ final class TourEditorModel {
     func makeCover(_ index: Int) { set(\.photos, TourPhotoRules.makeCover(index, in: draft.photos)) }
     func movePhoto(_ index: Int, by step: Int) { set(\.photos, TourPhotoRules.move(index, by: step, in: draft.photos)) }
     func removeWaiting(_ item: TourPhotoShelf.Item) { shelf.remove(item.id) }
+    func sendAgain(_ item: TourPhotoShelf.Item) { shelf.sendAgain(item.id) }
 
     // MARK: - Days
 
