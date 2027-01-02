@@ -63,12 +63,10 @@ export function QuizPage({ lang }: { lang: SiteLang }) {
     const words = t.shareText.replace("{type}", r.name);
     if (way === "link") {
       track("quiz_share", { type: tr, how: "link" });
-      if (typeof navigator.share === "function")
-        await navigator.share({ text: words, url }).catch(() => undefined);
-      else
-        miniAppOpenLink(
-          `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(words)}`,
-        );
+      // Telegram first: inside its web version navigator.share is there, but refuses.
+      const telegram = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(words)}`;
+      if (!miniAppOpenLink(telegram))
+        await navigator.share?.({ text: words, url }).catch(() => undefined);
       return;
     }
     setBusy(true);

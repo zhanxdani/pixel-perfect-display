@@ -13,6 +13,12 @@ test("an address keeps its page and the marks of a campaign only", () => {
     "https://tourricon.com/account#access_token=secret": "https://tourricon.com/account",
     "/tours?q=ат#map": "/tours",
     "https://tourricon.com/en/tours/ala-archa": "https://tourricon.com/en/tours/ala-archa",
+    // Whoever has the code of a trip with friends joins it.
+    "https://tourricon.com/trips/K7QW2M?from=chat": "https://tourricon.com/trips/:code",
+    "https://tourricon.com/ky/trips/K7QW2M": "https://tourricon.com/ky/trips/:code",
+    "/en/trips/K7QW2M": "/en/trips/:code",
+    "/trips/K7QW2M/": "/trips/:code/",
+    "/trips": "/trips",
   };
   for (const [from, to] of Object.entries(cases)) assert.equal(cleanUrl(from), to);
 });

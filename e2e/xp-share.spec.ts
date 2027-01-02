@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { IPHONE_APP, open } from "./support/helpers";
+import { IPHONE_APP, inTelegram, open, telegramLaunch } from "./support/helpers";
 
 // Pictures «поделиться» and the «Поделиться» window (docs/xp-share.md):
 // src/lib/xpImage.ts draws them in the browser, src/components/xp/ShareSheet.tsx
@@ -505,6 +505,25 @@ test("inside an app: no «Скачать», which would do nothing there", async
   await expect(sheet.getByRole("button", { name: "Копировать ссылку" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Скачать" })).toHaveCount(0);
   await app.close();
+});
+
+test("in Telegram: no «Скачать», and a failed share does not send the person to it", async ({
+  page,
+}) => {
+  await inTelegram(page);
+  await page.addInitScript(() => {
+    (Navigator.prototype as any).canShare = () => false;
+    (Navigator.prototype as any).share = async () => {
+      throw new DOMException("no", "NotAllowedError");
+    };
+  });
+  await open(page, telegramLaunch("/dev/xp-share"));
+  await page.getByRole("button", { name: "Достижение" }).click();
+  const sheet = page.getByRole("dialog", { name: "Поделиться достижением" });
+  await expect(sheet.getByRole("img", { name: "Картинка для публикации" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Скачать" })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Поделиться", exact: true }).click();
+  await expect(sheet.getByRole("alert")).toHaveText("Не получилось поделиться — скопируйте ссылку");
 });
 
 test.describe("on iPhone 15", () => {

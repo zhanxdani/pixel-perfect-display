@@ -1,5 +1,5 @@
 import { isIosApp } from "@/lib/iosApp";
-import { isMiniApp } from "@/lib/tma";
+import { isMiniApp, miniAppInfo } from "@/lib/tma";
 
 /**
  * Whether a file made on the page (a picture, a CSV) can be saved here. Not in
@@ -8,6 +8,15 @@ import { isMiniApp } from "@/lib/tma";
  * the server does not know.
  */
 export const canSaveFiles = () => typeof window !== "undefined" && !isIosApp() && !isMiniApp();
+
+/**
+ * Whether «Печать» does anything here: the web views of a phone — the apps',
+ * Telegram's on an iPhone and on Android — do not print. In the browser only.
+ */
+export const canPrint = () =>
+  typeof window !== "undefined" &&
+  !isIosApp() &&
+  !/^(ios|android)/.test(miniAppInfo()?.platform ?? "");
 
 /** Saves a file made on the page; where it cannot be saved, nothing happens — ask canSaveFiles first. */
 export function saveFile(file: Blob, name: string) {

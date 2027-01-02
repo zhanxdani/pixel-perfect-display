@@ -1,4 +1,5 @@
 import { withCleanUrls } from "@/lib/cleanUrls";
+import { posthogStub } from "@/lib/posthogStub";
 
 /**
  * PostHog (docs/carousels.md, «Аналитика»): loaded only when VITE_POSTHOG_KEY
@@ -18,8 +19,6 @@ const HOST =
   (import.meta.env["VITE_POSTHOG_HOST"] as string | undefined)?.trim() ||
   "https://eu.i.posthog.com";
 
-type Stub = Record<string, unknown> & { _i: unknown[][]; __SV: number };
-
 export const posthogEnabled = () => KEY !== "";
 
 export function startPostHog() {
@@ -33,24 +32,8 @@ export function startPostHog() {
 
   const load = () => {
     if (w.posthog) return;
-    // The official snippet's stub: every call is queued until the library
-    // loads, replaces window.posthog and replays the queue.
-    const stub: Stub = { _i: [], __SV: 1 };
-    for (const method of [
-      "init",
-      "capture",
-      "identify",
-      "alias",
-      "register",
-      "register_once",
-      "reset",
-      "opt_out_capturing",
-      "opt_in_capturing",
-    ]) {
-      stub[method] = (...args: unknown[]) => stub._i.push([method, ...args]);
-    }
-    w.posthog = stub;
-    (stub["init"] as (key: string, config: Record<string, unknown>) => void)(KEY, {
+    // Keeps the calls until the library loads, takes its place and makes them.
+    w.posthog = posthogStub(KEY, {
       api_host: HOST,
       persistence: "localStorage",
       autocapture: false,

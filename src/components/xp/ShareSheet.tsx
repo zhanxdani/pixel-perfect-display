@@ -306,7 +306,7 @@ function ShareBody({
       ) : null}
       {shareFailed ? (
         <p role="alert" className="text-[14px] text-destructive">
-          {t.shareFailed}
+          {canDownload ? t.shareFailed : t.shareFailedLink}
         </p>
       ) : null}
       {/* For screen readers: the copied link is said aloud, not only shown on the button. */}
