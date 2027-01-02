@@ -82,6 +82,7 @@ export type StaticPage =
   | "tutorials"
   | "guides"
   | "game"
+  | "otara"
   | "quiz"
   | "battle"
   | "hotels"

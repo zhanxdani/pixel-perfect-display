@@ -33,7 +33,7 @@
 | `hotels`              | Раздел «Отели»: страницы гостя, «Отельный бизнес», входы и поиск (docs/hotels-plan.md). Не включать до О6 |
 | `hike_guides`         | Страница «В походе» на сайте, `/guides` (docs/hike-guides.md)                                             |
 | `android_app`         | Страница приложения для Android, `/app`, и ссылки на неё (docs/android-app.md, «Страница /app»)           |
-| `game`                | Игра «Галоп по джайлоо», `/game`, и ссылки на неё (docs/game.md)                                          |
+| `game`                | Игры «Галоп по джайлоо», `/game`, и «Отара», `/game/otara`, и ссылки на них (docs/game.md)                |
 
 Миграция — `supabase/migrations/20261129221000_cc_flag_rollout.sql`, тест — `supabase/tests/cc_flag_rollout_test.sql`, e2e — `e2e/flag-rollout.spec.ts`.
 

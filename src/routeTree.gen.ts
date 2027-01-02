@@ -115,6 +115,7 @@ import { Route as EnResetPasswordRouteImport } from './routes/en.reset-password'
 import { Route as EnTermsRouteImport } from './routes/en.terms'
 import { Route as EnTicketsRouteImport } from './routes/en.tickets'
 import { Route as EnTutorialsRouteImport } from './routes/en.tutorials'
+import { Route as GameOtaraRouteImport } from './routes/game_.otara'
 import { Route as HotelsIndexRouteImport } from './routes/hotels.index'
 import { Route as HotelsSlugRouteImport } from './routes/hotels.$slug'
 import { Route as KyIndexRouteImport } from './routes/ky.index'
@@ -184,6 +185,7 @@ import { Route as EnAuthTelegramRouteImport } from './routes/en.auth.telegram'
 import { Route as EnContestsIndexRouteImport } from './routes/en.contests.index'
 import { Route as EnContestsSlugRouteImport } from './routes/en.contests.$slug'
 import { Route as EnDevBattleMapRouteImport } from './routes/en.dev.battle-map'
+import { Route as EnGameOtaraRouteImport } from './routes/en.game_.otara'
 import { Route as EnHotelsIndexRouteImport } from './routes/en.hotels.index'
 import { Route as EnHotelsSlugRouteImport } from './routes/en.hotels.$slug'
 import { Route as EnOrganizersSlugRouteImport } from './routes/en.organizers.$slug'
@@ -212,6 +214,7 @@ import { Route as KyAuthTelegramRouteImport } from './routes/ky.auth.telegram'
 import { Route as KyContestsIndexRouteImport } from './routes/ky.contests.index'
 import { Route as KyContestsSlugRouteImport } from './routes/ky.contests.$slug'
 import { Route as KyDevBattleMapRouteImport } from './routes/ky.dev.battle-map'
+import { Route as KyGameOtaraRouteImport } from './routes/ky.game_.otara'
 import { Route as KyHotelsIndexRouteImport } from './routes/ky.hotels.index'
 import { Route as KyHotelsSlugRouteImport } from './routes/ky.hotels.$slug'
 import { Route as KyOrganizersSlugRouteImport } from './routes/ky.organizers.$slug'
@@ -793,6 +796,11 @@ const EnTutorialsRoute = EnTutorialsRouteImport.update({
   path: '/en/tutorials',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GameOtaraRoute = GameOtaraRouteImport.update({
+  id: '/game_/otara',
+  path: '/game/otara',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HotelsIndexRoute = HotelsIndexRouteImport.update({
   id: '/hotels/',
   path: '/hotels/',
@@ -1137,6 +1145,11 @@ const EnDevBattleMapRoute = EnDevBattleMapRouteImport.update({
   path: '/en/dev/battle-map',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnGameOtaraRoute = EnGameOtaraRouteImport.update({
+  id: '/en/game_/otara',
+  path: '/en/game/otara',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnHotelsIndexRoute = EnHotelsIndexRouteImport.update({
   id: '/en/hotels/',
   path: '/en/hotels/',
@@ -1275,6 +1288,11 @@ const KyContestsSlugRoute = KyContestsSlugRouteImport.update({
 const KyDevBattleMapRoute = KyDevBattleMapRouteImport.update({
   id: '/ky/dev/battle-map',
   path: '/ky/dev/battle-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KyGameOtaraRoute = KyGameOtaraRouteImport.update({
+  id: '/ky/game_/otara',
+  path: '/ky/game/otara',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KyHotelsIndexRoute = KyHotelsIndexRouteImport.update({
@@ -1646,6 +1664,7 @@ export interface FileRoutesByFullPath {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/game/otara': typeof GameOtaraRoute
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
@@ -1711,6 +1730,7 @@ export interface FileRoutesByFullPath {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/game/otara': typeof EnGameOtaraRoute
   '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
@@ -1733,6 +1753,7 @@ export interface FileRoutesByFullPath {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/game/otara': typeof KyGameOtaraRoute
   '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
@@ -1897,6 +1918,7 @@ export interface FileRoutesByTo {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/game/otara': typeof GameOtaraRoute
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/app': typeof KyAppRoute
@@ -1961,6 +1983,7 @@ export interface FileRoutesByTo {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/game/otara': typeof EnGameOtaraRoute
   '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
@@ -1983,6 +2006,7 @@ export interface FileRoutesByTo {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/game/otara': typeof KyGameOtaraRoute
   '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
@@ -2150,6 +2174,7 @@ export interface FileRoutesById {
   '/en/terms': typeof EnTermsRoute
   '/en/tickets': typeof EnTicketsRoute
   '/en/tutorials': typeof EnTutorialsRoute
+  '/game_/otara': typeof GameOtaraRoute
   '/hotels/$slug': typeof HotelsSlugRoute
   '/ky/about': typeof KyAboutRoute
   '/ky/account': typeof KyAccountRouteWithChildren
@@ -2216,6 +2241,7 @@ export interface FileRoutesById {
   '/en/auth/telegram': typeof EnAuthTelegramRoute
   '/en/contests/$slug': typeof EnContestsSlugRoute
   '/en/dev/battle-map': typeof EnDevBattleMapRoute
+  '/en/game_/otara': typeof EnGameOtaraRoute
   '/en/hotels/$slug': typeof EnHotelsSlugRoute
   '/en/organizers/$slug': typeof EnOrganizersSlugRoute
   '/en/partners/$slug': typeof EnPartnersSlugRoute
@@ -2238,6 +2264,7 @@ export interface FileRoutesById {
   '/ky/auth/telegram': typeof KyAuthTelegramRoute
   '/ky/contests/$slug': typeof KyContestsSlugRoute
   '/ky/dev/battle-map': typeof KyDevBattleMapRoute
+  '/ky/game_/otara': typeof KyGameOtaraRoute
   '/ky/hotels/$slug': typeof KyHotelsSlugRoute
   '/ky/organizers/$slug': typeof KyOrganizersSlugRoute
   '/ky/partners/$slug': typeof KyPartnersSlugRoute
@@ -2407,6 +2434,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/game/otara'
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
@@ -2472,6 +2500,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/game/otara'
     | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
@@ -2494,6 +2523,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/game/otara'
     | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
@@ -2658,6 +2688,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/game/otara'
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/app'
@@ -2722,6 +2753,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/game/otara'
     | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
@@ -2744,6 +2776,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/game/otara'
     | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
@@ -2910,6 +2943,7 @@ export interface FileRouteTypes {
     | '/en/terms'
     | '/en/tickets'
     | '/en/tutorials'
+    | '/game_/otara'
     | '/hotels/$slug'
     | '/ky/about'
     | '/ky/account'
@@ -2976,6 +3010,7 @@ export interface FileRouteTypes {
     | '/en/auth/telegram'
     | '/en/contests/$slug'
     | '/en/dev/battle-map'
+    | '/en/game_/otara'
     | '/en/hotels/$slug'
     | '/en/organizers/$slug'
     | '/en/partners/$slug'
@@ -2998,6 +3033,7 @@ export interface FileRouteTypes {
     | '/ky/auth/telegram'
     | '/ky/contests/$slug'
     | '/ky/dev/battle-map'
+    | '/ky/game_/otara'
     | '/ky/hotels/$slug'
     | '/ky/organizers/$slug'
     | '/ky/partners/$slug'
@@ -3131,6 +3167,7 @@ export interface RootRouteChildren {
   EnTermsRoute: typeof EnTermsRoute
   EnTicketsRoute: typeof EnTicketsRoute
   EnTutorialsRoute: typeof EnTutorialsRoute
+  GameOtaraRoute: typeof GameOtaraRoute
   HotelsSlugRoute: typeof HotelsSlugRoute
   KyAboutRoute: typeof KyAboutRoute
   KyAccountRoute: typeof KyAccountRouteWithChildren
@@ -3172,6 +3209,7 @@ export interface RootRouteChildren {
   EnAuthTelegramRoute: typeof EnAuthTelegramRoute
   EnContestsSlugRoute: typeof EnContestsSlugRoute
   EnDevBattleMapRoute: typeof EnDevBattleMapRoute
+  EnGameOtaraRoute: typeof EnGameOtaraRoute
   EnHotelsSlugRoute: typeof EnHotelsSlugRoute
   EnOrganizersSlugRoute: typeof EnOrganizersSlugRoute
   EnPartnersSlugRoute: typeof EnPartnersSlugRoute
@@ -3183,6 +3221,7 @@ export interface RootRouteChildren {
   KyAuthTelegramRoute: typeof KyAuthTelegramRoute
   KyContestsSlugRoute: typeof KyContestsSlugRoute
   KyDevBattleMapRoute: typeof KyDevBattleMapRoute
+  KyGameOtaraRoute: typeof KyGameOtaraRoute
   KyHotelsSlugRoute: typeof KyHotelsSlugRoute
   KyOrganizersSlugRoute: typeof KyOrganizersSlugRoute
   KyPartnersSlugRoute: typeof KyPartnersSlugRoute
@@ -3962,6 +4001,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnTutorialsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/game_/otara': {
+      id: '/game_/otara'
+      path: '/game/otara'
+      fullPath: '/game/otara'
+      preLoaderRoute: typeof GameOtaraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/hotels/': {
       id: '/hotels/'
       path: '/hotels'
@@ -4445,6 +4491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EnDevBattleMapRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/en/game_/otara': {
+      id: '/en/game_/otara'
+      path: '/en/game/otara'
+      fullPath: '/en/game/otara'
+      preLoaderRoute: typeof EnGameOtaraRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/hotels/': {
       id: '/en/hotels/'
       path: '/en/hotels'
@@ -4639,6 +4692,13 @@ declare module '@tanstack/react-router' {
       path: '/ky/dev/battle-map'
       fullPath: '/ky/dev/battle-map'
       preLoaderRoute: typeof KyDevBattleMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ky/game_/otara': {
+      id: '/ky/game_/otara'
+      path: '/ky/game/otara'
+      fullPath: '/ky/game/otara'
+      preLoaderRoute: typeof KyGameOtaraRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ky/hotels/': {
@@ -5332,6 +5392,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnTermsRoute: EnTermsRoute,
   EnTicketsRoute: EnTicketsRoute,
   EnTutorialsRoute: EnTutorialsRoute,
+  GameOtaraRoute: GameOtaraRoute,
   HotelsSlugRoute: HotelsSlugRoute,
   KyAboutRoute: KyAboutRoute,
   KyAccountRoute: KyAccountRouteWithChildren,
@@ -5373,6 +5434,7 @@ const rootRouteChildren: RootRouteChildren = {
   EnAuthTelegramRoute: EnAuthTelegramRoute,
   EnContestsSlugRoute: EnContestsSlugRoute,
   EnDevBattleMapRoute: EnDevBattleMapRoute,
+  EnGameOtaraRoute: EnGameOtaraRoute,
   EnHotelsSlugRoute: EnHotelsSlugRoute,
   EnOrganizersSlugRoute: EnOrganizersSlugRoute,
   EnPartnersSlugRoute: EnPartnersSlugRoute,
@@ -5384,6 +5446,7 @@ const rootRouteChildren: RootRouteChildren = {
   KyAuthTelegramRoute: KyAuthTelegramRoute,
   KyContestsSlugRoute: KyContestsSlugRoute,
   KyDevBattleMapRoute: KyDevBattleMapRoute,
+  KyGameOtaraRoute: KyGameOtaraRoute,
   KyHotelsSlugRoute: KyHotelsSlugRoute,
   KyOrganizersSlugRoute: KyOrganizersSlugRoute,
   KyPartnersSlugRoute: KyPartnersSlugRoute,

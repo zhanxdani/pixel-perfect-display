@@ -141,7 +141,7 @@ test.describe("The game", () => {
     // «Опыт и награды» tells about the game and leads to it.
     await page.goto("/account/xp");
     await expect(page.getByTestId("xp-game")).toContainText("до 10 XP в день");
-    await page.getByTestId("xp-game").getByRole("link").click();
+    await page.getByTestId("xp-game").getByRole("link", { name: "Галоп по джайлоо" }).click();
     await phase(page, "ready");
   });
 

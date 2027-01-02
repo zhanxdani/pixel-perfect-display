@@ -143,7 +143,7 @@ async function shopPages(): Promise<Page[]> {
 
 /**
  * Pages behind a rollout flag — «Батл областей» (docs/battle.md), «В походе»
- * (docs/hike-guides.md), the Android app (docs/android-app.md) and the game
+ * (docs/hike-guides.md), the Android app (docs/android-app.md) and the games
  * (docs/game.md): listed once the flag is open to every visitor (audience
  * «all»), in the languages it is open in.
  */
@@ -152,6 +152,7 @@ const FLAG_PAGES = [
   { key: "hike_guides", path: "/guides" },
   { key: "android_app", path: "/app" },
   { key: "game", path: "/game" },
+  { key: "game", path: "/game/otara" },
 ] as const satisfies readonly { key: FlagKey; path: string }[];
 
 async function flagPages(): Promise<Page[]> {

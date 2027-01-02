@@ -31,7 +31,7 @@ const footerColumns = (
         { to: routeTo(lang, "/tutorials"), label: t.footer.links.tutorials },
         // «В походе» (docs/hike-guides.md), once its flag is on for the visitor.
         ...(guides ? [{ to: routeTo(lang, "/guides"), label: t.footer.links.guides }] : []),
-        // «Галоп по джайлоо» (docs/game.md), once its flag is on for the visitor.
+        // The games (docs/game.md), once their flag is on for the visitor.
         ...(game ? [{ to: routeTo(lang, "/game"), label: t.footer.links.game }] : []),
         // The Android app (docs/android-app.md), once its flag is on for the visitor.
         ...(app ? [{ to: routeTo(lang, "/app"), label: t.footer.links.androidApp }] : []),

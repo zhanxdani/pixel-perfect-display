@@ -439,8 +439,9 @@ from (values
 --     coordinates of a tour's meeting point; set_tour_meeting and
 --     get_tour_meeting for the organizer, my_tour_tickets for the traveller
 --     (docs/ios-wallet.md).
---   game_runs — 20270103100000_cc_game.sql: the runs of «Галоп по джайлоо»;
---     game_start, game_finish and my_game for the one who plays (docs/game.md).
+--   game_runs — 20270103100000_cc_game.sql: the runs of «Галоп по джайлоо» and
+--     «Отара»; game_start, game_finish, game_finish_otara and my_game for the one
+--     who plays (docs/game.md).
 create temp table grants_none (tbl text);
 insert into grants_none values ('app_errors'), ('ops_alert_state'), ('tour_review_snapshots'),
   ('organizer_reply_templates'), ('organizer_reply_template_starts'), ('booking_attendance'),

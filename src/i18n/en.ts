@@ -290,6 +290,8 @@ export const en: Dict = {
     notFound: "The tour is not on the site now.",
   },
   game: {
+    /** Of the two games together. */
+    both: "3D games",
     title: "Jailoo Gallop",
     lead: "Kochkor the ram gallops from the summer pastures to a snowy pass. Collect the tunduk coins and mind the hay carts.",
     play: "Gallop",
@@ -1318,6 +1320,11 @@ export const en: Dict = {
         title: "Jailoo Gallop — a 3D game by Tourricon",
         description:
           "A free 3D browser game: a ram on horseback gallops over the jailoo, the shore of Issyk-Kul, Son-Kul at night and a snowy pass. Your score is kept in your account.",
+      },
+      otara: {
+        title: "Otara — a 3D game by Tourricon",
+        description:
+          "A free 3D browser game in the spirit of Agar.io: gather sheep on the jailoo, lead them away from your neighbours and mind the wolves until the sun sets. Your score is kept in your account.",
       },
       quiz: {
         title: "What kind of traveller are you? Quiz — Tourricon",
@@ -3573,7 +3580,7 @@ export const en: Dict = {
       how: "How it works",
       tutorials: "Video guides",
       guides: "On the trail",
-      game: "Game: Jailoo Gallop",
+      game: "3D games",
       androidApp: "Android app",
       publish: "List a tour",
       pricing: "Terms for operators",

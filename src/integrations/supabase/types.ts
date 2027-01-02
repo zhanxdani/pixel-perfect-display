@@ -2997,9 +2997,12 @@ export type Database = {
           game: string
           id: string
           metres: number | null
+          place: number | null
           points: number | null
           seconds: number | null
+          sheep: number | null
           started_at: string
+          taken: number | null
           user_id: string
           xp: number
         }
@@ -3010,9 +3013,12 @@ export type Database = {
           game: string
           id?: string
           metres?: number | null
+          place?: number | null
           points?: number | null
           seconds?: number | null
+          sheep?: number | null
           started_at?: string
+          taken?: number | null
           user_id: string
           xp?: number
         }
@@ -3022,9 +3028,12 @@ export type Database = {
           game?: string
           id?: string
           metres?: number | null
+          place?: number | null
           points?: number | null
           seconds?: number | null
+          sheep?: number | null
           started_at?: string
+          taken?: number | null
           user_id?: string
           xp?: number
         }
@@ -9037,6 +9046,10 @@ export type Database = {
         Args: { _acceptor: string; _requester: string }
         Returns: undefined
       }
+      _game_award: {
+        Args: { p_game: string; p_run: string; p_user: string }
+        Returns: Json
+      }
       _game_open: {
         Args: { p_game: string; p_user: string }
         Returns: undefined
@@ -11235,6 +11248,17 @@ export type Database = {
           p_points: number
           p_run: string
           p_seconds: number
+        }
+        Returns: Json
+      }
+      game_finish_otara: {
+        Args: {
+          p_place: number
+          p_points: number
+          p_run: string
+          p_seconds: number
+          p_sheep: number
+          p_taken: number
         }
         Returns: Json
       }

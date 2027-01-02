@@ -40,9 +40,12 @@ export function OtaraRun({
   shared,
   models,
   number,
-  words,
+  pointsWord,
+  sheepWord,
   best,
   exit,
+  other,
+  tours,
   account,
   onStart,
   onOver,
@@ -53,9 +56,13 @@ export function OtaraRun({
   /** The addresses of jailoo.glb and otara.glb. */
   models: [string, string];
   number: (n: number) => string;
-  words: { points: (n: number) => string; sheep: (n: number) => string };
+  pointsWord: (n: number) => string;
+  sheepWord: (n: number) => string;
   best: number;
   exit: (className: string, children: ReactNode) => ReactNode;
+  /** The way to the other game. */
+  other?: (className: string) => ReactNode;
+  tours?: (className: string) => ReactNode;
   account?: ReactNode;
   onStart: () => void;
   onOver: (r: OtaraResult) => void;
@@ -71,8 +78,9 @@ export function OtaraRun({
   const [tells, setTells] = useState<Tell[]>([]);
   const [result, setResult] = useState<(OtaraResult & { record: boolean }) | null>(null);
   const told = useRef({ rows: "", powers: "", id: 0, lost: 0 });
-  const latest = useRef({ t, onStart, onOver, best, number, words });
-  latest.current = { t, onStart, onOver, best, number, words };
+  const now = { t, onStart, onOver, best, number, pointsWord, sheepWord };
+  const latest = useRef(now);
+  latest.current = now;
 
   const say = useCallback((text: string, kind: Tell["kind"]) => {
     const id = ++told.current.id;
@@ -81,11 +89,11 @@ export function OtaraRun({
   }, []);
 
   const hud = useCallback((h: OtaraHud) => {
-    const { number: num, words: w } = latest.current;
+    const { number: num, pointsWord: points, sheepWord: sheep } = latest.current;
     const f = figures.current;
     if (f.sheep) f.sheep.textContent = num(h.sheep);
-    if (f.word) f.word.textContent = w.sheep(h.sheep);
-    if (f.score) f.score.textContent = `${num(h.score)} ${w.points(h.score)}`;
+    if (f.word) f.word.textContent = sheep(h.sheep);
+    if (f.score) f.score.textContent = `${num(h.score)} ${points(h.score)}`;
     // The sun goes over its arc: the clock of the game.
     const a = Math.PI * (1 - h.day);
     sun.current?.setAttribute(
@@ -101,9 +109,9 @@ export function OtaraRun({
       const me = all.find((r) => r.who === "me")!;
       setRows(me.place <= TABLE ? all.slice(0, TABLE) : [...all.slice(0, TABLE - 1), me]);
     }
-    const now = `${h.kymyz > 0}${h.dog > 0}`;
-    if (now !== told.current.powers) {
-      told.current.powers = now;
+    const active = `${h.kymyz > 0}${h.dog > 0}`;
+    if (active !== told.current.powers) {
+      told.current.powers = active;
       setPowers({ kymyz: h.kymyz > 0, dog: h.dog > 0 });
     }
   }, []);
@@ -405,6 +413,7 @@ export function OtaraRun({
           </div>
           <div className="game-corner">
             {exit("game-round", <span aria-hidden>×</span>)}
+            {other?.("game-other")}
             <SoundButton t={shared} shell={shell} />
           </div>
         </section>
@@ -428,7 +437,7 @@ export function OtaraRun({
             </h2>
             <p className="game-total" data-testid="otara-total">
               {number(result.score)}
-              <small>{result.record ? shared.newBest : words.points(result.score)}</small>
+              <small>{result.record ? shared.newBest : pointsWord(result.score)}</small>
             </p>
             <ul className="game-facts">
               <li>
@@ -442,7 +451,11 @@ export function OtaraRun({
             <button type="button" className="game-main" onClick={start} autoFocus>
               <RotateCcw aria-hidden /> {shared.again}
             </button>
-            <div className="game-row">{exit("game-second", shared.exit)}</div>
+            <div className="game-row">
+              {tours?.("game-second")}
+              {exit("game-second", shared.exit)}
+            </div>
+            {other?.("game-other")}
           </div>
         </section>
       ) : null}

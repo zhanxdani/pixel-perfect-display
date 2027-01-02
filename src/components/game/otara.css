@@ -201,6 +201,12 @@
   gap: 8px;
   pointer-events: none;
 }
+/* Under the table of the shepherds: on a narrow screen it is as wide as half of it. */
+@media (max-width: 560px) {
+  .otara-tells {
+    top: max(24%, 196px);
+  }
+}
 .otara-tell {
   padding: 7px 16px;
   border-radius: 999px;

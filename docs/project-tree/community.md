@@ -428,6 +428,25 @@
 - **Подробно:** `docs/game.md`, `docs/xp.md`
 - **Тесты:** `e2e/game.spec.ts`, `supabase/tests/cc_game_test.sql`
 
+### «Отара»
+
+3D-игра в духе Agar.io: чабан собирает отбившихся овец на джайлоо, большая отара уводит овец у меньшей, на закате побеждает самая большая. Закрыта тем же флагом, что «Галоп по джайлоо».
+
+- День длится 150 секунд: от восхода до заката. Семь соседей — компьютерные игроки.
+- Ак кочкор приводит девять овец, волки уносят по одной, кымыз ускоряет, тайган собирает овец издалека.
+- Очки идут в тот же аккаунт: 500 очков — 1 XP, предел 10 XP в день один на обе игры. Рекорд свой.
+- База сверяет овец, место, очки и время дня.
+- Из начала и итога каждой игры есть ссылка на другую.
+
+- **Адреса:** `/game/otara`, `/en/game/otara`, `/ky/game/otara`
+- **Код:** `src/components/game/OtaraRun.tsx`, `src/components/game/OtaraScreen.tsx`, `src/components/game/account.tsx`, `src/components/game/shell.tsx`, `src/components/game/otara/rules.ts`, `src/components/game/otara/scene.ts`, `src/components/game/engine/stage.ts`, `supabase/migrations/20270104100000_cc_game_otara.sql`
+- **Таблицы:** `game_runs`
+- **Функции базы:** `my_game`, `game_start`, `game_finish_otara`
+- **Флаг:** game
+- **Приложения:** Своего экрана нет.
+- **Подробно:** `docs/game.md`, `docs/xp.md`
+- **Тесты:** `e2e/game-otara.spec.ts`, `supabase/tests/cc_game_otara_test.sql`
+
 ## Квиз и ссылки
 
 ### Какой вы путешественник?

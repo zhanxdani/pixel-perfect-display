@@ -384,11 +384,11 @@ Supabase открывает каждую новую таблицу и функц
 - Областей батла 9. Очки области — сумма 50 лучших участников, область можно сменить раз в сезон.
 - Опыт превращает в очки батла триггер на `xp_ledger`. Сезоны закрывает `battle_close_seasons()` раз в час, обгоны ищет `battle_track_places()` раз в минуту.
 - Модератор меняет опыт до 500 за раз и 2000 в сутки, не себе. У администратора предела нет.
-- Забеги игры «Галоп по джайлоо» лежат в `game_runs`. Опыт за них идёт с пределом дня и не идёт в батл: это условие триггера на журнале.
+- Забеги игр «Галоп по джайлоо» и «Отара» лежат в `game_runs`. Опыт за них идёт с одним пределом дня и не идёт в батл: это условие триггера на журнале.
 
 - **Код:** `supabase/migrations/20261206100000_cc_xp_core.sql`, `supabase/migrations/20261207130000_cc_xp_auto.sql`, `supabase/migrations/20261207140000_cc_xp_claims.sql`, `supabase/migrations/20261207160000_cc_battle.sql`, `supabase/migrations/20261207210000_cc_battle_feed.sql`, `supabase/migrations/20261207190000_cc_xp_invites_notify.sql`, `src/lib/xp.ts`, `src/lib/battle.ts`
 - **Таблицы:** `traveller_xp`, `xp_ledger`, `xp_rules`, `xp_leagues`, `xp_achievements`, `xp_user_achievements`, `xp_auto_achievements`, `xp_booking_completions`, `xp_claims`, `xp_claim_photos`, `xp_events`, `xp_place_tags`, `xp_restrictions`, `battle_regions`, `battle_participants`, `battle_seasons`, `battle_season_points`, `battle_point_rows`, `battle_season_members`, `battle_season_results`, `battle_season_awards`, `battle_region_places`, `battle_overtakes`, `game_runs`
-- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`, `my_game`, `game_start`, `game_finish`
+- **Функции базы:** `xp_award`, `xp_reverse`, `xp_award_due`, `xp_events_deliver`, `submit_xp_claim`, `staff_decide_xp_claim`, `staff_undo_xp_claim`, `staff_xp_adjust`, `get_my_xp`, `get_battle`, `battle_join`, `battle_change_region`, `battle_close_seasons`, `battle_track_places`, `battle_season_ending`, `my_game`, `game_start`, `game_finish`, `game_finish_otara`
 - **Edge-функции:** `telegram-notify`, `push-notify`
 - **Флаг:** battle, battle_nav, xp_claims, league_discounts
 - **Приложения:** Батл, опыт и заявки на походы родные на iPhone и Android.

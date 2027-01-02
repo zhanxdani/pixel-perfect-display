@@ -41,6 +41,7 @@ export function JailooRun({
   pointsWord,
   best,
   exit,
+  other,
   account,
   tours,
   onStart,
@@ -54,6 +55,8 @@ export function JailooRun({
   pointsWord: (n: number) => string;
   best: number;
   exit: (className: string, children: ReactNode) => ReactNode;
+  /** The way to the other game. */
+  other?: (className: string) => ReactNode;
   account?: ReactNode;
   tours?: (place: PlaceKey, className: string) => ReactNode;
   onStart: () => void;
@@ -258,6 +261,7 @@ export function JailooRun({
           </div>
           <div className="game-corner">
             {exit("game-round", <span aria-hidden>×</span>)}
+            {other?.("game-other")}
             <SoundButton t={t} shell={shell} />
           </div>
         </section>
@@ -298,6 +302,7 @@ export function JailooRun({
               {tours?.(place, "game-second")}
               {exit("game-second", t.exit)}
             </div>
+            {other?.("game-other")}
           </div>
         </section>
       ) : null}

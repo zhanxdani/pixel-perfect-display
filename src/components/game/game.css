@@ -491,3 +491,23 @@
     animation: none;
   }
 }
+
+/* The way to the other game: on the start between the buttons, under the result */
+.game-other {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+.game-corner .game-other {
+  min-height: 48px;
+  border-radius: 999px;
+  background: rgb(18 58 63 / 0.55);
+  text-decoration: none;
+}

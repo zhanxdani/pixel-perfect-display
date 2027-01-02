@@ -28,6 +28,8 @@ export type Sheep = {
   think: number;
   fright: number;
   hop: number;
+  /** It has brought the player its points already. */
+  counted: boolean;
 };
 export const STRAY = -1;
 export const NOBODY = -2;
@@ -185,6 +187,7 @@ export class Otara {
         think: 0,
         fright: 0,
         hop: this.rnd() * TAU,
+        counted: false,
       });
     const sizes = [START, 7, 9, 5, 14, 11, 20, 4];
     const first = this.rnd() * TAU;
@@ -499,7 +502,9 @@ export class Otara {
         if (s.king) this.events.push({ type: "kingTaken", by: h.i });
         if (h === this.me) {
           this.gathered++;
-          this.points += s.king ? POINTS.king : POINTS.stray;
+          // Once for a sheep: those that fall behind at «Чү!» bring nothing anew.
+          if (!s.counted) this.points += s.king ? POINTS.king : POINTS.stray;
+          s.counted = true;
           this.events.push({ type: "join", x: s.x, z: s.z });
         }
         break;
@@ -583,6 +588,7 @@ export class Otara {
         king: king && k === 0,
         think: this.time + this.rnd() * 4,
         fright: 0,
+        counted: false,
       });
       this.clear(s, 0.3);
     }
