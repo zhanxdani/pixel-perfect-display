@@ -40,8 +40,8 @@ enum class NewsKind(
     fun isOn(status: PushStatus?): Boolean = status?.prefs?.get(key) ?: byDefault
 
     /**
-     * Experience is off in its own settings (/account/xp): the site sends
-     * nothing of it, and nothing of the battle, whatever is chosen here.
+     * «Батл и опыт» is off on the site (/account/profile#xp-notify): it sends
+     * nothing of experience and nothing of the battle, whatever is chosen here.
      */
     fun isHeld(status: PushStatus?): Boolean = status?.xpMaster == false && (this == XP || this == BATTLE)
 

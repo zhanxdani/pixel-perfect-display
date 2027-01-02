@@ -23,8 +23,8 @@ final class TourPhotoShelf {
     /// when that one is signed in (`signedIn`).
     private static let waitsForOwner = "app_other_account: "
     /// A storage that answers with a failure of its own (it is down, it is
-    /// busy) is asked this many times, about ten minutes: longer, the photo
-    /// would hold back the ones after it.
+    /// busy) is asked this many times: longer, the photo would hold back the
+    /// ones after it. Tries without a network are not counted.
     static let maxAttempts = 8
 
     struct Item: Codable, Equatable, Identifiable, Sendable {
@@ -44,6 +44,15 @@ final class TourPhotoShelf {
         /// Why it failed will not change: it is not sent by itself any more.
         /// Nothing here — a list of an earlier version, which did not ask why.
         var forGood: Bool?
+        /// How many times the storage answered with a failure of its own.
+        var answers: Int?
+
+        /// It is sent again, as if it was added now.
+        mutating func startOver() {
+            failed = false
+            forGood = nil
+            answers = nil
+        }
     }
 
     /// What the outbox keeps with the file.
@@ -56,6 +65,7 @@ final class TourPhotoShelf {
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let outbox: Outbox?
     @ObservationIgnored private let currentUser: @MainActor () -> String?
+    @ObservationIgnored private let renewSignIn: @MainActor () async throws -> Void
     @ObservationIgnored private let upload: @MainActor (Data, String) async throws -> String
     @ObservationIgnored private var registered = false
 
@@ -65,11 +75,13 @@ final class TourPhotoShelf {
         directory: URL,
         outbox: Outbox? = .shared,
         currentUser: @escaping @MainActor () -> String? = { SessionStore.shared.user?.id.uuidString.lowercased() },
+        renewSignIn: @escaping @MainActor () async throws -> Void = { _ = try await Backend.client.auth.session },
         upload: @escaping @MainActor (Data, String) async throws -> String = { try await TourPhotoFile.upload($0, path: $1) }
     ) {
         self.directory = directory
         self.outbox = outbox
         self.currentUser = currentUser
+        self.renewSignIn = renewSignIn
         self.upload = upload
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: listURL), let saved = try? JSONDecoder().decode([Item].self, from: data) {
@@ -102,7 +114,7 @@ final class TourPhotoShelf {
         guard let outbox else { return }
         for item in items where item.owner == user && item.url == nil && item.forGood != true {
             guard let operation = item.operation else { continue }
-            if item.failed { mark(item.id) { $0.failed = false } }
+            if item.failed { mark(item.id) { $0.startOver() } }
             outbox.tryAgain(operation)
         }
     }
@@ -158,10 +170,7 @@ final class TourPhotoShelf {
     /// «Отправить ещё раз» on a photo that failed: as if it was added now.
     func sendAgain(_ id: UUID) {
         guard let item = items.first(where: { $0.id == id && $0.failed }), let operation = item.operation else { return }
-        mark(id) {
-            $0.failed = false
-            $0.forGood = nil
-        }
+        mark(id) { $0.startOver() }
         outbox?.tryAgain(operation)
     }
 
@@ -193,19 +202,28 @@ final class TourPhotoShelf {
             fail(job.item, forGood: true)
             throw OutboxError.rejected("no file")
         }
+        // A sign-in that ran out and could not be renewed (no network, a busy
+        // server) is thrown on, and tried again. Sent with it, the photo would
+        // be a stranger's for the site, and refused for good.
+        try await renewSignIn()
         do {
             let url = try await upload(jpeg, job.path)
             mark(job.item) {
                 $0.url = url
                 $0.operation = nil
             }
-        } catch let error as StorageError {
-            let forGood = Self.isForGood(error)
-            guard forGood || operation.attempt >= Self.maxAttempts else { throw error }
+        } catch {
+            // No network, a timeout: the outbox tries again for as long as it takes.
+            if error is URLError || error is CancellationError { throw error }
+            let forGood = (error as? StorageError).map(Self.isForGood) ?? false
+            let answers = (item.answers ?? 0) + 1
+            guard forGood || answers >= Self.maxAttempts else {
+                mark(job.item) { $0.answers = answers }
+                throw error
+            }
             fail(job.item, forGood: forGood)
-            throw OutboxError.rejected(error.message)
+            throw OutboxError.rejected((error as? StorageError)?.message ?? String(describing: error))
         }
-        // Anything else — no network, a timeout — is thrown on: the outbox tries again.
     }
 
     /// The site's no to this photo: it is too large, of a kind the bucket does

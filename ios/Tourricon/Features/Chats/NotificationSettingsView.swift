@@ -30,8 +30,8 @@ struct NotificationSettingsView: View {
         return kinds.map(\.name).filter { $0 == "trips" || sent.contains($0) }
     }
 
-    /// Experience is off in its own settings (/account/xp): the site sends
-    /// nothing of it, and nothing of the battle, whatever is chosen here.
+    /// «Батл и опыт» is off on the site (/account/profile#xp-notify): it sends
+    /// nothing of experience and nothing of the battle, whatever is chosen here.
     static func isHeld(_ kind: String, xpMaster: Bool?) -> Bool {
         xpMaster == false && ["xp", "battle"].contains(kind)
     }

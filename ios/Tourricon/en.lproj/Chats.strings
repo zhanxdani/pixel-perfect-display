@@ -170,7 +170,7 @@
 "settings.unavailable" = "Notification settings are not available yet.";
 "settings.saveFailed" = "Could not save. Please try again.";
 "settings.testFailed" = "Could not send the test notification. Try again in a minute.";
-"settings.xpMaster" = "XP and battle notifications are switched off in the XP settings. Switch them on there to get them on the iPhone too.";
+"settings.xpMaster" = "XP and battle notifications are switched off on the site: Profile → Battle and experience. Switch them on there to get them on the iPhone too.";
 "settings.kind.bookings" = "Requests";
 "settings.kind.bookings.text" = "Accepted, declined, cancelled";
 "settings.kind.chat" = "Messages";

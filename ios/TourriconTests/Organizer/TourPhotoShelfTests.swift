@@ -14,13 +14,18 @@ import Testing
         /// How many times it was asked, and what it answers to everybody.
         var asked = 0
         var refusal: Error?
+        /// Why the sign-in could not be renewed.
+        var signInFailure: Error?
     }
+
+    private struct Gateway: Error {}
 
     private func shelf(_ bench: OutboxTests.Bench, _ outbox: Outbox, _ phone: Phone) -> TourPhotoShelf {
         TourPhotoShelf(
             directory: bench.directory.appendingPathComponent("shelf", isDirectory: true),
             outbox: outbox,
             currentUser: { phone.user },
+            renewSignIn: { if let failure = phone.signInFailure { throw failure } },
             upload: { _, path in
                 phone.asked += 1
                 if let refusal = phone.refusal { throw refusal }
@@ -134,6 +139,70 @@ import Testing
         await outbox.flush()
         #expect(phone.uploaded.count == 1)
         #expect(shelf.takeArrived(owner: "guide", tour: "t1").count == 1)
+    }
+
+    /// Hours in the mountains are not answers of the storage: its first «no»
+    /// after them is the first of eight.
+    @Test func hoursWithoutANetworkDoNotUseUpTheTries() async throws {
+        let bench = OutboxTests.Bench(), phone = Phone()
+        let outbox = bench.outbox()
+        phone.refusal = URLError(.notConnectedToInternet)
+        let shelf = shelf(bench, outbox, phone)
+        try shelf.add(jpeg: Data([1]), owner: "guide", tour: "t1")
+        for _ in 0..<(TourPhotoShelf.maxAttempts * 2) {
+            bench.clock += 900
+            await outbox.flush()
+        }
+        #expect(phone.asked == TourPhotoShelf.maxAttempts * 2)
+        #expect(shelf.waiting(owner: "guide", tour: "t1").first?.failed == false)
+
+        phone.refusal = StorageError(statusCode: "500", message: "Internal Server Error", error: "Internal")
+        bench.clock += 900
+        await outbox.flush()
+        #expect(shelf.waiting(owner: "guide", tour: "t1").first?.failed == false)
+
+        phone.refusal = nil
+        bench.clock += 900
+        await outbox.flush()
+        #expect(phone.uploaded.count == 1)
+    }
+
+    /// A gateway answers for the storage with a page, which is no `StorageError`:
+    /// such a photo gives up too, and does not hold the next ones.
+    @Test func aGatewaysPageIsAnAnswerToo() async throws {
+        let bench = OutboxTests.Bench(), phone = Phone()
+        let outbox = bench.outbox()
+        phone.refusal = Gateway()
+        let shelf = shelf(bench, outbox, phone)
+        try shelf.add(jpeg: Data([1]), owner: "guide", tour: "t1")
+        for _ in 0..<(TourPhotoShelf.maxAttempts + 2) {
+            bench.clock += 900
+            await outbox.flush()
+        }
+        #expect(phone.asked == TourPhotoShelf.maxAttempts)
+        #expect(shelf.waiting(owner: "guide", tour: "t1").first?.failed == true)
+        #expect(shelf.waiting(owner: "guide", tour: "t1").first?.forGood == false)
+    }
+
+    /// With a sign-in that could not be renewed the site would see a stranger and
+    /// refuse for good: the photo is not sent, and waits for the sign-in.
+    @Test func aPhotoIsNotSentWithASignInThatRanOut() async throws {
+        let bench = OutboxTests.Bench(), phone = Phone()
+        let outbox = bench.outbox()
+        phone.signInFailure = Gateway()
+        let shelf = shelf(bench, outbox, phone)
+        try shelf.add(jpeg: Data([1]), owner: "guide", tour: "t1")
+        for _ in 0..<(TourPhotoShelf.maxAttempts * 2) {
+            bench.clock += 900
+            await outbox.flush()
+        }
+        #expect(phone.asked == 0)
+        #expect(shelf.waiting(owner: "guide", tour: "t1").first?.failed == false)
+
+        phone.signInFailure = nil
+        bench.clock += 900
+        await outbox.flush()
+        #expect(phone.uploaded.count == 1)
     }
 
     /// The list of an earlier version does not say why a photo failed: it is tried once more.

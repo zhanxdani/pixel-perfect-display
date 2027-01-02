@@ -536,7 +536,7 @@
     <string name="chats_settings_unavailable">Билдирүү жөндөөлөрү азырынча жеткиликсиз.</string>
     <string name="chats_settings_saveFailed">Сактоо мүмкүн болгон жок. Кайра аракет кылыңыз.</string>
     <string name="chats_settings_testFailed">Сыноо билдирүүсүн жөнөтүү мүмкүн болгон жок. Бир мүнөттөн кийин кайра аракет кылыңыз.</string>
-    <string name="chats_settings_xpMaster">XP жана батл билдирүүлөрү XP жөндөөлөрүндө өчүрүлгөн. Телефонго да алуу үчүн ошол жерден күйгүзүңүз.</string>
+    <string name="chats_settings_xpMaster">XP жана батл билдирүүлөрү сайтта өчүрүлгөн: «Профиль» → «Баттл жана тажрыйба». Телефонго да алуу үчүн ошол жерден күйгүзүңүз.</string>
     <string name="chats_settings_kind_bookings">Өтүнмөлөр</string>
     <string name="chats_settings_kind_bookings_text">Ырастоо, баш тартуу, жокко чыгаруу</string>
     <string name="chats_settings_kind_chat">Билдирүүлөр</string>

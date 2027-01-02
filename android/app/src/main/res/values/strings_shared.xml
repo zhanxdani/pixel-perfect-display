@@ -536,7 +536,7 @@
     <string name="chats_settings_unavailable">Notification settings are not available yet.</string>
     <string name="chats_settings_saveFailed">Could not save. Please try again.</string>
     <string name="chats_settings_testFailed">Could not send the test notification. Try again in a minute.</string>
-    <string name="chats_settings_xpMaster">XP and battle notifications are switched off in the XP settings. Switch them on there to get them on the phone too.</string>
+    <string name="chats_settings_xpMaster">XP and battle notifications are switched off on the site: Profile → Battle and experience. Switch them on there to get them on the phone too.</string>
     <string name="chats_settings_kind_bookings">Requests</string>
     <string name="chats_settings_kind_bookings_text">Accepted, declined, cancelled</string>
     <string name="chats_settings_kind_chat">Messages</string>
