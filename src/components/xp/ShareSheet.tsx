@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/drawer";
 import { useT } from "@/i18n";
 import { trackXpShare, type XpShareChannel } from "@/lib/analytics";
-import { isMiniApp, miniAppOpenLink } from "@/lib/tma";
+import { canSaveFiles, saveFile } from "@/lib/saveFile";
+import { miniAppOpenLink } from "@/lib/tma";
 import { cn } from "@/lib/utils";
 
 /**
@@ -122,7 +123,7 @@ function ShareBody({
   const [webShare, setWebShare] = useState(false);
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const [shareFailed, setShareFailed] = useState(false);
-  const [miniApp, setMiniApp] = useState(false);
+  const [canSave, setCanSave] = useState(false);
   const linkRef = useRef<HTMLInputElement>(null);
   const makeFiles = useRef(files);
   makeFiles.current = files;
@@ -131,8 +132,7 @@ function ShareBody({
   // Only in the browser: on the server there is no navigator.
   useEffect(() => {
     setWebShare(typeof navigator.share === "function");
-    // A blob download does nothing inside Telegram's WebView: no «Скачать» there.
-    setMiniApp(isMiniApp());
+    setCanSave(canSaveFiles());
   }, []);
 
   // The pictures are made once per opening (StrictMode's second run reuses the
@@ -194,13 +194,7 @@ function ShareBody({
   const picture = ready.find((f) => f.type.startsWith("image/")) ?? ready[0];
   const download = () => {
     if (!picture) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(picture);
-    a.download = picture.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    saveFile(picture, picture.name);
     sent("download");
   };
 
@@ -233,7 +227,7 @@ function ShareBody({
     if (miniAppOpenLink(href)) e.preventDefault();
   };
 
-  const canDownload = hasFiles && prepared.status !== "failed" && !miniApp;
+  const canDownload = hasFiles && prepared.status !== "failed" && canSave;
 
   return (
     <div className="mt-4 flex flex-col gap-4">
@@ -312,7 +306,7 @@ function ShareBody({
       ) : null}
       {shareFailed ? (
         <p role="alert" className="text-[14px] text-destructive">
-          {t.shareFailed}
+          {canDownload ? t.shareFailed : t.shareFailedLink}
         </p>
       ) : null}
       {/* For screen readers: the copied link is said aloud, not only shown on the button. */}

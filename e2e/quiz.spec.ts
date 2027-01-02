@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { open } from "./support/helpers";
+import { IPHONE_APP, askedOfTelegram, inTelegram, open, telegramLaunch } from "./support/helpers";
 
 // «Какой вы путешественник?» (docs/quiz.md): five questions, the kind of
 // traveller, «Подобрать тур» by its kind of tour, the picture for stories.
@@ -71,6 +71,81 @@ test("English: a peak hunter goes to hiking tours", async ({ page }) => {
     "href",
     `/en/tours?category=${HIKING}`,
   );
+});
+
+test("inside an app that saves no files: the result is shared as a link, not «downloaded»", async ({
+  browser,
+}) => {
+  // The Android app's web view: no canShare, navigator.share is the app's own.
+  const app = await browser.newContext({
+    ...IPHONE_APP,
+    userAgent: `${IPHONE_APP.userAgent} Android`,
+  });
+  const page = await app.newPage();
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shared: unknown[] };
+    w.__shared = [];
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "share", {
+      value: async (data: unknown) => void w.__shared.push(data),
+      configurable: true,
+    });
+  });
+  await open(page, "/quiz");
+  await page.getByRole("button", { name: "Начать" }).click();
+  await answer(
+    page,
+    "Чай у юрты на рассвете",
+    "Тёплую шапку и термос",
+    "Лошадь",
+    "Бешбармак в юрте",
+    "Войлочный шырдак",
+  );
+  await expect(page.getByRole("button", { name: "Скачать картинку" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Поделиться", exact: true }).click();
+  expect(
+    await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared),
+  ).toEqual([
+    {
+      text: "Я — Кочевник! А какой путешественник ты? Пройди тест Tourricon:",
+      url: "https://tourricon.com/quiz",
+    },
+  ]);
+  await app.close();
+});
+
+test("in Telegram: the link goes through Telegram itself, also where the browser's share is refused", async ({
+  page,
+}) => {
+  await inTelegram(page);
+  // Telegram Web shows the site in a frame: navigator.share is there and always refuses.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true });
+    Object.defineProperty(navigator, "share", {
+      value: async () => {
+        throw new DOMException("no", "NotAllowedError");
+      },
+      configurable: true,
+    });
+  });
+  await open(page, telegramLaunch("/quiz"));
+  await page.getByRole("button", { name: "Начать" }).click();
+  await answer(
+    page,
+    "Чай у юрты на рассвете",
+    "Тёплую шапку и термос",
+    "Лошадь",
+    "Бешбармак в юрте",
+    "Войлочный шырдак",
+  );
+  await page.getByRole("button", { name: "Поделиться", exact: true }).click();
+  const links = async () =>
+    (await askedOfTelegram(page)).filter((c) => c[0] === "openTelegramLink").map((c) => c[1]);
+  await expect.poll(links).toHaveLength(1);
+  const link = new URL(String((await links())[0]));
+  expect(link.origin + link.pathname).toBe("https://t.me/share/url");
+  expect(link.searchParams.get("url")).toBe("https://tourricon.com/quiz");
+  expect(link.searchParams.get("text")).toContain("Я — Кочевник!");
 });
 
 test("the ram's menu opens the quiz", async ({ page }) => {

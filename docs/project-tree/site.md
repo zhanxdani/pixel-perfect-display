@@ -241,7 +241,7 @@
 Как страницы видят Google, Яндекс и Bing: заголовки, основные адреса, языковые версии, разметка и карты сайта. Примеры (демо-данные) из поиска убраны.
 
 - Карт сайта семь плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop, hotels. Магазин и отели попадают в индекс, только пока раздел открыт гостям.
-- В карте страниц 13 постоянных адресов на трёх языках. `/battle` и `/guides` добавляются, когда их флаг открыт всем.
+- В карте страниц 13 постоянных адресов на трёх языках. `/battle`, `/guides` и `/app` добавляются, когда их флаг открыт всем.
 - На каких языках страница существует, решает база: `sitemap_entries`. Страница без перевода получает noindex и основной адрес оригинала.
 - Демо-туры, демо-организаторы, пробные партнёры и магазины закрыты от поиска: `INDEX_DEMO_CONTENT` = false в `src/lib/seo.ts`.
 - Каталог с поиском или сочетанием фильтров не индексируется, основной адрес у него всегда `/tours`.
@@ -279,6 +279,7 @@
 - Настройки: без cookie, без записи экрана, без автоматического сбора кликов, с учётом Do Not Track.
 - Все события сайта — функции в `src/lib/analytics.ts`. Часть считается один раз за просмотр страницы.
 - Просмотры и клики по турам база считает отдельно, без PostHog: таблица `tour_daily_stats`. На них стоят «Популярное», воронка и статистика организатора.
+- Из адресов в событиях убирается всё, кроме меток `utm_…`: текст поиска в PostHog не уходит (`src/lib/cleanUrls.ts`).
 - Переходы с визиток видны по `utm_campaign`, но только когда PostHog подключён.
 
 - **Код:** `src/lib/posthog.ts`, `src/lib/analytics.ts`, `src/routes/__root.tsx`
@@ -533,7 +534,7 @@ GitHub на каждый pull request проверяет код, формат, �
 - **Код:** `e2e/run.sh`, `e2e/playwright.config.ts`, `e2e/support/local-supabase.mjs`, `e2e/support/postgrest-lite.mjs`, `e2e/support/helpers.ts`, `e2e/support/shards.mjs`, `e2e/webkit-specs.txt`, `e2e/db/seed.sql`
 - **Приложения:** Спеки проверяют только страницы сайта для приложений (ios-app, android-app). Сами приложения они не собирают.
 - **Подробно:** `e2e/README.md`
-- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`, `e2e/support/smart-search.test.mjs`
+- **Тесты:** `e2e/support/shards.test.mjs`, `e2e/support/apns.test.mjs`, `e2e/support/fcm.test.mjs`, `e2e/support/push-notify.test.mjs`, `e2e/support/wallet-pass.test.mjs`, `e2e/support/smart-search.test.mjs`, `e2e/support/clean-urls.test.mjs`, `e2e/support/posthog-stub.test.mjs`
 
 ### Обновления пакетов
 

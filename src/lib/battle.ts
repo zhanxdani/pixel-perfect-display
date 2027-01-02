@@ -4,13 +4,14 @@
  * /battle, served from the server's short memory to guests), joining,
  * changing the region, leaving, the visibility, and the admin's seasons.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { dictionary, formatDate, formatNumberIn, type SiteLang } from "@/i18n";
 import { dbErrorMessage } from "@/i18n/errors";
 import { isBattleRegionCode, type BattleRegionCode } from "@/lib/battleMap";
 import type { LeagueCode } from "@/lib/leagues";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 import { serverCached } from "@/lib/serverCache";
+import { loadSiteFlags, searchLangs } from "@/lib/siteFlags";
 import type { LangText } from "@/lib/xp";
 
 /** A region of the battle: the codes of battle_regions (src/lib/battleMap.ts). */
@@ -373,12 +374,18 @@ export function validateBattleSearch(search: Record<string, unknown>): BattleSea
 /**
  * The guest's view, read on the server only (for the page drawn there and its
  * link preview). In the browser the page reads its own view once: a second
- * read here would be a second query per view.
+ * read here would be a second query per view. The languages of the flag
+ * «battle» are for battleHead (src/lib/pageSeo.ts).
  */
-export async function loadBattle(deps: BattleSearch): Promise<{ battle: Battle | undefined }> {
-  if (typeof document !== "undefined") return { battle: undefined };
-  const battle = await fetchBattleForGuest(deps.season ?? null, deps.region ?? null).catch(
-    () => undefined,
-  );
-  return { battle };
+export async function loadBattle(
+  deps: BattleSearch,
+  queryClient?: QueryClient,
+): Promise<{ battle: Battle | undefined; langs: readonly SiteLang[] }> {
+  const [flags, battle] = await Promise.all([
+    loadSiteFlags(queryClient),
+    typeof document === "undefined"
+      ? fetchBattleForGuest(deps.season ?? null, deps.region ?? null).catch(() => undefined)
+      : undefined,
+  ]);
+  return { battle, langs: searchLangs(flags, "battle") };
 }

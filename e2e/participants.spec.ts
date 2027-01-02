@@ -4,12 +4,14 @@ import {
   IPHONE_APP,
   PASSWORD,
   completeProfileSql,
+  inTelegram,
   open,
   rpcAs,
   signIn,
   signOut,
   sql,
   setFlag,
+  telegramLaunch,
 } from "./support/helpers";
 
 // The participants of a departure (docs/departures.md, «Участники выезда»):
@@ -231,6 +233,17 @@ test("inside the apps: the list and the marks, no print or CSV that do nothing t
   await expect(page.getByTestId("participants-print")).toHaveCount(0);
   await expect(page.getByTestId("participants-csv")).toHaveCount(0);
   await app.close();
+});
+
+test("in Telegram on a phone: no print or CSV either", async ({ page }) => {
+  setFlag("participants_list", "all");
+  await inTelegram(page);
+  await signIn(page, ORGANIZER);
+  await open(page, telegramLaunch(`/organizer/tours/${TOUR.id}/departures/${DEP}`));
+  await expect(page.getByTestId("participants-going")).toHaveText("Едут 3 человека");
+  await expect(page.getByTestId("participants-print")).toHaveCount(0);
+  await expect(page.getByTestId("participants-csv")).toHaveCount(0);
+  await signOut(page);
 });
 
 test("without the network the saved list is shown with its time", async ({ page }) => {

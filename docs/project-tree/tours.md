@@ -509,7 +509,7 @@
 
 ### Участники выезда
 
-Кто едет в этот день, телефоны, сколько людей и кто пришёл. Список можно распечатать, скачать для Excel и открыть без сети; в приложениях печати и файла нет.
+Кто едет в этот день, телефоны, сколько людей и кто пришёл. Список можно распечатать, скачать для Excel и открыть без сети; в приложениях и в Telegram на телефоне печати и файла нет.
 
 - Есть у каждого выезда и у даты без выезда: у индивидуального тура адрес кончается датой.
 - Отметки «Пришёл» и «Не пришёл» доступны с дня выезда по времени Бишкека.
@@ -518,7 +518,7 @@
 - Чужой организатор получает ответ «не найдено», как будто выезда нет.
 
 - **Адреса:** `/organizer/tours/$tourId/departures/$departureId`
-- **Код:** `src/routes/organizer._cabinet.tours.$tourId.departures.$departureId.tsx`, `src/lib/participants.ts`, `src/lib/csv.ts`, `supabase/migrations/20261201190000_cc_departure_participants.sql`
+- **Код:** `src/routes/organizer._cabinet.tours.$tourId.departures.$departureId.tsx`, `src/lib/participants.ts`, `src/lib/csv.ts`, `src/lib/saveFile.ts`, `supabase/migrations/20261201190000_cc_departure_participants.sql`
 - **Таблицы:** `booking_attendance`, `bookings`, `tour_departures`
 - **Функции базы:** `organizer_departure_participants`, `organizer_date_participants`, `organizer_mark_attendance`
 - **Флаг:** participants_list
