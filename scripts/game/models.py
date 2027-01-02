@@ -1,9 +1,11 @@
 """
-The 3D models of the game «Джайлоо» (docs/game.md), built by Blender from this
-script, so that every model can be changed as code:
+The 3D models of the games (docs/game.md), built by Blender from this script, so
+that every model can be changed as code. «jailoo» is what both games use,
+«otara» is what only the second one needs:
 
     python3 -m venv /tmp/bl && /tmp/bl/bin/pip install bpy
-    /tmp/bl/bin/python scripts/game/models.py src/assets/game/jailoo.glb
+    /tmp/bl/bin/python scripts/game/models.py jailoo src/assets/game/jailoo.glb
+    /tmp/bl/bin/python scripts/game/models.py otara src/assets/game/otara.glb
 
 One file, no textures: a colour is a material. Blender's +Y is «forward» (−Z in
 the game), Z is up, a unit is a metre. Each top-level object is one model; the
@@ -17,7 +19,7 @@ import sys
 import bpy
 from mathutils import Matrix, Quaternion, Vector, noise
 
-OUT = sys.argv[-1]
+SET, OUT = sys.argv[-2:]
 rnd = random.Random(7)
 X = Vector((1, 0, 0))
 
@@ -75,6 +77,25 @@ COLORS = {
     "eagle_light": "c8a06a",
     "beak": "f0b53a",
     "wool_dark": "5d4a40",
+    "face": "e0a67c",
+    "chapan": "ffffff",
+    "chapan_trim": "f2c14e",
+    "belt": "7a2f23",
+    "boot": "33241f",
+    "kalpak": "fbf7ee",
+    "kalpak_trim": "1c1a1a",
+    "elechek": "ffffff",
+    "elechek_band": "d9483b",
+    "braid": "1d1412",
+    "braid_long": "1d1412",
+    "beard": "ece7df",
+    "wolf": "7f858c",
+    "wolf_dark": "4f555c",
+    "wolf_light": "c9c6bf",
+    "wolf_eye": "ffc12e",
+    "dog": "2a2523",
+    "dog_light": "f1e9dd",
+    "paint": "ffffff",
 }
 
 
@@ -481,7 +502,7 @@ def rig():
     return o
 
 
-def build_rider():
+def build_rider(parts):
     arm = rig()
     body = horse_body()
     bpy.ops.object.select_all(action="DESELECT")
@@ -491,14 +512,14 @@ def build_rider():
     bpy.ops.object.parent_set(type="ARMATURE_AUTO")
     for b in arm.data.bones:
         b.use_deform = b.name != "root"
-    mesh = join("RiderMesh", [body, *horse_parts(), *ram_parts()])
+    mesh = join("RiderMesh", [body, *horse_parts(), *parts])
     active(mesh)
     bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL", limit=4)
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL", lock_active=False)
     return arm
 
 
-def actions(arm):
+def actions(arm, names=("gallop", "jump", "duck", "idle", "fall")):
     """Each action is a function of the time 0…1; all turns are about the axis X."""
     rest = {b.name: b.matrix_local.to_quaternion() for b in arm.data.bones}
     for pb in arm.pose.bones:
@@ -604,11 +625,10 @@ def actions(arm):
             d[key + "1"], d[key + "2"], d[key + "3"] = 34 * k, -34 * k, 12 * k
         return {"deg": d, "lift": -0.12 * k}
 
-    write("gallop", 15, gallop)
-    write("jump", 20, jump)
-    write("duck", 15, duck)
-    write("idle", 90, idle)
-    write("fall", 36, fall)
+    for name, frames, f in (("gallop", 15, gallop), ("jump", 20, jump), ("duck", 15, duck),
+                            ("idle", 90, idle), ("fall", 36, fall)):
+        if name in names:
+            write(name, frames, f)
     arm.animation_data.action = bpy.data.actions["gallop"]
 
 
@@ -914,29 +934,139 @@ def cloud(name, seed):
     return o
 
 
-arm = build_rider()
-actions(arm)
-yurt()
-spruce("spruce_a", 6.4, 1.25, 7)
-spruce("spruce_b", 4.3, 1.0, 5)
-rocks()
-log_fence()
-gate()
-hay_cart()
-sheep()
-ford()
-coin()
-tumar()
-kymyz()
-eagle()
-balbal()
-flowers()
-mountain("ridge_far", 150, 34, 44, 2.0, 0.62, "hill_far")
-mountain("ridge_far_b", 130, 30, 36, 9.0, 0.60, "hill_far")
-mountain("hill_a", 60, 26, 11, 5.0, 1.5, "hill")
-mountain("hill_b", 50, 24, 8, 12.0, 1.5, "hill")
-cloud("cloud_a", 1)
-cloud("cloud_b", 2)
+# ---------------------------------------------------------------- «Отара»
+
+def chaban_parts():
+    """
+    A shepherd in a chapan. The hats are materials of their own (kalpak*, elechek*,
+    braid, beard): the game leaves the ones a shepherd wears, and paints the chapan.
+    """
+    p = [
+        give(ball("chapan", (0, -0.06, 1.98), (0.25, 0.20, 0.38), 3), "rider"),
+        give(ball("chapan", (0, -0.10, 1.70), (0.30, 0.30, 0.16), 3), "rider"),
+        give(ring("belt", (0, -0.06, 1.83), 0.235, 0.035, (0, 0, 0), 20, 6), "rider"),
+        give(rope("chapan_trim", [(0.02, 0.15, 2.24), (0.02, 0.165, 2.05), (0.02, 0.17, 1.88), (0.02, 0.20, 1.72)],
+                  [0.022] * 4, 6, 2), "rider"),
+        give(ring("chapan_trim", (0, -0.04, 2.31), 0.115, 0.03, (0.2, 0, 0), 16, 6), "rider"),
+        give(tube("face", (0, -0.04, 2.26), (0, 0.0, 2.42), 0.075, sides=10), "rhead"),
+        give(ball("face", (0, 0.04, 2.54), (0.165, 0.17, 0.19), 3), "rhead"),
+        give(ball("face", (0, 0.215, 2.52), (0.028, 0.035, 0.035), 1), "rhead"),
+        give(ball("braid", (0, -0.03, 2.57), (0.172, 0.155, 0.17), 2), "rhead"),
+    ]
+    for s in (1, -1):
+        p.append(give(ball("eye", (0.062 * s, 0.195, 2.565), (0.019, 0.012, 0.022), 1), "rhead"))
+        p.append(give(ball("blush", (0.10 * s, 0.175, 2.50), (0.035, 0.014, 0.022), 1), "rhead"))
+        p.append(give(rope("chapan", [(0.21 * s, -0.05, 2.22), (0.31 * s, 0.08, 2.06), (0.27 * s, 0.26, 1.97), (0.17 * s, 0.36, 1.95)],
+                           [0.095, 0.09, 0.08, 0.075], 10, 3), "rider"))
+        p.append(give(ball("face", (0.15 * s, 0.42, 1.94), (0.05, 0.06, 0.05), 2), "rider"))
+        p.append(give(rope("chapan", [(0.17 * s, 0.0, 1.70), (0.34 * s, 0.14, 1.60), (0.41 * s, 0.13, 1.38)],
+                           [0.14, 0.13, 0.10], 10, 3), "spine"))
+        p.append(give(tube("boot", (0.41 * s, 0.13, 1.42), (0.42 * s, 0.11, 1.16), 0.075, sides=8), "spine"))
+        p.append(give(ball("boot", (0.42 * s, 0.18, 1.12), (0.06, 0.125, 0.06), 2), "spine"))
+        # braids of an «эже», over the shoulders
+        p.append(give(rope("braid_long", [(0.13 * s, 0.03, 2.44), (0.16 * s, 0.13, 2.28), (0.14 * s, 0.17, 2.10), (0.13 * s, 0.185, 1.94)],
+                           [0.032, 0.034, 0.03, 0.02], 7, 2), "rider"))
+        p.append(rein(s))
+    # ак калпак: four white sides with black seams, a turned-up brim and a tassel
+    tall = [(0.215, 2.63), (0.205, 2.72), (0.165, 2.90), (0.115, 3.05), (0.05, 3.15), (0.0, 3.17)]
+    p.append(give(surface("kalpak", [[(math.cos(a) * r, math.sin(a) * r, z) for a in
+             [2 * math.pi * k / 20 for k in range(21)]] for r, z in tall]), "rhead"))
+    p.append(give(ring("kalpak_trim", (0, 0.0, 2.665), 0.222, 0.035, (0, 0, 0), 20, 6), "rhead"))
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        p.append(give(rope("kalpak_trim", [(math.cos(a) * (r + 0.006), math.sin(a) * (r + 0.006), z) for r, z in tall],
+                           [0.013] * len(tall), 5, 2), "rhead"))
+    p.append(give(rope("kalpak_trim", [(0, 0, 3.16), (0.05, -0.04, 3.20), (0.10, -0.08, 3.10)], [0.014, 0.016, 0.03], 6, 2), "rhead"))
+    # элечек: a turban of white cloth wound round, with a band
+    for k, (r, z, w) in enumerate([(0.17, 2.665, 0.075), (0.18, 2.755, 0.08), (0.175, 2.85, 0.08), (0.15, 2.935, 0.07)]):
+        p.append(give(ring("elechek", (0, 0.0, z), r, w, (0.05 * (-1) ** k, 0, 0), 20, 8), "rhead"))
+    p.append(give(ball("elechek", (0, 0.0, 2.92), (0.16, 0.16, 0.09), 2), "rhead"))
+    p.append(give(ring("elechek_band", (0, 0.0, 2.80), 0.245, 0.022, (0.06, 0, 0), 20, 6), "rhead"))
+    p.append(give(ball("elechek", (0, -0.06, 2.42), (0.16, 0.14, 0.13), 2), "rhead"))
+    # the beard of an «аксакал»
+    p.append(give(ball("beard", (0, 0.165, 2.40), (0.085, 0.06, 0.13), 2, rot=(0.25, 0, 0)), "rhead"))
+    p.append(give(ball("beard", (0, 0.20, 2.475), (0.075, 0.03, 0.022), 1), "rhead"))
+    return p
+
+
+def small_sheep(name, wool, horned=False):
+    """Hundreds of them are drawn at once: three hundred faces each."""
+    body = ball(wool, (0, 0, 0.56), (0.36, 0.52, 0.34), 3, False)
+    rough(body, 0.10, 4.2, 3)
+    p = [body, ball("wool_dark", (0, 0.56, 0.76), (0.125, 0.20, 0.14), 1, rot=(-0.35, 0, 0)),
+         ball(wool, (0, 0.44, 0.90), (0.14, 0.13, 0.10), 1)]
+    for s in (1, -1):
+        p.append(ball("wool_dark", (0.17 * s, 0.48, 0.80), (0.09, 0.03, 0.045), 1))
+        for y in (0.24, -0.28):
+            p.append(tube("wool_dark", (0.17 * s, y, 0.36), (0.17 * s, y, 0), 0.05, 0.045, 4, False))
+        if horned:
+            pts = [(s * (0.10 + 0.16 * t), 0.44 - math.sin(5.2 * t) * 0.20, 0.90 + math.cos(5.2 * t) * 0.16 - 0.05) for t in
+                   [k / 7 for k in range(8)]]
+            p.append(rope("gold", pts, [0.075 * (1 - 0.75 * k / 7) for k in range(8)], 7, 2))
+    return join(name, p)
+
+
+def beast(name, coat, dark, light, tail, ears, slim):
+    """A wolf or a taigan at full stretch, the legs of a leap."""
+    p = [ball(coat, (0, -0.02, 0.74), (0.20 * slim, 0.52, 0.21 * slim), 2),
+         ball(coat, (0, 0.34, 0.80), (0.20 * slim, 0.26, 0.25 * slim), 2),
+         ball(light, (0, 0.40, 0.70), (0.13 * slim, 0.20, 0.17 * slim), 1),
+         rope(coat, [(0, 0.44, 0.88), (0, 0.66, 1.02), (0, 0.80, 1.08)], [0.15 * slim, 0.12 * slim, 0.11], 8, 2),
+         ball(coat, (0, 0.86, 1.08), (0.125, 0.17, 0.125), 2),
+         ball(light, (0, 1.05, 1.03), (0.062, 0.16, 0.058), 2),
+         ball("eye", (0, 1.20, 1.055), 0.03, 1)]
+    for s in (1, -1):
+        p.append(ball("wolf_eye", (0.07 * s, 0.975, 1.125), 0.021, 1))
+        if ears == "up":
+            p.append(tube(dark, (0.075 * s, 0.79, 1.16), (0.095 * s, 0.76, 1.34), 0.052, 0.006, 5, False))
+        else:
+            p.append(ball(dark, (0.125 * s, 0.80, 1.03), (0.03, 0.07, 0.13), 1))
+        for (y, fy) in ((0.40, 0.80), (-0.42, -0.86)):
+            k = 0.5 if s > 0 else 1.0
+            mid = (0.11 * s, y + (fy - y) * 0.55 * k, 0.40)
+            p.append(tube(coat, (0.10 * s, y, 0.70), mid, 0.085 * slim, 0.05, 6))
+            p.append(tube(dark, mid, (0.11 * s, y + (fy - y) * k, 0.10), 0.048, 0.036, 6))
+    p.append(rope(dark, tail, [0.06, 0.10 * slim, 0.09 * slim, 0.02], 7, 2))
+    return join(name, p)
+
+
+def only_otara():
+    actions(build_rider(chaban_parts()), ("gallop", "idle"))
+    small_sheep("ewe", "felt")
+    small_sheep("kochkor", "white", True)
+    # the mark of the owner on the rump: the game paints it
+    mark = ball("paint", (0, -0.16, 0.70), (0.25, 0.27, 0.24), 2)
+    join("mark", [mark])
+    beast("wolf", "wolf", "wolf_dark", "wolf_light", [(0, -0.50, 0.80), (0, -0.72, 0.74), (0, -0.92, 0.62), (0, -1.10, 0.52)], "up", 1.0)
+    beast("taigan", "dog", "dog", "dog_light", [(0, -0.50, 0.82), (0, -0.74, 0.86), (0, -0.90, 1.02), (0, -0.80, 1.14)], "down", 0.78)
+
+
+def both_games():
+    actions(build_rider(ram_parts()))
+    yurt()
+    spruce("spruce_a", 6.4, 1.25, 7)
+    spruce("spruce_b", 4.3, 1.0, 5)
+    rocks()
+    log_fence()
+    gate()
+    hay_cart()
+    sheep()
+    ford()
+    coin()
+    tumar()
+    kymyz()
+    eagle()
+    balbal()
+    flowers()
+    mountain("ridge_far", 150, 34, 44, 2.0, 0.62, "hill_far")
+    mountain("ridge_far_b", 130, 30, 36, 9.0, 0.60, "hill_far")
+    mountain("hill_a", 60, 26, 11, 5.0, 1.5, "hill")
+    mountain("hill_b", 50, 24, 8, 12.0, 1.5, "hill")
+    cloud("cloud_a", 1)
+    cloud("cloud_b", 2)
+
+
+{"jailoo": both_games, "otara": only_otara}[SET]()
 
 bpy.ops.object.select_all(action="DESELECT")
 bpy.ops.export_scene.gltf(

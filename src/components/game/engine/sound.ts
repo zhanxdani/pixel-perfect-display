@@ -98,6 +98,42 @@ export function makeSound() {
       hush(700, 0.3, 0.4);
       tone(880, 300, 0.35, 0.16, "triangle");
     },
+    /** A sheep: a voice that shakes, each a little different. */
+    baa(gain = 0.05) {
+      const c = ready();
+      if (!c || !out) return;
+      const t = c.currentTime;
+      const time = 0.32 + Math.random() * 0.2;
+      const o = c.createOscillator();
+      const shake = c.createOscillator();
+      const depth = c.createGain();
+      const f = c.createBiquadFilter();
+      const g = c.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(330 + Math.random() * 190, t);
+      o.frequency.linearRampToValueAtTime(290, t + time);
+      shake.frequency.value = 15;
+      depth.gain.value = 26;
+      shake.connect(depth).connect(o.frequency);
+      f.type = "bandpass";
+      f.frequency.value = 1150;
+      f.Q.value = 1.4;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.04);
+      g.gain.setValueAtTime(gain, t + time * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + time);
+      o.connect(f).connect(g).connect(out);
+      for (const x of [o, shake]) {
+        x.start(t);
+        x.stop(t + time + 0.02);
+      }
+    },
+    howl() {
+      tone(290, 560, 0.5, 0.13);
+      tone(560, 540, 0.7, 0.13, "sine", 0.48);
+      tone(540, 320, 0.7, 0.1, "sine", 1.15);
+    },
+    bark: () => [0, 0.17].forEach((w) => tone(420, 190, 0.1, 0.22, "square", w)),
     over() {
       hush(420, 0.45, 0.6);
       tone(300, 90, 0.5, 0.22, "triangle");

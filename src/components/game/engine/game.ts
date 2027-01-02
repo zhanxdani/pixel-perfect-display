@@ -1,8 +1,6 @@
 import {
-  ACESFilmicToneMapping,
   AnimationMixer,
   Color,
-  DirectionalLight,
   DoubleSide,
   DynamicDrawUsage,
   Fog,
@@ -17,20 +15,15 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
-  PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
   RingGeometry,
-  Scene,
-  SRGBColorSpace,
   Vector3,
-  WebGLRenderer,
   type AnimationAction,
   type Material,
 } from "three";
 import { bent, heightAt, lakeAt, makeLake, makeLand, makeSky, shared, tinted } from "./land";
-import { loadModels, type ModelName, type Models } from "./models";
+import { dress, loadModels, type ModelName, type Models } from "./models";
 import { PLACES, placeAt, type PlaceKey } from "./places";
 import {
   LANE,
@@ -42,7 +35,7 @@ import {
   type PowerKind,
   type RunEvent,
 } from "./rules";
-import { makeSound } from "./sound";
+import { Stage } from "./stage";
 
 export type Result = { score: number; metres: number; coins: number; seconds: number };
 export type Hud = Result & { power: Run["power"] };
@@ -217,16 +210,10 @@ const SCENERY: {
 ];
 const VIEW = 200;
 
-export class JailooGame {
+export class JailooGame extends Stage {
   run = new Run(1);
-  state: "loading" | "ready" | "running" | "paused" | "falling" | "over" = "loading";
-
-  private renderer: WebGLRenderer;
-  private scene = new Scene();
-  private camera = new PerspectiveCamera(55, 1, 0.1, 900);
   /** Moves towards the camera; what stands on the track keeps its place in it. */
   private world = new Group();
-  private sun = new DirectionalLight("#fff", 2.6);
   private air = new HemisphereLight("#fff", "#888", 1.4);
   private land = makeLand();
   private lake = makeLake();
@@ -273,12 +260,8 @@ export class JailooGame {
   }[] = [];
   private flakes!: InstancedMesh;
   private flakeAt: Vector3[] = [];
-  private sound = makeSound();
   private rnd = random(5);
-  private raf = 0;
-  private last = 0;
   private rest = 0;
-  private clock = 0;
   private intro = 0;
   private turnBack = 1;
   private shake = 0;
@@ -286,57 +269,25 @@ export class JailooGame {
   private stride = 0;
   private place = 0;
   private look = { lake: 0, night: 0, snow: 0 };
-  private slow = { ms: 16, frames: 0, scale: 1, before: 0, done: false };
-  private gone = false;
   private hud: Hud = { score: 0, metres: 0, coins: 0, seconds: 0, power: {} };
-  private stop: (() => void)[] = [];
 
   constructor(
-    private canvas: HTMLCanvasElement,
+    canvas: HTMLCanvasElement,
     private on: GameEvents,
     private calm = false,
   ) {
-    this.renderer = new WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: "high-performance",
-    });
-    this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.toneMapping = ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFShadowMap;
+    super(canvas, () => on.paused());
   }
 
   async load(url: string) {
-    this.models = await loadModels(url, this.paint);
+    this.models = await loadModels(url);
     // The page was left meanwhile: nothing may begin after dispose().
     if (this.gone) return;
     this.build();
     this.restartWorld(1);
     this.settle(PLACES[0]!.palette, 1);
-    this.resize();
-    const seen = new ResizeObserver(() => this.resize());
-    seen.observe(this.canvas.parentElement ?? this.canvas);
-    // Told even in a pause: «3, 2, 1» must not end while nobody looks.
-    const away = () => (this.state === "paused" ? this.on.paused() : this.pause());
-    const hidden = () => document.hidden && away();
-    const back = () => this.redraw();
-    document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("blur", away);
-    this.canvas.addEventListener("webglcontextlost", away);
-    this.canvas.addEventListener("webglcontextrestored", back);
-    this.stop.push(
-      () => seen.disconnect(),
-      () => document.removeEventListener("visibilitychange", hidden),
-      () => window.removeEventListener("blur", away),
-      () => this.canvas.removeEventListener("webglcontextlost", away),
-      () => this.canvas.removeEventListener("webglcontextrestored", back),
-    );
-    this.state = "ready";
     this.play("idle", 0);
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
+    this.open();
   }
 
   /* ---------------- What the page calls ---------------- */
@@ -357,18 +308,6 @@ export class JailooGame {
     this.tell(this.run.move(m));
   }
 
-  pause() {
-    if (this.state !== "running") return;
-    this.state = "paused";
-    this.on.paused();
-  }
-
-  resume() {
-    if (this.state !== "paused") return;
-    this.state = "running";
-    this.last = performance.now();
-  }
-
   /** What a run that is left before its end has gathered. */
   unfinished(): Result | null {
     const on = this.state === "running" || this.state === "paused" || this.state === "falling";
@@ -378,19 +317,6 @@ export class JailooGame {
   private result(): Result {
     const { score, distance, coins, time } = this.run;
     return { score, metres: Math.floor(distance), coins, seconds: time };
-  }
-
-  setSound(v: boolean) {
-    this.sound.set(v);
-  }
-
-  dispose() {
-    this.gone = true;
-    cancelAnimationFrame(this.raf);
-    for (const f of this.stop) f();
-    this.sound.dispose();
-    this.scene.traverse((o) => (o as Mesh).geometry?.dispose());
-    this.renderer.dispose();
   }
 
   /* ---------------- The scene ---------------- */
@@ -553,8 +479,9 @@ export class JailooGame {
       );
     this.scene.add(this.flakes);
 
-    this.rider.add(models.rider);
-    this.mixer = new AnimationMixer(models.rider);
+    const kochkor = dress(models.rider, this.paint);
+    this.rider.add(kochkor);
+    this.mixer = new AnimationMixer(kochkor);
     const act = (name: string) => this.mixer.clipAction(models.clips.find((c) => c.name === name)!);
     this.acts = {
       gallop: act("gallop"),
@@ -686,43 +613,8 @@ export class JailooGame {
 
   /* ---------------- A frame ---------------- */
 
-  private frame = (now: number) => {
-    this.raf = requestAnimationFrame(this.frame);
-    const passed = (now - this.last) / 1000;
-    const dt = Math.min(0.1, passed);
-    this.last = now;
-    if (this.state === "paused") return;
-    this.pace(Math.min(1, passed));
-    this.advance(dt);
-    this.draw(dt);
-  };
-
-  /**
-   * Fewer points on a slow phone, in two steps; the second takes the shadows too.
-   * If they gave nothing, the browser itself goes at 30 frames a second (an
-   * iPhone saving its battery) and the full picture comes back.
-   */
-  private pace(passed: number) {
-    const s = this.slow;
-    s.ms += (passed * 1000 - s.ms) * 0.05;
-    if (s.done || ++s.frames < 90) return;
-    s.frames = 0;
-    if (s.ms <= 23) return;
-    if (s.scale > 0.65) {
-      s.before ||= s.ms;
-      s.scale *= 0.8;
-    } else {
-      s.done = true;
-      if (s.ms < s.before * 0.85) return;
-      s.scale = 1;
-    }
-    this.sun.castShadow = s.scale > 0.65;
-    this.resize();
-  }
-
   /** The rules go by small equal steps, whatever the screen does. */
-  private advance(dt: number) {
-    this.clock += dt;
+  protected advance(dt: number) {
     if (this.state !== "running") return;
     const STEP = 1 / 120;
     this.rest += dt;
@@ -775,7 +667,7 @@ export class JailooGame {
     }
   }
 
-  private draw(dt: number) {
+  protected draw(dt: number) {
     const { run, rider, camera } = this;
     const dist = run.distance;
     const moving = this.state === "running";
@@ -1003,20 +895,5 @@ export class JailooGame {
       );
     }
     this.flakes.instanceMatrix.needsUpdate = true;
-  }
-
-  private resize() {
-    const box = (this.canvas.parentElement ?? this.canvas).getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2) * this.slow.scale);
-    this.renderer.setSize(box.width, box.height, false);
-    this.camera.aspect = box.width / box.height;
-    this.camera.updateProjectionMatrix();
-    this.redraw();
-  }
-
-  /** A new size clears the picture, and in a pause no frame would draw it again. */
-  private redraw() {
-    if (this.state === "paused") this.draw(0);
   }
 }

@@ -1,23 +1,14 @@
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  ArrowUp,
-  Pause,
-  Play,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Pause, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { JailooGame, type Hud, type Result } from "@/components/game/engine/game";
 import type { PlaceKey } from "@/components/game/engine/places";
 import { POWER_TIME, type Move, type PowerKind } from "@/components/game/engine/rules";
+import { PauseCard, SoundButton, TroubleCard, useStage } from "@/components/game/shell";
 import type { Dict } from "@/i18n";
 import { cn } from "@/lib/utils";
 import "./game.css";
 
 type Texts = Dict["game"];
-type Phase = "loading" | "ready" | "running" | "paused" | "over" | "failed" | "noGraphics";
 
 const MOVES: Record<string, Move> = {
   ArrowLeft: "left",
@@ -36,24 +27,6 @@ const POWERS: { kind: PowerKind; icon: string }[] = [
   { kind: "eagle", icon: "🦅" },
 ];
 const SWIPE = 24;
-
-const SOUND = "tourricon:game-sound";
-
-function soundChoice() {
-  try {
-    return localStorage.getItem(SOUND) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-function canDraw() {
-  try {
-    return !!document.createElement("canvas").getContext("webgl2");
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The game itself (docs/game.md): the scene, the figures over it, the start, the
@@ -87,87 +60,54 @@ export function JailooRun({
   onOver: (r: Result) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const game = useRef<JailooGame | null>(null);
   const figures = useRef<{ score: HTMLElement | null; coins: HTMLElement | null }>({
     score: null,
     coins: null,
   });
   const rings = useRef(new Map<PowerKind, HTMLElement>());
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [tries, setTries] = useState(0);
   const [place, setPlace] = useState<PlaceKey>("jailoo");
   const [powers, setPowers] = useState("");
   const [result, setResult] = useState<(Result & { record: boolean }) | null>(null);
-  const [count, setCount] = useState(0);
-  const [sound, setSound] = useState(soundChoice);
   const latest = useRef({ onStart, onOver, best, number });
   latest.current = { onStart, onOver, best, number };
 
-  useEffect(() => {
-    if (!canDraw()) {
-      setPhase("noGraphics");
-      return;
-    }
-    let here = true;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const on = {
-      hud(h: Hud) {
-        const { score, coins } = figures.current;
-        if (score) score.textContent = latest.current.number(h.score);
-        if (coins) coins.textContent = latest.current.number(h.coins);
-        let active = "";
-        for (const { kind } of POWERS) {
-          const left = h.power[kind];
-          if (left === undefined) continue;
-          active += `${kind} `;
-          const part = POWER_TIME[kind] === Infinity ? 1 : left / POWER_TIME[kind];
-          rings.current.get(kind)?.style.setProperty("--left", String(part));
-        }
-        setPowers(active);
-      },
-      place: (k: PlaceKey) => setPlace(k),
-      paused() {
-        setCount(0);
-        setPhase("paused");
-      },
-      over(r: Result) {
-        setResult({ ...r, record: r.score > latest.current.best });
-        setPowers("");
-        setPhase("over");
-        latest.current.onOver(r);
-      },
-    };
-    let g: JailooGame;
-    try {
-      g = new JailooGame(canvas.current!, on, calm);
-    } catch {
-      setPhase("noGraphics");
-      return;
-    }
-    game.current = g;
-    g.load(models).then(
-      () => here && setPhase("ready"),
-      () => here && setPhase("failed"),
-    );
-    return () => {
-      here = false;
-      game.current = null;
-      // Left in the middle of a run: its points count too.
+  const shell = useStage<JailooGame>({
+    make: (canvas, paused, calm) =>
+      new JailooGame(
+        canvas,
+        {
+          hud(h: Hud) {
+            const { score, coins } = figures.current;
+            if (score) score.textContent = latest.current.number(h.score);
+            if (coins) coins.textContent = latest.current.number(h.coins);
+            let active = "";
+            for (const { kind } of POWERS) {
+              const left = h.power[kind];
+              if (left === undefined) continue;
+              active += `${kind} `;
+              const part = POWER_TIME[kind] === Infinity ? 1 : left / POWER_TIME[kind];
+              rings.current.get(kind)?.style.setProperty("--left", String(part));
+            }
+            setPowers(active);
+          },
+          place: (k: PlaceKey) => setPlace(k),
+          paused,
+          over(r: Result) {
+            setResult({ ...r, record: r.score > latest.current.best });
+            setPowers("");
+            shell.setPhase("over");
+            latest.current.onOver(r);
+          },
+        },
+        calm,
+      ),
+    load: (g) => g.load(models),
+    leave(g) {
       const left = g.unfinished();
       if (left) latest.current.onOver(left);
-      g.dispose();
-    };
-  }, [models, tries]);
-
-  useEffect(() => {
-    game.current?.setSound(sound);
-    try {
-      localStorage.setItem(SOUND, sound ? "on" : "off");
-    } catch {
-      // A browser without storage: the choice lives as long as the page.
-    }
-  }, [sound, phase]);
+    },
+  });
+  const { canvas, game, phase, setPhase, count, pause } = shell;
 
   const start = useCallback(() => {
     setResult(null);
@@ -178,37 +118,11 @@ export function JailooRun({
     latest.current.onStart();
     game.current?.start(Math.floor(Math.random() * 2 ** 31));
     setPhase("running");
-  }, []);
-
-  /** After a pause: three, two, one — the hands come back to the place. */
-  const resume = useCallback(() => {
-    setPhase("running");
-    setCount(3);
-  }, []);
-  useEffect(() => {
-    if (count === 0) return;
-    const id = setTimeout(() => {
-      if (count === 1) game.current?.resume();
-      setCount(count - 1);
-    }, 550);
-    return () => clearTimeout(id);
-  }, [count]);
-
-  const pause = useCallback(() => {
-    if (count) {
-      setCount(0);
-      setPhase("paused");
-    } else game.current?.pause();
-  }, [count]);
+  }, [game, setPhase]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === "KeyP" || e.code === "Escape") {
-        if (phase === "running") pause();
-        else if (phase === "paused") resume();
-        return;
-      }
       const move = MOVES[e.code];
       if (!move || phase !== "running") return;
       e.preventDefault();
@@ -216,7 +130,7 @@ export function JailooRun({
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [phase, pause, resume]);
+  }, [phase, game]);
 
   // A swipe counts as soon as the finger has gone far enough, not when it leaves.
   useEffect(() => {
@@ -252,19 +166,9 @@ export function JailooRun({
       el.removeEventListener("pointerup", up);
       el.removeEventListener("pointercancel", up);
     };
-  }, [phase]);
+  }, [phase, game]);
 
   const playing = phase === "running" || phase === "paused";
-  const soundButton = (
-    <button
-      type="button"
-      className="game-round"
-      onClick={() => setSound(!sound)}
-      aria-label={sound ? t.soundOff : t.soundOn}
-    >
-      {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-    </button>
-  );
 
   return (
     <div
@@ -354,34 +258,12 @@ export function JailooRun({
           </div>
           <div className="game-corner">
             {exit("game-round", <span aria-hidden>×</span>)}
-            {soundButton}
+            <SoundButton t={t} shell={shell} />
           </div>
         </section>
       ) : null}
 
-      {phase === "paused" ? (
-        <section
-          className="game-veil"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.pause}
-          data-testid="game-pause"
-        >
-          <div className="game-card">
-            <h2>{t.pause}</h2>
-            <button type="button" className="game-main" onClick={resume} autoFocus>
-              <Play aria-hidden /> {t.resume}
-            </button>
-            <div className="game-row">
-              {soundButton}
-              <button type="button" className="game-second" onClick={start}>
-                <RotateCcw aria-hidden /> {t.again}
-              </button>
-              {exit("game-second", t.exit)}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      {phase === "paused" ? <PauseCard t={t} shell={shell} again={start} exit={exit} /> : null}
 
       {phase === "over" && result ? (
         <section
@@ -420,26 +302,7 @@ export function JailooRun({
         </section>
       ) : null}
 
-      {phase === "failed" || phase === "noGraphics" ? (
-        <section className="game-veil" role="alert">
-          <div className="game-card">
-            <p className="game-trouble">{phase === "failed" ? t.failed : t.noGraphics}</p>
-            {phase === "failed" ? (
-              <button
-                type="button"
-                className="game-main"
-                onClick={() => {
-                  setPhase("loading");
-                  setTries((n) => n + 1);
-                }}
-              >
-                {t.retry}
-              </button>
-            ) : null}
-            <div className="game-row">{exit("game-second", t.exit)}</div>
-          </div>
-        </section>
-      ) : null}
+      <TroubleCard t={t} shell={shell} exit={exit} />
     </div>
   );
 }

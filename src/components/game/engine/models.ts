@@ -11,6 +11,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { clone } from "three/addons/utils/SkeletonUtils.js";
 
 /** The names of scripts/game/models.py. */
 export type ModelName =
@@ -41,18 +42,28 @@ export type ModelName =
   | "tumar"
   | "wing_l"
   | "wing_r"
-  | "yurt";
+  | "yurt"
+  // of «Отара»
+  | "ewe"
+  | "kochkor"
+  | "mark"
+  | "taigan"
+  | "wolf";
 
 export type Models = {
   geometry: Record<ModelName, BufferGeometry>;
+  /** With its skins as Blender wrote them: dress() makes one that can be drawn. */
   rider: Object3D;
   clips: AnimationClip[];
 };
+/** Leaves a part of a model out (null), or gives it another colour. */
+export type Look = (material: string) => string | null | undefined;
 
 /** A colour of a material becomes the colour of its points: a model is drawn in one go. */
-function painted(mesh: Mesh): BufferGeometry {
+function painted(mesh: Mesh, look?: Look): BufferGeometry {
   const g = mesh.geometry.clone();
-  const c = new Color((mesh.material as MeshStandardMaterial).color);
+  const m = mesh.material as MeshStandardMaterial;
+  const c = new Color(look?.(m.name) ?? m.color);
   const n = g.attributes["position"]!.count;
   const colors = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) c.toArray(colors, i * 3);
@@ -65,12 +76,30 @@ function onePiece(o: Object3D): BufferGeometry {
   const own = (c: Object3D): c is Mesh =>
     (c as Mesh).isMesh && !(o.name === "eagle" && c.name.startsWith("wing"));
   const parts = (o as Mesh).isMesh ? [o as Mesh] : o.children.filter(own);
-  const g = mergeGeometries(parts.map(painted));
+  const g = mergeGeometries(parts.map((p) => painted(p)));
   if (!g) throw new Error(`The model ${o.name} has parts of different make`);
   return g;
 }
 
-export async function loadModels(url: string, material: Material): Promise<Models> {
+/** A rider of its own bones, drawn in one go. */
+export function dress(rider: Object3D, material: Material, look?: Look): Object3D {
+  const one = clone(rider);
+  const skins: SkinnedMesh[] = [];
+  one.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) skins.push(o as SkinnedMesh);
+  });
+  const worn = skins.filter((s) => look?.((s.material as Material).name) !== null);
+  const whole = new SkinnedMesh(mergeGeometries(worn.map((s) => painted(s, look)))!, material);
+  whole.castShadow = true;
+  whole.frustumCulled = false;
+  const first = skins[0]!;
+  first.parent!.add(whole);
+  whole.bind(first.skeleton, first.bindMatrix);
+  for (const s of skins) s.removeFromParent();
+  return one;
+}
+
+export async function loadModels(url: string): Promise<Models> {
   const gltf = await new GLTFLoader().loadAsync(url);
   const geometry = {} as Models["geometry"];
   let rider: Object3D | null = null;
@@ -79,18 +108,11 @@ export async function loadModels(url: string, material: Material): Promise<Model
     else geometry[o.name as ModelName] = onePiece(o);
   };
   for (const o of gltf.scene.children) take(o);
-  for (const name of ["wing_l", "wing_r"]) take(gltf.scene.getObjectByName(name)!);
+  // The wings hang on the eagle.
+  for (const name of ["wing_l", "wing_r"]) {
+    const wing = gltf.scene.getObjectByName(name);
+    if (wing) take(wing);
+  }
   if (!rider) throw new Error("No rider among the models");
-
-  const skins: SkinnedMesh[] = [];
-  (rider as Object3D).traverse((o) => {
-    if ((o as SkinnedMesh).isSkinnedMesh) skins.push(o as SkinnedMesh);
-  });
-  const whole = new SkinnedMesh(mergeGeometries(skins.map(painted))!, material);
-  whole.castShadow = true;
-  whole.frustumCulled = false;
-  skins[0]!.parent!.add(whole);
-  whole.bind(skins[0]!.skeleton, skins[0]!.bindMatrix);
-  for (const s of skins) s.removeFromParent();
   return { geometry, rider, clips: gltf.animations };
 }
