@@ -344,8 +344,9 @@ Supabase открывает каждую новую таблицу и функц
 - Файлы лежат в закрытом бакете partner-requests: их видят владелец и команда.
 - `partner_requests` закрыта для API полностью. Смена статуса пишется в журнал действий.
 - Одобрение заявки не создаёт карточку партнёра само: её заводит администратор.
+- Удалён аккаунт — заявка и её файлы стираются с ним (триггер `profiles_forget_partner_requests`).
 
-- **Код:** `drizzle/migrations/0016_cc_partners.sql`, `drizzle/migrations/0030_cc_partner_highlight.sql`, `supabase/migrations/20261112120000_cc_partner_requests.sql`, `src/lib/partners.ts`, `src/lib/partnerRequests.ts`
+- **Код:** `drizzle/migrations/0016_cc_partners.sql`, `drizzle/migrations/0030_cc_partner_highlight.sql`, `supabase/migrations/20261112120000_cc_partner_requests.sql`, `supabase/migrations/20270102120000_cc_health_small.sql`, `src/lib/partners.ts`, `src/lib/partnerRequests.ts`
 - **Таблицы:** `partners`, `partner_requests`
 - **Функции базы:** `admin_save_partner`, `admin_reorder_partners`, `admin_delete_partner`, `submit_partner_request`, `my_partner_requests`, `staff_partner_requests`, `staff_set_partner_request`
 - **Приложения:** Родных экранов нет.
@@ -484,11 +485,11 @@ Supabase открывает каждую новую таблицу и функц
 - `ops_check()` ищет: очередь стоит 15 минут, отказы за час, функция молчит, пауза eSIM, больше 30 ошибок за 10 минут, новые ошибки, файл ждёт удаления больше 2 часов.
 - Об одном правиле пишет не чаще раза в час, потом сообщает о восстановлении. Состояние хранит `ops_alert_state`.
 - Ошибки гостей и заблокированный бот сбоем не считаются.
-- Очередь `push_notifications` проверяется с остальными; отдельной карточки очереди на `/admin/health` у неё нет, состояние видно в карточках приложений.
+- Очередь `push_notifications` проверяется и показана на `/admin/health` с остальными. Уведомления, для которых нет ключа, ожиданием не считаются.
 - Раз в сутки `ops_check()` пишет, сколько заявок на туры ждут ответа больше 48 часов, если появилась новая.
 
 - **Адреса:** `/admin/health`
-- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
+- **Код:** `supabase/migrations/20261129210000_cc_app_errors.sql`, `supabase/migrations/20261201160000_cc_app_errors_limits.sql`, `supabase/migrations/20261130120000_cc_ops_alerts.sql`, `supabase/migrations/20261201161000_cc_ops_noise.sql`, `supabase/migrations/20261222130000_cc_trash_retry.sql`, `supabase/migrations/20261224140000_cc_health_rest.sql`, `supabase/migrations/20261130140000_cc_admin_health.sql`, `supabase/migrations/20270102120000_cc_health_small.sql`, `src/lib/errorReport.ts`, `src/lib/errorReport.server.ts`, `src/lib/health.ts`
 - **Таблицы:** `app_errors`, `ops_alert_state`
 - **Функции базы:** `report_client_error`, `report_server_error`, `app_errors_purge`, `ops_check`, `admin_health`, `admin_push_devices_health`, `admin_xp_events_health`
 - **Edge-функции:** `telegram-notify`

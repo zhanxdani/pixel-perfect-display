@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { kickBookingEmails } from "@/lib/booking";
 import { kickEsimWorker } from "@/lib/esim";
+import { kickPushNotifications } from "@/lib/push";
 import { isMissingFunction, rpc } from "@/lib/rpc";
 import { kickChatNotifications, kickTelegramNotifications } from "@/lib/telegram";
 
@@ -19,14 +20,20 @@ export type HealthQueueKey =
   | "telegram_shop_notifications"
   | "telegram_chat_notifications"
   | "esim_emails"
-  | "contest_emails";
+  | "contest_emails"
+  | "push_notifications";
 
-export type HealthWorkerKey = "booking" | "telegram" | "esim" | "contest";
+export type HealthWorkerKey = "booking" | "telegram" | "esim" | "contest" | "push";
 
 export type HealthQueue = {
   key: HealthQueueKey;
   worker: HealthWorkerKey;
   pending: number;
+  /**
+   * Notices no key is set for (docs/push.md): not among pending, they wait as
+   * long as it takes. Absent before 20270102120000_cc_health_small.sql.
+   */
+  waiting_keys?: number;
   sending: number;
   /** Sending for 15 minutes: the worker died mid-run; the next claim takes them back. */
   stuck: number;
@@ -102,6 +109,8 @@ export type AdminHealth = {
     telegram: HealthWorker | null;
     esim: HealthEsimWorker | null;
     contest: HealthWorker | null;
+    /** Absent before 20270102120000_cc_health_small.sql. */
+    push?: HealthWorker | null;
   } | null;
   /** null: no pg_cron (e2e, SQL tests) or its tables cannot be read. */
   cron: { since: string | null; jobs: HealthCronJob[] } | null;
@@ -148,6 +157,7 @@ export const WORKER_FUNCTIONS: Record<HealthWorkerKey, string> = {
   telegram: "telegram-notify",
   esim: "esim-orders",
   contest: "contest-emails",
+  push: "push-notify",
 };
 
 /** The rules of R3 that fire now (ops_alert_state.active). */
@@ -278,6 +288,7 @@ export const QUEUE_KICKS: Record<HealthQueueKey, (() => void) | null> = {
   telegram_chat_notifications: kickChatNotifications,
   esim_emails: kickEsimWorker,
   contest_emails: null,
+  push_notifications: kickPushNotifications,
 };
 
 export const adminHealthKey = (uid: string | null) => ["admin", uid, "health"] as const;

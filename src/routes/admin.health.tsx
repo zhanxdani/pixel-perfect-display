@@ -381,6 +381,9 @@ function QueueCard({
       <Line>
         {t.queues.oldest}: {age(q.oldest_pending_sec)}
       </Line>
+      {q.waiting_keys ? (
+        <Line testId="waiting-keys">{fill(t.queues.waitingKeys, { n: q.waiting_keys })}</Line>
+      ) : null}
       <Line>
         {t.queues.lastRun}: {worker?.last_run_at ? ago(worker.last_run_at, now) : t.queues.never}
       </Line>
@@ -572,7 +575,7 @@ function Stat({ label, value, testId }: { label: string; value: number; testId: 
 
 /* ---------------- the workers ---------------- */
 
-const WORKERS: readonly HealthWorkerKey[] = ["booking", "telegram", "esim", "contest"];
+const WORKERS: readonly HealthWorkerKey[] = ["booking", "telegram", "esim", "contest", "push"];
 
 function Workers({ data }: { data: AdminHealth }) {
   const now = data.generated_at;
@@ -580,7 +583,7 @@ function Workers({ data }: { data: AdminHealth }) {
   return (
     <section aria-labelledby="health-workers">
       <SectionTitle id="health-workers">{t.workers.title}</SectionTitle>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {WORKERS.map((key) => {
           const w = workerOf(data, key);
           const esim = key === "esim" ? (data.workers?.esim ?? null) : null;

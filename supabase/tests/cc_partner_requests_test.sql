@@ -382,11 +382,67 @@ select pg_temp.check(
   exists (select 1 from storage.objects where bucket_id = 'partner-requests' and name = pg_temp.fp(1, 2, 'png')),
   '6) nobody deletes someone else''s file');
 
--- ---------- 7) a deleted account leaves its requests ----------
+-- ---------- 7) a deleted account takes its requests with it (health audit HA-0122) ----------
+-- Another person's request, and a note of the team on both.
+select pg_temp.act_as(pg_temp.u(2));
+create temp table other_id on commit drop as
+  select public.submit_partner_request(pg_temp.req(jsonb_build_object(
+    'company', 'Ош Тур', 'files', jsonb_build_array(jsonb_build_object('path', pg_temp.fp(2, 1), 'name', 'osh.pdf'))))) as id;
 select pg_temp.act_as_system();
+grant select on other_id to authenticated;
+select pg_temp.act_as(pg_temp.u(4));
+select public.staff_set_partner_request((select id from first_id), 'accepted', 'Айгерим, звонить после шести');
+select public.staff_set_partner_request((select id from other_id), 'accepted', 'Договор в пятницу');
+select pg_temp.act_as_system();
+create temp table log_before on commit drop as
+  select count(*) as n from public.admin_audit_log l where l.entity_id = (select id from first_id);
+
+-- The team deletes the account: a row of auth.users (docs/account-deletion.md).
+delete from public.storage_purge;
 delete from auth.users where id = pg_temp.u(1);
 select pg_temp.check(
-  (select count(*) = 4 from public.partner_requests where user_id is null and company = 'Nomad Yurt Stay'),
-  '7) requests stay when the sender''s account is gone');
+  not exists (select 1 from public.partner_requests where user_id is null or company = 'Nomad Yurt Stay'),
+  '7) the requests go with the sender''s account');
+select pg_temp.check(
+  (select array_agg(path order by path) from public.storage_purge where bucket = 'partner-requests')
+    = array[pg_temp.fp(1, 1), pg_temp.fp(1, 2, 'png'), pg_temp.fp(1, 4), pg_temp.fp(1, 5, 'docx')],
+  '7) …and every file of their folder waits to be deleted, sent or not');
+select pg_temp.check(
+  (select count(*) = (select n from log_before)
+     and bool_and(not (l.old_value ?| array['company', 'staff_note']) and not (l.new_value ?| array['company', 'staff_note']))
+     and bool_or(l.new_value ->> 'status' = 'accepted')
+   from public.admin_audit_log l where l.entity_id = (select id from first_id)),
+  '7) the journal keeps who changed the status, without the company and the note');
+select pg_temp.check(
+  (select r.company = 'Ош Тур' and r.staff_note = 'Договор в пятницу' and jsonb_array_length(r.attachments) = 1
+   from public.partner_requests r where r.id = (select id from other_id))
+  and (select bool_and(l.new_value ->> 'company' = 'Ош Тур') from public.admin_audit_log l
+       where l.entity_id = (select id from other_id)),
+  '7) another person''s request, its file and its journal stay');
+
+-- The person deletes it themselves.
+select pg_temp.act_as(pg_temp.u(2));
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  not exists (select 1 from public.partner_requests where id = (select id from other_id))
+  and exists (select 1 from public.storage_purge where bucket = 'partner-requests' and path = pg_temp.fp(2, 1)),
+  '7) …the same when the person deletes the account');
+
+-- Accounts deleted before the migration: it erases what they left.
+insert into public.partner_requests (user_id, kind, company, contact_name, email, message, attachments)
+values (null, 'other', 'Ушедшая компания', 'Асан', 'asan@test.kg', 'Хотим сотрудничать с вами.',
+  jsonb_build_array(jsonb_build_object('path', pg_temp.fp(9, 1), 'name', 'a.pdf')));
+insert into storage.objects (bucket_id, name) values ('partner-requests', pg_temp.fp(9, 1));
+insert into public.admin_audit_log (admin_id, action, entity, entity_id, old_value, new_value)
+select pg_temp.u(4), 'partner_request.update', 'partner_request', r.id,
+  '{"company": "Ушедшая компания", "status": "new"}', '{"company": "Ушедшая компания", "status": "spam"}'
+from public.partner_requests r where r.company = 'Ушедшая компания';
+\ir ../migrations/20270102120000_cc_health_small.sql
+select pg_temp.check(
+  not exists (select 1 from public.partner_requests where user_id is null)
+  and exists (select 1 from public.storage_purge where bucket = 'partner-requests' and path = pg_temp.fp(9, 1))
+  and not exists (select 1 from public.admin_audit_log l where l.entity = 'partner_request' and l.new_value ->> 'company' = 'Ушедшая компания'),
+  '7) requests left by accounts deleted before go too');
 
 rollback;

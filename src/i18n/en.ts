@@ -3585,6 +3585,7 @@ export const en: Dict = {
       "the marks of the automatic check of messages and the signals about you for the team, and the team's messages about them with your name;",
       "the records of the site's errors that happened to you while signed in;",
       "the documents attached to the “Become a seller” form: the files are deleted within a day;",
+      "your “Become a partner” requests: the name, contacts, text and the team's notes at once, the attached files within a day;",
       "experience (XP), league, achievements and hike claims, together with the history of points;",
       "contest entries leave the gallery (promo materials already published follow the Terms of use).",
     ],
