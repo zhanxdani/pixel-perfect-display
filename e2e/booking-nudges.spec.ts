@@ -65,7 +65,8 @@ test.beforeAll(async () => {
     update public.bookings set status = 'accepted' where id = '${ANSWERED}';
     -- «Новая заявка» from the inserts is not what these tests are about.
     delete from public.telegram_notifications where user_id = '${ORG.id}';
-    delete from public.booking_emails where booking_id in ('${B13}', '${B50}', '${FRESH}', '${ANSWERED}');
+    -- Nor are the letters another spec left: the mailer's answer counts all it sent.
+    delete from public.booking_emails where id is not null;
   `);
   completeProfileSql(ORG.email, "nudge_org");
 });
