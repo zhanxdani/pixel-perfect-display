@@ -304,13 +304,28 @@ test.describe("catalog on a phone", () => {
     await context.close();
   });
 
-  // docs/seo.md, «Скорость»: the sheet is not in the page's first load.
-  test("the filter sheet did not load: the catalog stays, and the next tap opens it", async ({
+  // docs/seo.md, «Скорость»: the sheet is not in the page's first load. When it
+  // does not come, the catalog stays (docs/catalog.md, «На телефоне»).
+  const SHEET_FILE = /\/catalog\/FilterSheet\.tsx/;
+  const filtersButton = (page: Page) =>
+    page.getByRole("button", { name: "Фильтры", exact: true }).first();
+  const sheet = (page: Page) => page.getByRole("dialog", { name: "Фильтры" });
+  const failed = (page: Page) => page.getByText("Фильтры не загрузились");
+
+  /** How many times the page was loaded: a reload is one more. */
+  function countLoads(page: Page) {
+    let loads = 0;
+    page.on("load", () => loads++);
+    return () => loads;
+  }
+
+  test("the filter sheet did not load, no connection: the catalog stays, a later tap opens it", async ({
     browser,
   }) => {
     const { context, page } = await phone(browser);
+    const loads = countLoads(page);
     let refused = 0;
-    await page.route(/\/catalog\/FilterSheet\.tsx/, (r) => {
+    await page.route(SHEET_FILE, (r) => {
       refused++;
       return r.abort("internetdisconnected");
     });
@@ -318,16 +333,89 @@ test.describe("catalog on a phone", () => {
     await expect(page.locator(CARDS).first()).toBeVisible();
     // Asked for by itself once the page is up; the failure is nobody's business yet.
     await expect.poll(() => refused).toBeGreaterThan(0);
-    await expect(page.getByText("Фильтры не загрузились")).toHaveCount(0);
+    await expect(failed(page)).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Фильтры", exact: true }).first().click();
-    await expect(page.getByText("Фильтры не загрузились")).toBeVisible();
+    // The site does not answer, and the browser still thinks it is online.
+    await page.route("**/*", (r) => r.abort("internetdisconnected"));
+    await filtersButton(page).click();
+    await expect(failed(page)).toBeVisible();
+    await expect(filtersButton(page)).toHaveAttribute("aria-busy", "false");
+    await filtersButton(page).click();
+    // One message, however many taps.
+    await expect(filtersButton(page)).toHaveAttribute("aria-busy", "false");
+    await expect(failed(page)).toHaveCount(1);
     await expect(page.locator(CARDS).first()).toBeVisible();
-    await expect(page.getByRole("dialog", { name: "Фильтры" })).toHaveCount(0);
+    await expect(sheet(page)).toHaveCount(0);
 
-    await page.unroute(/\/catalog\/FilterSheet\.tsx/);
-    await page.getByRole("button", { name: "Фильтры", exact: true }).first().click();
-    await expect(page.getByRole("dialog", { name: "Фильтры" })).toBeVisible();
+    await page.unroute("**/*");
+    await page.unroute(SHEET_FILE);
+    await filtersButton(page).click();
+    await expect(sheet(page)).toBeVisible();
+    expect(loads()).toBe(1);
+    await context.close();
+  });
+
+  test("the filter sheet's file is gone with an old build: the tap takes the page anew", async ({
+    browser,
+  }) => {
+    const { context, page } = await phone(browser);
+    const loads = countLoads(page);
+    await page.route(SHEET_FILE, (r) => r.fulfill({ status: 404, body: "" }));
+    await open(page, "/tours");
+    await expect(page.locator(CARDS).first()).toBeVisible();
+    expect(loads()).toBe(1);
+
+    await filtersButton(page).click();
+    await expect.poll(loads).toBe(2);
+    await page.waitForLoadState("networkidle");
+    // Still not there: no second reload in a row, the catalog says so.
+    await filtersButton(page).click();
+    await expect(failed(page)).toBeVisible();
+    await page.unroute(SHEET_FILE);
+    await filtersButton(page).click();
+    await expect(sheet(page)).toBeVisible();
+    expect(loads()).toBe(2);
+    await context.close();
+  });
+
+  test("the filter sheet is on its way: the tap waits for it, the page is not reloaded", async ({
+    browser,
+  }) => {
+    const { context, page } = await phone(browser);
+    const loads = countLoads(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const asked = page.waitForRequest(SHEET_FILE);
+    await page.route(SHEET_FILE, async (r) => {
+      await held;
+      await r.continue();
+    });
+    await page.goto("/tours");
+    await asked;
+    await expect(page.locator(CARDS).first()).toBeVisible();
+
+    // What the built site's Vite says when a file did not come: an old tab is
+    // reloaded for it (stale-build.spec.ts), a catalog in use is not.
+    await page.evaluate(() => {
+      const event = new Event("vite:preloadError", { cancelable: true });
+      (event as Event & { payload?: unknown }).payload = new Error(
+        "Failed to fetch dynamically imported module: https://tourricon.com/assets/x.js",
+      );
+      window.dispatchEvent(event);
+    });
+    await page.waitForTimeout(2_000);
+    expect(loads()).toBe(1);
+
+    await filtersButton(page).click();
+    await expect(filtersButton(page)).toHaveAttribute("aria-busy", "true");
+    // Gone to the schematic meanwhile: the sheet does not open over it.
+    await page.getByRole("button", { name: "Схема регионов" }).click();
+    await expect(filtersButton(page)).toHaveAttribute("aria-busy", "false");
+    release();
+    await page.waitForLoadState("networkidle");
+    await expect(sheet(page)).toHaveCount(0);
+    await filtersButton(page).click();
+    await expect(sheet(page)).toBeVisible();
     await context.close();
   });
 
