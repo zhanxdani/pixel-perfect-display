@@ -10,7 +10,9 @@
  * person's data; offline, the «Нет соединения» screen is shown instead.
  *
  * Registered as /sw.js?v=<build>: a new build is a new worker, which takes
- * over at once (the page that registered it is already the new build).
+ * over at once (the page that registered it is already the new build). Inside
+ * the Android app — with &app=1: pages are left to the web view, so the app
+ * learns that one did not load and shows its own «Нет соединения».
  *
  * Browser notifications (docs/push.md): «push» shows what push-notify sent
  * (its title, text and page), «notificationclick» opens that page — in a tab of
@@ -21,7 +23,9 @@
 // file byte for byte, and the shell cache gets a new name. 2 — notifications,
 // 3 — the offline screen kept without the redirect.
 const REVISION = 3;
-const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
+const PARAMS = new URL(self.location.href).searchParams;
+const VERSION = PARAMS.get("v") || "dev";
+const IN_APP = PARAMS.has("app");
 const SHELL_CACHE = `tourricon-shell-${VERSION}-r${REVISION}`;
 const ASSETS_CACHE = "tourricon-assets";
 const ASSETS_LIMIT = 300;
@@ -94,6 +98,7 @@ self.addEventListener("fetch", (event) => {
   if (NEVER.test(url.pathname)) return;
 
   if (request.mode === "navigate") {
+    if (IN_APP) return;
     event.respondWith(pageOrOffline(request));
     return;
   }

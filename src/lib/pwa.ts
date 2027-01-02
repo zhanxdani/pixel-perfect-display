@@ -180,7 +180,9 @@ export function startPwa() {
 
   if (!serviceWorkerEnabled()) return;
   const build = currentBuild()?.replace(/^\/assets\/|\.js$/g, "") ?? "dev";
+  // The Android app has its own «Нет соединения», in the phone's language.
+  const app = isIosApp() ? "&app=1" : "";
   void navigator.serviceWorker
-    .register(`/sw.js?v=${encodeURIComponent(build)}`, { scope: "/" })
+    .register(`/sw.js?v=${encodeURIComponent(build)}${app}`, { scope: "/" })
     .catch((err: unknown) => console.warn("[pwa] service worker not registered", err));
 }

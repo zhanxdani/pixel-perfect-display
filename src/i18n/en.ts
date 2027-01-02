@@ -2191,7 +2191,7 @@ export const en: Dict = {
       button: "Complete the profile",
     },
     cta: "Send a request",
-    sheetFailed: "The request form did not load. Check the connection and tap again.",
+    sheetFailed: "The form did not load. Check the connection and tap again.",
     perPerson: "per person",
     guestTitle: "Sign in or sign up to send a request",
     guestText: "After signing in you will come back to this tour.",

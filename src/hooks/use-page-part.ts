@@ -9,7 +9,7 @@ import { loadOptional, reloadForPart } from "@/lib/staleBuild";
  * — asked for, still on its way. The page never falls with it: not loaded
  * ahead — nothing is said; opened and still not there — a new page if the site
  * answers (docs/deploy.md, «Старая вкладка после выкладки»), else the page
- * stays and `failed` says so. Closed meanwhile — neither.
+ * stays and `failed` says so. Closed or left meanwhile — neither.
  *
  * `load` is a constant of the module; `id` keeps one message for many taps.
  */
@@ -29,15 +29,24 @@ export function usePagePart<P extends object>(
   useEffect(() => {
     if (!open || Part) return;
     let wanted = true;
+    // On the way to another page the address changes first, this page goes later.
+    const path = window.location.pathname;
+    const here = () => wanted && window.location.pathname === path;
     come().catch(async () => {
-      if (!wanted || (await reloadForPart()) || !wanted) return;
+      if (!wanted || (await reloadForPart(here)) || !wanted) return;
       setOpen(false);
-      toast.error(failed, { id });
+      if (here()) toast.error(failed, { id });
     });
     return () => {
       wanted = false;
     };
   }, [open, Part, come, failed, id]);
+
+  // Open now: the message of an earlier tap would lie over the top of the sheet,
+  // and a tap on it closes the sheet.
+  useEffect(() => {
+    if (open && Part) toast.dismiss(id);
+  }, [open, Part, id]);
 
   return { Part, open, setOpen, prepare, opening: open && !Part };
 }

@@ -485,12 +485,25 @@ PHONES.forEach((phone, i) => {
       const host = await liveLikeHost();
       try {
         await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
+        // Past the proxy first: a dev server that has just started reloads its
+        // pages itself, and the proxy does not carry that (Vite's web socket).
+        await open(page, "/about");
         await open(page, `${host.url}/about`);
         await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
           timeout: 15000,
         });
         host.down = true;
-        await page.goto(`${host.url}/tours`).catch(() => undefined);
+        // In the language of the address, else in the one the person chose.
+        const offline = async (path: string, title: string) => {
+          await page.goto(`${host.url}${path}`).catch(() => undefined);
+          await expect(page.getByRole("heading", { name: title })).toBeVisible();
+        };
+        await offline("/ky/tours", "Байланыш жок");
+        await offline("/en/tours", "No connection");
+        await page.evaluate(() => (document.cookie = "tourricon_lang=ky; Path=/"));
+        await offline("/organizer/tours", "Байланыш жок");
+        await page.evaluate(() => (document.cookie = "tourricon_lang=; Path=/; Max-Age=0"));
+        await offline("/tours", "Нет соединения");
         const heading = page.getByRole("heading", { name: "Нет соединения" });
         await expect(heading).toBeVisible();
         await expect(page.getByRole("button", { name: "Повторить" })).toBeVisible();
@@ -500,6 +513,31 @@ PHONES.forEach((phone, i) => {
         await expect(page).toHaveURL(`${host.url}/tours`);
         await expect(page.getByRole("heading", { level: 1 })).toContainText("Туры");
       } finally {
+        host.close();
+      }
+    });
+
+    test("inside the app there is no screen of the site: the app shows its own", async ({
+      browser,
+    }) => {
+      const host = await liveLikeHost();
+      const context = await browser.newContext({
+        ...device,
+        userAgent: `${device.userAgent} TourriconApp/1.2.0 NativeTabs/1`,
+      });
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(() => localStorage.setItem("tourricon:sw", "on"));
+        await open(page, `${host.url}/about`);
+        await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {
+          timeout: 15000,
+        });
+        host.down = true;
+        // The page fails for the web view, as without a worker: the app learns it.
+        await expect(page.goto(`${host.url}/tours`)).rejects.toThrow();
+        await expect(page.getByRole("heading", { name: "Нет соединения" })).toHaveCount(0);
+      } finally {
+        await context.close();
         host.close();
       }
     });

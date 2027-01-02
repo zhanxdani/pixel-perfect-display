@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleCheck, Loader2, MailWarning, UsersRound } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { ResendConfirmationButton } from "@/components/auth/ResendConfirmationButton";
@@ -41,9 +41,8 @@ const secondaryButton =
 const loadBookingSheet = () =>
   import("@/components/booking/BookingSheet").then((m) => m.BookingSheet);
 // «Поехать с друзьями» (docs/social.md): the trip form with its calendar, on demand.
-const CreateTripSheet = lazy(() =>
-  import("@/components/social/CreateTripSheet").then((m) => ({ default: m.CreateTripSheet })),
-);
+const loadTripSheet = () =>
+  import("@/components/social/CreateTripSheet").then((m) => m.CreateTripSheet);
 
 /** Price + «Оставить заявку» with the right state for the current visitor. */
 export function BookingCard({ tour }: { tour: PublicTour }) {
@@ -60,7 +59,12 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
     prepare: prepareSheet,
     opening,
   } = usePagePart(loadBookingSheet, { failed: t.sheetFailed, id: "booking-sheet" });
-  const [tripOpen, setTripOpen] = useState(false);
+  const {
+    Part: TripSheet,
+    open: tripOpen,
+    setOpen: setTripOpen,
+    opening: tripOpening,
+  } = usePagePart(loadTripSheet, { failed: t.sheetFailed, id: "trip-sheet" });
   // The departure chosen in «Ближайшие выезды» (docs/departures.md).
   const [departureId, setDepartureId] = useState<string | null>(null);
   const departures = useTourDepartures(tour.id, tour.format === "group").data;
@@ -112,7 +116,8 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
       ? null
       : user
         ? () => {
-            setDepartureId(null);
+            // The form of a chosen date did not load: this tap opens it, with the date.
+            if (BookingSheet) setDepartureId(null);
             setSheetOpen(true);
           }
         : () => setGuestOpen(true);
@@ -257,9 +262,14 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
             className={secondaryButton}
             data-testid="go-with-friends"
             disabled={tripAction.isPending}
+            aria-busy={tripOpening}
             onClick={withFriends}
           >
-            <UsersRound className="mr-2 h-5 w-5" aria-hidden />
+            {tripOpening ? (
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden />
+            ) : (
+              <UsersRound className="mr-2 h-5 w-5" aria-hidden />
+            )}
             {dict.social.tour.withFriends}
           </button>
           <p className="text-center text-[13px] text-muted-foreground">
@@ -303,19 +313,17 @@ export function BookingCard({ tour }: { tour: PublicTour }) {
         />
       ) : null}
 
-      {tripOpen ? (
-        <Suspense fallback={null}>
-          <CreateTripSheet
-            tour={{
-              id: tour.id,
-              title: tour.title,
-              min_participants: tour.min_participants,
-              max_participants: tour.max_participants,
-            }}
-            open={tripOpen}
-            onOpenChange={setTripOpen}
-          />
-        </Suspense>
+      {tripOpen && TripSheet ? (
+        <TripSheet
+          tour={{
+            id: tour.id,
+            title: tour.title,
+            min_participants: tour.min_participants,
+            max_participants: tour.max_participants,
+          }}
+          open={tripOpen}
+          onOpenChange={setTripOpen}
+        />
       ) : null}
 
       {book && !cardInView ? (
