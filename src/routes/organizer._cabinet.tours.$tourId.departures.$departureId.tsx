@@ -23,7 +23,7 @@ import { dbErrorMessage } from "@/i18n/errors";
 import { useOrganizerWhatsappLink } from "@/lib/booking";
 import { downloadCsv } from "@/lib/csv";
 import { departureDate } from "@/lib/departures";
-import { hasNativeTabs } from "@/lib/iosApp";
+import { canPrint, canSaveFiles } from "@/lib/saveFile";
 import { useMyOrganizer } from "@/lib/organizer";
 import {
   groupNames,
@@ -187,8 +187,8 @@ function ParticipantsView({ list, savedAt }: { list: ParticipantsList; savedAt: 
             {list.waiting ? <span>{t.waiting.replace("{n}", String(list.waiting))}</span> : null}
           </p>
         </div>
-        {hasNativeTabs() ? null : (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 empty:hidden">
+          {canPrint() ? (
             <button
               type="button"
               className={toolButton}
@@ -198,6 +198,8 @@ function ParticipantsView({ list, savedAt }: { list: ParticipantsList; savedAt: 
               <Printer className="h-4 w-4" aria-hidden />
               {t.print}
             </button>
+          ) : null}
+          {canSaveFiles() ? (
             <button
               type="button"
               className={toolButton}
@@ -207,8 +209,8 @@ function ParticipantsView({ list, savedAt }: { list: ParticipantsList; savedAt: 
               <Download className="h-4 w-4" aria-hidden />
               {t.csv}
             </button>
-          </div>
-        )}
+          ) : null}
+        </div>
       </section>
 
       <section className="flex flex-col gap-3">

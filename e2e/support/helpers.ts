@@ -22,6 +22,55 @@ export const IPHONE_APP = {
 };
 
 /**
+ * The address Telegram opens as the Mini App (docs/telegram-mini-app.md): the
+ * page and the launch in its fragment. Data no bot has signed is a guest's.
+ */
+export const telegramLaunch = (path: string, data = "query_id=AAE2E") =>
+  `${path}#${new URLSearchParams({
+    tgWebAppData: data,
+    tgWebAppVersion: "8.0",
+    tgWebAppPlatform: "ios",
+  }).toString()}`;
+
+/** Telegram's script, the part the site calls: every call is kept in window.__tg. */
+const SDK_STAND_IN = `
+  window.__tg = [];
+  (function () {
+    var say = function (name) { return function () { window.__tg.push([name].concat([].slice.call(arguments).filter(function (a) { return typeof a !== "function"; }))); }; };
+    var back = null;
+    window.__tgBack = function () { if (back) back(); };
+    window.Telegram = { WebApp: {
+      initData: "", version: "8.0", platform: "ios",
+      isVersionAtLeast: function () { return true; },
+      ready: say("ready"), expand: say("expand"),
+      setHeaderColor: say("setHeaderColor"), setBackgroundColor: say("setBackgroundColor"),
+      setBottomBarColor: say("setBottomBarColor"), disableVerticalSwipes: say("disableVerticalSwipes"),
+      openLink: say("openLink"), openTelegramLink: say("openTelegramLink"),
+      requestWriteAccess: function (cb) { window.__tg.push(["requestWriteAccess"]); if (cb) cb(true); },
+      BackButton: {
+        show: say("back.show"), hide: say("back.hide"),
+        onClick: function (cb) { back = cb; }, offClick: function () { back = null; },
+      },
+      HapticFeedback: { impactOccurred: say("haptic"), notificationOccurred: say("haptic"), selectionChanged: say("haptic") },
+    } };
+  })();
+`;
+
+/** Telegram around the page: its script is a stand-in that keeps what the site asks of it. */
+export async function inTelegram(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
+  );
+  await page.route(/telegram\.org\/js\/telegram-web-app\.js/, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: SDK_STAND_IN }),
+  );
+}
+
+/** What the site asked of Telegram: [method, ...arguments]. */
+export const askedOfTelegram = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __tg: unknown[][] }).__tg);
+
+/**
  * Links to what the iPhone app does not have, eSIM and the shop
  * (docs/ios-native-plan.md), wherever they lead inside it. The seller's own
  * cabinet sells nothing to the person.

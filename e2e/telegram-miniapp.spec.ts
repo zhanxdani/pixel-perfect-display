@@ -1,7 +1,16 @@
 import { createHmac } from "node:crypto";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { mock } from "./support/esim";
-import { PASSWORD, SUPABASE_URL, open, signIn, sql } from "./support/helpers";
+import {
+  PASSWORD,
+  SUPABASE_URL,
+  askedOfTelegram,
+  inTelegram,
+  open,
+  signIn,
+  sql,
+  telegramLaunch as launch,
+} from "./support/helpers";
 
 // The site as the Telegram Mini App (docs/telegram-mini-app.md). Telegram
 // opens the page with its signed launch data in the fragment; the tests sign
@@ -39,49 +48,7 @@ function initData(user: Record<string, unknown>, token = BOT_TOKEN) {
   return new URLSearchParams(fields).toString();
 }
 
-/** The address Telegram opens: the page and the launch in its fragment. */
-const launch = (path: string, data: string) =>
-  `${path}#${new URLSearchParams({
-    tgWebAppData: data,
-    tgWebAppVersion: "8.0",
-    tgWebAppPlatform: "ios",
-  }).toString()}`;
-
-/** Telegram's script, the part the site calls: every call is kept in window.__tg. */
-const SDK_STAND_IN = `
-  window.__tg = [];
-  (function () {
-    var say = function (name) { return function () { window.__tg.push([name].concat([].slice.call(arguments).filter(function (a) { return typeof a !== "function"; }))); }; };
-    var back = null;
-    window.__tgBack = function () { if (back) back(); };
-    window.Telegram = { WebApp: {
-      initData: "", version: "8.0", platform: "ios",
-      isVersionAtLeast: function () { return true; },
-      ready: say("ready"), expand: say("expand"),
-      setHeaderColor: say("setHeaderColor"), setBackgroundColor: say("setBackgroundColor"),
-      setBottomBarColor: say("setBottomBarColor"), disableVerticalSwipes: say("disableVerticalSwipes"),
-      openLink: say("openLink"), openTelegramLink: say("openTelegramLink"),
-      requestWriteAccess: function (cb) { window.__tg.push(["requestWriteAccess"]); if (cb) cb(true); },
-      BackButton: {
-        show: say("back.show"), hide: say("back.hide"),
-        onClick: function (cb) { back = cb; }, offClick: function () { back = null; },
-      },
-      HapticFeedback: { impactOccurred: say("haptic"), notificationOccurred: say("haptic"), selectionChanged: say("haptic") },
-    } };
-  })();
-`;
-
-async function inTelegram(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("tourricon:install-dismissed", new Date().toISOString()),
-  );
-  await page.route(/telegram\.org\/js\/telegram-web-app\.js/, (route) =>
-    route.fulfill({ contentType: "application/javascript", body: SDK_STAND_IN }),
-  );
-}
-
-const asked = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __tg: unknown[][] }).__tg.map((c) => c[0]));
+const asked = async (page: Page) => (await askedOfTelegram(page)).map((c) => c[0]);
 
 const tabBar = (page: Page) => page.getByRole("navigation", { name: "Основная навигация" });
 
