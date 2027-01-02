@@ -42,12 +42,14 @@ import {
   Wind,
   type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { useCallback } from "react";
+import { useOwnPart } from "@/hooks/use-page-part";
 
 /*
  * A category's Lucide icon by its name (categories.icon, kebab-case), Compass
  * when there is none. Icons a tour site uses are in the page (the server
- * renders them); any other name loads on its own after the page.
+ * renders them); any other name loads on its own after the page: Compass until
+ * then, and when it does not come.
  */
 
 const ICONS: Record<string, LucideIcon> = {
@@ -94,24 +96,24 @@ const ICONS: Record<string, LucideIcon> = {
   wind: Wind,
 };
 
-const DynamicIcon = lazy(() =>
-  import("lucide-react/dynamic").then((m) => ({ default: m.DynamicIcon })),
-);
+/** Lucide's DynamicIcon asks for the icon's file by itself, and its failure would reload the page. */
+async function loadIcon(name: string): Promise<LucideIcon> {
+  const { dynamicIconImports } = await import("lucide-react/dynamic");
+  const load = (dynamicIconImports as Record<string, () => Promise<{ default: LucideIcon }>>)[name];
+  if (!load) throw new Error(`No such Lucide icon: ${name}`);
+  return (await load()).default;
+}
+
+function RareIcon({ name, className }: { name: string; className: string }) {
+  const { Part } = useOwnPart(useCallback(() => loadIcon(name), [name]));
+  const Icon = Part ?? Compass;
+  return <Icon aria-hidden className={className} />;
+}
 
 export function CategoryIcon({ name, className }: { name: string | null; className: string }) {
   const key = (name ?? "").trim().toLowerCase();
   const Known = ICONS[key];
-  const fallback = <Compass aria-hidden className={className} />;
   if (Known) return <Known aria-hidden className={className} />;
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) return fallback;
-  return (
-    <Suspense fallback={fallback}>
-      <DynamicIcon
-        name={key as never}
-        aria-hidden
-        className={className}
-        fallback={() => fallback}
-      />
-    </Suspense>
-  );
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) return <Compass aria-hidden className={className} />;
+  return <RareIcon key={key} name={key} className={className} />;
 }

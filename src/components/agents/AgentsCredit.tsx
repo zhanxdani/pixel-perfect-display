@@ -1,17 +1,10 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Play } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type MouseEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { AGENTS_VIDEO, AUTHOR_GITHUB } from "@/components/agents/media";
+import { useOwnPart } from "@/hooks/use-page-part";
 import { useT } from "@/i18n";
+import { loadOptional } from "@/lib/staleBuild";
 
 type PlayerProps = {
   onClose: () => void;
@@ -19,13 +12,19 @@ type PlayerProps = {
   returnFocus: () => void;
 };
 
-const loadPlayer = () => import("@/components/agents/AgentsVideoDialog");
-const prefetchPlayer = () => void loadPlayer().catch(() => {});
-// The chunk did not come (a new build was published, the network dropped):
-// the link does what it would without JavaScript and opens the file itself.
-const AgentsVideoDialog = lazy<ComponentType<PlayerProps>>(() =>
-  loadPlayer().catch(() => ({ default: OpenTheFile })),
-);
+const loadPlayer = () => import("@/components/agents/AgentsVideoDialog").then((m) => m.default);
+const prefetchPlayer = () => void loadOptional(loadPlayer).catch(() => {});
+
+function Player(props: PlayerProps) {
+  const { Part, failed } = useOwnPart(loadPlayer);
+  // The chunk did not come (a new build was published, the network dropped):
+  // the link does what it would without JavaScript and opens the file itself.
+  if (failed) return <OpenTheFile {...props} />;
+  if (Part) return <Part {...props} />;
+  // Black at once: on a phone the chunk may still be on its way when full screen
+  // comes. A <span>: this sits inside the footer's <p>.
+  return <span className="fixed left-0 top-0 z-[100] block h-[100dvh] w-full bg-black" />;
+}
 
 function OpenTheFile({ onClose }: PlayerProps) {
   useEffect(() => {
@@ -140,19 +139,11 @@ export function AgentsCredit() {
       </a>
       {t.after}
       {open ? (
-        // black at once: on a phone the chunk may still be on its way when full screen comes
-        <Suspense
-          fallback={
-            // a <span>: this sits inside the footer's <p>
-            <span className="fixed left-0 top-0 z-[100] block h-[100dvh] w-full bg-black" />
-          }
-        >
-          <AgentsVideoDialog
-            onClose={close}
-            fullscreen={ownFullscreen.current}
-            returnFocus={() => link.current?.focus({ preventScroll: true })}
-          />
-        </Suspense>
+        <Player
+          onClose={close}
+          fullscreen={ownFullscreen.current}
+          returnFocus={() => link.current?.focus({ preventScroll: true })}
+        />
       ) : null}
     </span>
   );

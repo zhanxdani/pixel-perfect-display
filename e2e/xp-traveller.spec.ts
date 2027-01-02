@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PASSWORD, open, rpcAs, signIn, signOut, sql, setFlag } from "./support/helpers";
+import {
+  PASSWORD,
+  countLoads,
+  open,
+  rpcAs,
+  signIn,
+  signOut,
+  sql,
+  setFlag,
+} from "./support/helpers";
 
 // The traveller's experience on the site (docs/xp.md, «Интерфейс
 // путешественника»; task 9 of the XP plan), all behind the flag «battle»:
@@ -101,6 +110,24 @@ async function seeCongrats(page: Page) {
     await expect(dialog).toBeHidden();
   }
 }
+
+test("0. the congratulation did not load: the page stays, the next visit shows it", async ({
+  page,
+}) => {
+  let asked = 0;
+  await page.route(/\/xp\/LeagueUpDialog\.tsx/, (r) => {
+    asked++;
+    return r.abort("internetdisconnected");
+  });
+  await enter(page, G.email);
+  const loads = countLoads(page);
+  await open(page, "/");
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.waitForTimeout(1_500);
+  await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+  await expect(page.getByTestId("home-xp-card")).toBeVisible();
+  expect(loads()).toBe(1);
+});
 
 test("1. the congratulation on a new league is shown once", async ({ page }) => {
   await enter(page, G.email);

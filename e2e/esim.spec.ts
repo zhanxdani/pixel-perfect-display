@@ -86,6 +86,20 @@ test("closed sales: «в разработке»; the admin opens them in /admin/
   sql("update public.esim_settings set markup_percent = 20 where id");
 });
 
+test("the shop did not load: the page says so, «Повторить» opens it", async ({ page }) => {
+  await page.route(/\/esim\/EsimShop\.tsx/, (r) => r.abort("internetdisconnected"));
+  await page.route("**/*", (r) =>
+    r.request().method() === "HEAD" ? r.abort("internetdisconnected") : r.fallback(),
+  );
+  await open(page, "/esim");
+  const retry = page.getByRole("main").getByRole("button", { name: "Повторить" });
+  await expect(retry).toBeVisible();
+  await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+  await page.unroute(/\/esim\/EsimShop\.tsx/);
+  await retry.click();
+  await expect(page.getByRole("heading", { level: 1, name: "eSIM от TransitPay" })).toBeVisible();
+});
+
 test("a guest picks Georgia and is asked to sign in", async ({ page }) => {
   await open(page, "/esim");
   await expect(page.getByRole("heading", { level: 1, name: "eSIM от TransitPay" })).toBeVisible();

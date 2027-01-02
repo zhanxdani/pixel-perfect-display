@@ -18,7 +18,7 @@
  */
 
 import { RELEASE } from "@/lib/release";
-import { isStaleBuildError } from "@/lib/staleBuild";
+import { isStaleBuildError, loadOptional } from "@/lib/staleBuild";
 
 export type ErrorSource = "client" | "ssr" | "edge";
 
@@ -257,7 +257,7 @@ export function reportError(
 }
 
 async function send(report: ErrorReport): Promise<void> {
-  const { rpc } = await import("@/lib/rpc");
+  const { rpc } = await loadOptional(() => import("@/lib/rpc"));
   await rpc<null>("report_client_error", {
     p_fingerprint: report.fingerprint,
     p_message: report.message,

@@ -15,7 +15,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ApproxPrice } from "@/components/ApproxPrice";
 import { Field, FormAlert, SubmitButton, TextInput } from "@/components/auth/AuthForm";
@@ -40,6 +40,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { usePagePart } from "@/hooks/use-page-part";
 import { count, formatNumberIn, routeTo, UNITS, useLang, useT } from "@/i18n";
 import { contactEmail, useAuth } from "@/lib/auth";
 import { formatBookingDate, type BookingStatus } from "@/lib/booking";
@@ -56,9 +57,8 @@ import {
 } from "@/lib/social";
 import { cn } from "@/lib/utils";
 
-const EditTripSheet = lazy(() =>
-  import("@/components/social/EditTripSheet").then((m) => ({ default: m.EditTripSheet })),
-);
+const loadEditSheet = () =>
+  import("@/components/social/EditTripSheet").then((m) => m.EditTripSheet);
 
 /**
  * A group trip /trips/<code> (docs/social.md): the tour, the date, the
@@ -218,7 +218,12 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
   const my = g.viewer.status;
   const [inviteOpen, setInviteOpen] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const {
+    Part: EditSheet,
+    open: editOpen,
+    setOpen: setEditOpen,
+    opening: editOpening,
+  } = usePagePart(loadEditSheet, { failed: useT().booking.sheetFailed, id: "edit-trip" });
   const [cancelOpen, setCancelOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [reviewing, setReviewing] = useState(false);
@@ -280,6 +285,7 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
             <button
               type="button"
               className={cn(smallBtn, "border border-border bg-card hover:bg-secondary")}
+              aria-busy={editOpening}
               onClick={() => setEditOpen(true)}
             >
               <Pencil className="h-4 w-4" />
@@ -465,10 +471,8 @@ function FullTrip({ trip: g }: { trip: GroupTrip }) {
       {sendOpen ? (
         <SendBookingSheet trip={g} update={canUpdate} onClose={() => setSendOpen(false)} />
       ) : null}
-      {editOpen ? (
-        <Suspense fallback={null}>
-          <EditTripSheet trip={g} open={editOpen} onOpenChange={setEditOpen} />
-        </Suspense>
+      {editOpen && EditSheet ? (
+        <EditSheet trip={g} open={editOpen} onOpenChange={setEditOpen} />
       ) : null}
       <CancelDialog trip={g} open={cancelOpen} onOpenChange={setCancelOpen} />
       <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>

@@ -69,6 +69,25 @@ test("flag off: no «Шаблоны» in the chat, the page says it is not avail
   await signOut(page);
 });
 
+test("«Шаблоны» did not load: the chat works without them", async ({ page }) => {
+  setFlag("reply_templates", "all");
+  let asked = 0;
+  await page.route(/\/booking\/ReplyTemplates\.tsx/, (r) => {
+    asked++;
+    return r.abort("internetdisconnected");
+  });
+  await signIn(page, ORG_USER.email);
+  await open(page, `/organizer/bookings?chat=${BOOKING}`);
+  const input = page.getByTestId("booking-chat").getByTestId("chat-input");
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.waitForTimeout(1_500);
+  await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+  await input.fill("Здравствуйте!");
+  await expect(input).toHaveValue("Здравствуйте!");
+  await expect(page.getByTestId("reply-templates-open")).toHaveCount(0);
+  await signOut(page);
+});
+
 test("the organizer inserts a starter template: the booking's data in place, not sent", async ({
   page,
 }) => {

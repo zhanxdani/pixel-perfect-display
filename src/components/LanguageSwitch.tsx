@@ -30,6 +30,7 @@ import {
   useCurrency,
   type Currency,
 } from "@/lib/currency";
+import { loadOptional } from "@/lib/staleBuild";
 import { untypedSupabase } from "@/lib/tours";
 import { cn } from "@/lib/utils";
 
@@ -121,7 +122,8 @@ export function LanguageSwitch({
   // The texts of the languages to pick from, so that the choice changes the page
   // at once; one that does not come is asked for again by the choice itself.
   const prepare = (open: boolean) => {
-    if (open) for (const l of SITE_LANGS) void loadDictionary(l).catch(() => null);
+    if (!open) return;
+    for (const l of SITE_LANGS) void loadOptional(() => loadDictionary(l)).catch(() => null);
   };
 
   const sign = (c: Currency) => (c === "KGS" ? t.currency.som : CURRENCY_SIGNS[c]);

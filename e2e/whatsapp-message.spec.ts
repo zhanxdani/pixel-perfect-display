@@ -287,6 +287,23 @@ test("a wrong signature before any message: the page keeps waiting", async ({ pa
   ).toBe("pending");
 });
 
+test("the desktop: the QR code did not load — the code and WhatsApp Web are there", async ({
+  page,
+}) => {
+  let asked = 0;
+  await page.route(/\/components\/QrCode\.tsx/, (r) => {
+    asked++;
+    return r.abort("internetdisconnected");
+  });
+  const step = await openMessageStep(page);
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await page.waitForTimeout(1_500);
+  await expect(page.getByText("Страница не загрузилась")).toHaveCount(0);
+  await expect(step.getByTestId("whatsapp-message-code")).toHaveText(/^TR-/);
+  await expect(step.getByRole("link", { name: "Открыть WhatsApp Web" })).toBeVisible();
+  await expect(step.getByTestId("whatsapp-qr")).toHaveCount(0);
+});
+
 test("the desktop: the QR code, WhatsApp Web, the code to copy; an old code; a new one", async ({
   page,
 }) => {
