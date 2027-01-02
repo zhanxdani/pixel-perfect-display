@@ -18,6 +18,11 @@ window.__e2eReject = function (message, name) {
   if (name) error.name = name;
   Promise.reject(error);
 };
+window.__e2eThrowTwice = function (message, wrapper) {
+  var reason = new Error(message);
+  setTimeout(function () { throw new Error(wrapper, { cause: reason }); });
+  setTimeout(function () { throw reason; });
+};
 `;
 
 /**
@@ -162,6 +167,60 @@ test("the home page with a review written late in the UTC day hydrates without a
   } finally {
     sql(`update public.reviews set created_at = '${was}' where booking_id = '${review}'`);
   }
+});
+
+test("an error React wrapped in its own words is reported as what it is, once", async ({
+  page,
+}) => {
+  // React tells of an error it drew the page again after (#422, #423, #520) in
+  // words of its own; what happened is its cause.
+  for (const wrapper of [
+    "Minified React error #520; visit https://react.dev/errors/520 for the full message",
+    "There was an error while hydrating but React was able to recover by instead client rendering the entire root.",
+  ]) {
+    const mark = markOf("wrapped");
+    await openWithHelpers(page, "/about");
+    await page.evaluate(
+      ([m, w]) =>
+        (window as unknown as { __e2eThrowTwice: (m: string, w: string) => void }).__e2eThrowTwice(
+          m!,
+          w!,
+        ),
+      [mark, wrapper],
+    );
+    await expect.poll(() => rowsWith(mark).length, { timeout: 10_000 }).toBe(1);
+    // A later report has landed: another one of the same error would have too.
+    const after = markOf("after");
+    await throwIn(page, after);
+    await expect.poll(() => rowsWith(after).length, { timeout: 10_000 }).toBe(1);
+    expect(rowsWith(mark).map((row) => row.message)).toEqual([`Error: ${mark}`]);
+  }
+  expect(
+    sql(`select count(*) from public.app_errors
+         where source = 'client' and message ~ '#520|able to recover'`),
+  ).toBe("0");
+});
+
+test("a page whose file did not load is not an error of the site: nothing in the log", async ({
+  page,
+}) => {
+  // The file of a page that went with an old build, and a reload does not help.
+  await page.route(/\/AboutPage\.tsx/, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "Страница не загрузилась" })).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.route(`${APP_URL}${HELPERS}`, (route) =>
+    route.fulfill({ contentType: "application/javascript", body: HELPERS_JS }),
+  );
+  await page.addScriptTag({ url: HELPERS });
+  const after = markOf("missing");
+  await throwIn(page, after);
+  await expect.poll(() => rowsWith(after).length, { timeout: 10_000 }).toBe(1);
+  expect(
+    sql(`select coalesce(string_agg(message, ' | '), '') from public.app_errors
+         where source = 'client' and path = '/about' and message not like '%${after}%'`),
+  ).toBe("");
 });
 
 test("an unhandled rejection is reported too", async ({ page }) => {

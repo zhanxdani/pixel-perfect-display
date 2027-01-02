@@ -85,6 +85,19 @@ function safeStringify(value: unknown): string {
   }
 }
 
+/** React's words around an error it drew the page again after: in a build and in development. */
+const REACT_WRAPPER = /Minified React error #(?:422|423|520)\b|but React was able to recover/;
+
+/**
+ * What happened: React reports an error it recovered from in words of its own
+ * (#422, #423, #520) and keeps the error itself as the cause.
+ */
+function reasonOf(error: unknown): unknown {
+  return error instanceof Error && error.cause instanceof Error && REACT_WRAPPER.test(error.message)
+    ? error.cause
+    : error;
+}
+
 /** A line of a stack that is a frame: «    at f (url:1:2)» (Chrome) or «f@url:1:2» (Firefox, Safari). */
 const FRAME = /^\s*at\s|@.*:\d+(?::\d+)?\)?$/;
 
@@ -199,11 +212,13 @@ function takeSlot(): boolean {
 
 /**
  * Reports an error from the browser (on the server: to SERVER_ERROR_HOOK).
- * Never throws and never waits: a failed report is dropped. `context.path`
+ * Never throws and never waits: a failed report is dropped. An error wrapped
+ * by React is reported as its cause, once with the error itself. `context.path`
  * replaces the page's path.
  */
-export function reportError(error: unknown, context: { path?: string } = {}): void {
+export function reportError(thrown: unknown, context: { path?: string } = {}): void {
   try {
+    const error = reasonOf(thrown);
     if (typeof window === "undefined") {
       const hook = (globalThis as Record<symbol, unknown>)[SERVER_ERROR_HOOK];
       if (typeof hook === "function") (hook as (error: unknown) => void)(error);

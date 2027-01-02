@@ -30,6 +30,11 @@ const STALE =
 export const isStaleBuildError = (error: unknown): boolean =>
   STALE.test(error instanceof Error ? error.message : String(error ?? ""));
 
+let underWay = false;
+
+/** The page is being taken anew: what it shows meanwhile is not an error (PageError). */
+export const isReloading = () => underWay;
+
 /** Reloads the page unless it was just reloaded for this; true — it reloads. */
 export function reloadForNewBuild(): boolean {
   if (typeof window === "undefined") return false;
@@ -41,6 +46,7 @@ export function reloadForNewBuild(): boolean {
     // No session storage: no way to tell a loop, so no reload.
     return false;
   }
+  underWay = true;
   window.location.reload();
   return true;
 }
@@ -102,6 +108,12 @@ let watching = false;
 /**
  * Vite reports a failed preload of a page's code: reload instead of breaking —
  * when it is a new build and nothing typed is lost.
+ *
+ * The event is not prevented: a prevented one makes the failed import() resolve
+ * to nothing, and while the reload is on its way the router reads «component»
+ * of it — the error page for a moment and a false TypeError in the error log.
+ * The real failure is known to the router (it waits for the reload) and left
+ * out of the log (src/lib/errorReport.ts).
  */
 export function watchForNewBuild() {
   if (typeof window === "undefined" || watching) return;
@@ -112,6 +124,6 @@ export function watchForNewBuild() {
     if (!isStaleBuildError(error)) return;
     if (window.navigator.onLine === false) return;
     if (hasUnsavedInput()) return;
-    if (reloadForNewBuild()) event.preventDefault();
+    reloadForNewBuild();
   });
 }

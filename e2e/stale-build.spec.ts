@@ -44,6 +44,74 @@ test("a page's code is gone after a deploy: the tab reloads once", async ({ page
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+test("the file that did not load stays a failure while the tab reloads, not an empty module", async ({
+  page,
+}) => {
+  await open(page, "/about");
+  // What Vite does with the event in a built site (handlePreloadError): a
+  // prevented one turns the failed import into an import of nothing, and the
+  // router read «component» of it — the error page before the reload and a
+  // false error in the log. The dev server has no such code.
+  await page.evaluate((text) => {
+    window.sessionStorage.removeItem("tourricon:stale-build-reload");
+    const event = new Event("vite:preloadError", { cancelable: true });
+    (event as Event & { payload?: unknown }).payload = new Error(text);
+    window.dispatchEvent(event);
+    window.sessionStorage.setItem("e2e:import", event.defaultPrevented ? "nothing" : "failed");
+    (window as unknown as { __mark?: boolean }).__mark = true;
+  }, MISSING);
+  await page.waitForFunction(() => !(window as unknown as { __mark?: boolean }).__mark);
+  expect(await page.evaluate(() => window.sessionStorage.getItem("e2e:import"))).toBe("failed");
+});
+
+test("the tab is on its way to reload: the page's loader, not the error for a moment", async ({
+  page,
+}) => {
+  // The page's file went with the old build until the tab is taken anew; the
+  // site answers the reload slowly.
+  let asked = 0;
+  let answered = false;
+  await page.route(/\/AboutPage\.tsx/, async (route) => {
+    if (answered) return route.fallback();
+    asked++;
+    await route.fulfill({ status: 404, body: "" });
+  });
+  await open(page, "/tours");
+  await page.route(
+    (url) => /^\/(?:about|tours)\/?$/.test(url.pathname),
+    async (route) => {
+      if (!route.request().isNavigationRequest()) return route.fallback();
+      await new Promise((done) => setTimeout(done, 3_000));
+      answered = true;
+      return route.fallback();
+    },
+  );
+  await page.evaluate((text) => {
+    window.sessionStorage.removeItem("tourricon:stale-build-reload");
+    // What the person sees until the new page is here.
+    new MutationObserver(() => {
+      const seen = document.body.textContent?.includes("Страница не загрузилась") ? "error" : "";
+      if (seen) window.sessionStorage.setItem("e2e:seen", seen);
+    }).observe(document.body, { childList: true, subtree: true });
+    // The dev server does not tell of a file that did not load: here the test
+    // does, as soon as the router has moved on to the page.
+    const moved = window.setInterval(() => {
+      if (window.location.pathname !== "/about") return;
+      window.clearInterval(moved);
+      const event = new Event("vite:preloadError", { cancelable: true });
+      (event as Event & { payload?: unknown }).payload = new Error(text);
+      window.dispatchEvent(event);
+    }, 1);
+  }, MISSING);
+  await page.locator('a[href="/about"]').last().click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Открываем Кыргызстан", {
+    timeout: 20_000,
+  });
+  expect(asked).toBeGreaterThan(0);
+  expect(answered).toBe(true);
+  expect(await page.evaluate(() => window.sessionStorage.getItem("e2e:seen"))).toBeNull();
+});
+
 test("another failure of a preload does not reload the tab", async ({ page }) => {
   await open(page, "/about");
   expect(await reloadsOn(page, "Unexpected token '<'")).toBe(false);
