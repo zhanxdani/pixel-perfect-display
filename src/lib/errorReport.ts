@@ -7,7 +7,8 @@
  * Before a report leaves the browser: the path loses its query string and
  * hash, and whatever looks like a token in the message or the stack becomes
  * «[token]» (the database cleans the same way once more). Not reported: a tab
- * left over from an older build (isStaleBuildError — it reloads), errors while
+ * left over from an older build (isStaleBuildError — it reloads; the file
+ * missing after the reload too is a fault of the site, `lasting`), errors while
  * the device is offline, cancelled requests (AbortError), errors from browser
  * extensions (a stack with no frame from this site). At most 10 reports per
  * tab; the same error object once.
@@ -93,7 +94,11 @@ const REACT_WRAPPER = /Minified React error #(?:422|423|520)\b|but React was abl
  * (#422, #423, #520) and keeps the error itself as the cause.
  */
 function reasonOf(error: unknown): unknown {
-  return error instanceof Error && error.cause instanceof Error && REACT_WRAPPER.test(error.message)
+  // A refusal of the database is a plain object, not an Error (src/lib/rpc.ts).
+  return error instanceof Error &&
+    error.cause != null &&
+    typeof error.cause === "object" &&
+    REACT_WRAPPER.test(error.message)
     ? error.cause
     : error;
 }
@@ -180,9 +185,14 @@ const reported = new WeakSet<object>();
 const EXTENSION = /(?:chrome|moz|safari|safari-web|ms-browser)-extension:\/\//;
 
 /** Why a browser error is not reported, or null — it is. */
-export function skipReason(error: unknown, parts: ErrorParts, origin: string): string | null {
+export function skipReason(
+  error: unknown,
+  parts: ErrorParts,
+  origin: string,
+  lasting = false,
+): string | null {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
-  if (isStaleBuildError(error)) return "stale build";
+  if (!lasting && isStaleBuildError(error)) return "stale build";
   if (parts.name === "AbortError" || /\bAbortError\b/.test(parts.message)) return "aborted";
   // A script of another origin: the browser hides everything but this.
   if (/^Script error\.?$/.test(parts.message.trim()) && !parts.stack) return "foreign script";
@@ -214,9 +224,13 @@ function takeSlot(): boolean {
  * Reports an error from the browser (on the server: to SERVER_ERROR_HOOK).
  * Never throws and never waits: a failed report is dropped. An error wrapped
  * by React is reported as its cause, once with the error itself. `context.path`
- * replaces the page's path.
+ * replaces the page's path; `context.lasting` — the page was already taken anew
+ * for this file, and it still does not come: not an old build.
  */
-export function reportError(thrown: unknown, context: { path?: string } = {}): void {
+export function reportError(
+  thrown: unknown,
+  context: { path?: string; lasting?: boolean } = {},
+): void {
   try {
     const error = reasonOf(thrown);
     if (typeof window === "undefined") {
@@ -224,12 +238,12 @@ export function reportError(thrown: unknown, context: { path?: string } = {}): v
       if (typeof hook === "function") (hook as (error: unknown) => void)(error);
       return;
     }
+    const parts = errorParts(error);
+    if (skipReason(error, parts, window.location.origin, context.lasting)) return;
     if (error != null && typeof error === "object") {
       if (reported.has(error)) return;
       reported.add(error);
     }
-    const parts = errorParts(error);
-    if (skipReason(error, parts, window.location.origin)) return;
     if (!takeSlot()) return;
     const report = buildReport("client", parts, {
       path: context.path ?? window.location.pathname,

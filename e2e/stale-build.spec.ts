@@ -73,7 +73,15 @@ test("the tab is on its way to reload: the page's loader, not the error for a mo
   let answered = false;
   await page.route(/\/AboutPage\.tsx/, async (route) => {
     if (answered) return route.fallback();
+    // Asked for ahead by the link to the page: its failure is not looked at here.
+    if (new URL(page.url()).pathname !== "/about") return route.fulfill({ status: 404, body: "" });
     asked++;
+    // The dev server does not tell of a file that did not load: the test does.
+    await page.evaluate((text) => {
+      const event = new Event("vite:preloadError", { cancelable: true });
+      (event as Event & { payload?: unknown }).payload = new Error(text);
+      window.dispatchEvent(event);
+    }, MISSING);
     await route.fulfill({ status: 404, body: "" });
   });
   await open(page, "/tours");
@@ -86,23 +94,14 @@ test("the tab is on its way to reload: the page's loader, not the error for a mo
       return route.fallback();
     },
   );
-  await page.evaluate((text) => {
+  await page.evaluate(() => {
     window.sessionStorage.removeItem("tourricon:stale-build-reload");
     // What the person sees until the new page is here.
     new MutationObserver(() => {
       const seen = document.body.textContent?.includes("Страница не загрузилась") ? "error" : "";
       if (seen) window.sessionStorage.setItem("e2e:seen", seen);
     }).observe(document.body, { childList: true, subtree: true });
-    // The dev server does not tell of a file that did not load: here the test
-    // does, as soon as the router has moved on to the page.
-    const moved = window.setInterval(() => {
-      if (window.location.pathname !== "/about") return;
-      window.clearInterval(moved);
-      const event = new Event("vite:preloadError", { cancelable: true });
-      (event as Event & { payload?: unknown }).payload = new Error(text);
-      window.dispatchEvent(event);
-    }, 1);
-  }, MISSING);
+  });
   await page.locator('a[href="/about"]').last().click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Открываем Кыргызстан", {
     timeout: 20_000,
