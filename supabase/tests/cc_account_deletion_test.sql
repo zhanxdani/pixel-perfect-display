@@ -471,4 +471,212 @@ select pg_temp.check(
   (select count(*) > 0 and bool_and(e.data ? 'number' and not e.data ? 'email') from public.esim_emails e where e.kind = 'admin_new_order' and e.order_id = pg_temp.q(51)),
   '6) the team''s letter about the eSIM order stays, without the buyer''s address');
 
+-- ---------- 7) the team deletes an account by hand: «delete from auth.users» ----------
+
+-- docs/account-deletion.md, «Когда аккаунт удаляет команда» (health audit HA-0117):
+-- the person goes from everything that stays, as in delete_own_account(). Nobody
+-- checked for open requests first, so they are closed and the other side is told.
+
+-- Every table with a row that says something of a person.
+create function pg_temp.everywhere(variadic _words text[]) returns text[] language plpgsql as $$
+declare
+  _table text;
+  _found text[] := '{}';
+  _has boolean;
+begin
+  for _table in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by 1 loop
+    execute format('select exists (select 1 from public.%I q, unnest($1) w where position(w in to_jsonb(q)::text) > 0)', _table)
+      into _has using _words;
+    if _has then _found := _found || _table; end if;
+  end loop;
+  return _found;
+end $$;
+create function pg_temp.sezim() returns text[] language sql stable as $$
+  select pg_temp.everywhere('Сезим', '606 505', '606505', 'sezim', 'Без мяса') $$;
+
+-- …7 asks for everything; …6, her friend, goes with her, …8 is invited.
+insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values
+  (pg_temp.q(7), 'sezim-team@test.kg', '{"name": "Сезим"}', now()),
+  (pg_temp.q(8), 'queue-8@test.kg', '{"name": "Турист"}', now());
+update public.profiles set username = 'sezim_team' where id = pg_temp.q(7);
+insert into public.telegram_accounts (user_id, telegram_id, chat_id, bot_can_message, notify_bookings)
+values (pg_temp.q(7), 770007, 770007, true, true), (pg_temp.q(8), 770008, 770008, true, true);
+-- The organizer reads Kyrgyz: the reason is in the language of who is told.
+update public.profiles set preferred_language = 'ky' where id = pg_temp.q(2);
+create function pg_temp.ask_for_a_tour(_n integer, _in_days integer, _status text, _trip uuid default null) returns void language sql as $$
+  insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, contact_email, comment, desired_date,
+    participants_count, status, group_trip_id)
+  values (pg_temp.q(_n), pg_temp.q(21), pg_temp.q(7), 'Сезим', '+996 700 606 505', 'sezim-team@test.kg', 'Без мяса',
+    pg_temp.day(_in_days), 2, 'new', _trip);
+  update public.bookings set status = _status where id = pg_temp.q(_n) and _status <> 'new' $$;
+select pg_temp.ask_for_a_tour(72, 15, 'accepted');
+select pg_temp.ask_for_a_tour(73, -1, 'accepted');
+select pg_temp.ask_for_a_tour(74, -30, 'completed');
+select pg_temp.ask_for_a_tour(75, 0, 'accepted');
+insert into public.group_trips (id, code, tour_id, host_id, desired_date, seats)
+values (pg_temp.q(70), 'cccccccccccccccccc70', pg_temp.q(21), pg_temp.q(7), pg_temp.day(40), 3);
+insert into public.group_trip_members (trip_id, user_id, status) values (pg_temp.q(70), pg_temp.q(7), 'joined');
+insert into public.friendships (user_low, user_high, requested_by, status) values
+  (pg_temp.q(6), pg_temp.q(7), pg_temp.q(7), 'accepted'), (pg_temp.q(7), pg_temp.q(8), pg_temp.q(7), 'accepted');
+-- Invited as on the site: her name goes to the bot of both friends. One says yes.
+select pg_temp.act_as(pg_temp.q(7));
+select public.invite_to_trip(pg_temp.q(70), array[pg_temp.q(6), pg_temp.q(8)]);
+select pg_temp.act_as(pg_temp.q(6));
+select public.respond_trip(pg_temp.q(70), true);
+select pg_temp.act_as_system();
+select pg_temp.ask_for_a_tour(71, 40, 'new', pg_temp.q(70));
+update public.group_trips set booking_id = pg_temp.q(71), status = 'requested' where id = pg_temp.q(70);
+update public.group_trip_members set covered_by = pg_temp.q(71) where trip_id = pg_temp.q(70) and status = 'joined';
+update public.bookings set status = 'accepted' where id = pg_temp.q(71);
+create function pg_temp.ask_the_shop(_n integer, _who integer, _from date, _to date, _status text) returns void language sql as $$
+  insert into public.shop_requests (id, item_id, seller_id, user_id, item_title, mode, date_from, date_to, name, phone, comment, price, total, status)
+  values (pg_temp.q(_n), pg_temp.q(31), pg_temp.q(30), pg_temp.q(_who), 'Спальник', case when _from is null then 'buy' else 'rent' end,
+    _from, _to, case when _who = 7 then 'Сезим' else 'Подруга' end, case when _who = 7 then '0700 606 505' else '0555 000 006' end,
+    'Без мяса', 300, 600, 'new');
+  update public.shop_requests set status = _status where id = pg_temp.q(_n) and _status <> 'new' $$;
+select pg_temp.ask_the_shop(76, 7, pg_temp.day(3), pg_temp.day(5), 'new');
+select pg_temp.ask_the_shop(77, 7, null, null, 'accepted');
+select pg_temp.ask_the_shop(78, 7, pg_temp.day(-1), pg_temp.day(2), 'accepted');
+select pg_temp.ask_the_shop(79, 7, pg_temp.day(-9), pg_temp.day(-7), 'done');
+select pg_temp.ask_the_shop(85, 7, pg_temp.day(0), pg_temp.day(2), 'accepted');
+select public.shop_request_notify(pg_temp.q(76), 'shop_request_new');
+insert into public.hotel_requests (id, hotel_id, unit_id, user_id, hotel_title, unit_title, price_basis, meals, check_in, check_out, nights,
+  quantity, guests, name, phone, comment, night_prices, total, status)
+select pg_temp.q(x.n), pg_temp.q(42), pg_temp.q(43), pg_temp.q(7), 'Дом', 'Номер', 'unit', 'none', pg_temp.day(x.from_day), pg_temp.day(x.from_day + 2), 2,
+  1, 2, 'Сезим', '0700 606 505', 'Без мяса', '{3000,3000}', 6000, x.status
+from (values (86, 9, 'new'), (87, 12, 'accepted'), (88, 0, 'accepted'), (89, -20, 'accepted')) x(n, from_day, status);
+select pg_temp.check(pg_temp.sezim() @> array['booking_emails', 'bookings', 'hotel_requests', 'profiles', 'shop_requests', 'telegram_notifications',
+  'telegram_shop_notifications', 'telegram_social_notifications'], '7) before: written in ' || array_to_string(pg_temp.sezim(), ', '));
+
+delete from auth.users where id = pg_temp.q(7);
+select pg_temp.check(pg_temp.sezim() = '{}',
+  '7) the team deleted the account: no table has the name, the phone, the email or the words' ||
+  coalesce(' — left in: ' || nullif(array_to_string(pg_temp.sezim(), ', '), ''), ''));
+select pg_temp.check(
+  (select count(*) = 5 and bool_and(b.tourist_id is null and b.contact_name = 'Аккаунт удалён' and b.contact_phone = ''
+     and b.contact_email is null and b.comment is null) from public.bookings b
+   where b.id in (pg_temp.q(71), pg_temp.q(72), pg_temp.q(73), pg_temp.q(74), pg_temp.q(75))),
+  '7) the requests for tours stay without the person');
+select pg_temp.check(
+  (select array_agg(b.status order by b.id) = array['cancelled', 'cancelled', 'accepted', 'completed', 'accepted'] from public.bookings b
+   where b.id in (pg_temp.q(71), pg_temp.q(72), pg_temp.q(73), pg_temp.q(74), pg_temp.q(75))),
+  '7) …nobody waits for the trips ahead: they are cancelled; the one of yesterday and the one of today are the organizer''s to close');
+select pg_temp.check(
+  (select count(*) = 2 and bool_and(n.data ->> 'tourist_name' = 'Аккаунт удалён' and n.data ->> 'reason' = 'Саякатчынын аккаунту өчүрүлдү.')
+   from public.telegram_notifications n where n.user_id = pg_temp.q(2) and n.kind = 'booking_cancelled_by_tourist'
+     and n.booking_id in (pg_temp.q(71), pg_temp.q(72)))
+  and (select array_agg(distinct e.kind || ' ' || e.to_email) = array['booking_cancelled_by_tourist queue-2@test.kg'] and count(*) = 2
+   from public.booking_emails e where e.booking_id in (pg_temp.q(71), pg_temp.q(72), pg_temp.q(73), pg_temp.q(74), pg_temp.q(75))),
+  '7) …the organizer is told of both, in Telegram and by email; no letter goes to the person');
+select pg_temp.check(
+  (select array_agg(n.user_id order by n.user_id) = array[pg_temp.q(6), pg_temp.q(8)]
+     and bool_and(n.data ->> 'status' = 'cancelled' and n.data ->> 'tour_title' = 'Поход к водопаду' and n.data ->> 'trip_code' is null)
+   from public.telegram_social_notifications n where n.user_id in (pg_temp.q(6), pg_temp.q(8)))
+  and (select array_agg(s.recipient_id order by s.recipient_id) = array[pg_temp.q(6), pg_temp.q(8)]
+   from public.social_notifications s where s.kind = 'trip_status' and s.actor_id is null and s.tour_id = pg_temp.q(21)
+     and s.data ->> 'status' = 'cancelled' and s.recipient_id in (pg_temp.q(6), pg_temp.q(8))),
+  '7) …the friends she gathered are told the trip is off, in the bot and on the site; nothing else about her is sent to them');
+select pg_temp.check(
+  (select array_agg(r.status || coalesce(' by ' || r.cancelled_by, '') order by r.id) = array[
+     'cancelled by guest', 'cancelled by guest', 'accepted', 'accepted']
+     and bool_and(r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null)
+   from public.hotel_requests r where r.id in (pg_temp.q(86), pg_temp.q(87), pg_temp.q(88), pg_temp.q(89))),
+  '7) her stays ahead are cancelled and the rooms are free; who has moved in stays');
+select pg_temp.check(
+  (select array_agg(n.data ->> 'request_id' || ' ' || (n.data ->> 'was') || ' ' || (n.data ->> 'name') order by n.data ->> 'request_id') = array[
+     pg_temp.q(86) || ' new Гость (аккаунт удалён)', pg_temp.q(87) || ' accepted Гость (аккаунт удалён)']
+   from public.telegram_shop_notifications n where n.kind = 'hotel_request_cancelled' and n.user_id = pg_temp.q(4)
+     and n.data ->> 'request_id' in (pg_temp.q(86)::text, pg_temp.q(87)::text, pg_temp.q(88)::text, pg_temp.q(89)::text)),
+  '7) …and the owner is told of both');
+select pg_temp.check(
+  (select array_agg(r.status order by r.id) = array['cancelled', 'cancelled', 'accepted', 'done', 'accepted']
+     and bool_and(r.user_id is null and r.name = 'Аккаунт удалён' and r.phone = '' and r.comment is null)
+   from public.shop_requests r where r.id in (pg_temp.q(76), pg_temp.q(77), pg_temp.q(78), pg_temp.q(79), pg_temp.q(85))),
+  '7) the shop''s too: what is not handed out is cancelled, a rent that has begun, today included, is the shop''s to close');
+
+-- The shop itself: the friend has asked it for a thing, and has a rent on her hands.
+select pg_temp.ask_the_shop(80, 6, pg_temp.day(3), pg_temp.day(5), 'new');
+select pg_temp.ask_the_shop(81, 6, null, null, 'accepted');
+select pg_temp.ask_the_shop(82, 6, pg_temp.day(0), pg_temp.day(2), 'accepted');
+update public.shop_requests set lang = 'en' where id = pg_temp.q(81);
+update public.shop_sellers set whatsapp = '996700111222', address = 'Улица Лавочная, 7', hours = '10–18', telegram_chat_id = 770003
+where id = pg_temp.q(30);
+-- The customer has the shop's contacts in an earlier message.
+select public.shop_request_notify(pg_temp.q(81), 'shop_request_status');
+delete from auth.users where id = pg_temp.q(3);
+select pg_temp.check(
+  (select s.user_id is null and not s.is_active and s.name = 'Прокат «Очередь»' from public.shop_sellers s where s.id = pg_temp.q(30)),
+  '7) a shop whose account the team deleted is off the storefront');
+select pg_temp.check(
+  pg_temp.everywhere('700111222', 'Лавочная', '770003') = '{}',
+  '7) …and its phone, WhatsApp, address and chat are nowhere' ||
+  coalesce(' — left in: ' || nullif(array_to_string(pg_temp.everywhere('700111222', 'Лавочная', '770003'), ', '), ''), ''));
+select pg_temp.check(
+  (select array_agg(r.status || coalesce(': ' || r.seller_note, '') order by r.id) = array[
+     'rejected: Магазин больше не работает на Tourricon.', 'rejected: The shop is no longer on Tourricon.', 'accepted']
+     and bool_and(r.user_id = pg_temp.q(6) and r.name = 'Подруга')
+   from public.shop_requests r where r.id in (pg_temp.q(80), pg_temp.q(81), pg_temp.q(82))),
+  '7) …its customers do not wait for an answer; a rent that has begun stays for the team');
+select pg_temp.check(
+  (select count(*) = 2 and bool_and(n.user_id = pg_temp.q(6) and n.data ->> 'note' <> ''
+     and coalesce(n.data ->> 'whatsapp', n.data ->> 'address', n.data ->> 'hours') is null)
+   from public.telegram_shop_notifications n where n.kind = 'shop_request_status' and n.data ->> 'status' = 'rejected' and n.request_id in (pg_temp.q(80), pg_temp.q(81), pg_temp.q(82))),
+  '7) …and are told, without a button to write to a shop that is gone');
+
+-- The friend gathered a trip herself (section 6). It goes with her account, and the
+-- request sent for it stays with the organizer: both change in one deletion.
+update public.bookings set status = 'cancelled', cancel_reason = 'Не едем' where id = pg_temp.q(61);
+update public.shop_requests set status = 'done' where id = pg_temp.q(82);
+-- And she is gathering one more, without a request yet.
+insert into public.group_trips (id, code, tour_id, host_id, desired_date, seats)
+values (pg_temp.q(63), 'cccccccccccccccccc63', pg_temp.q(21), pg_temp.q(6), pg_temp.day(50), 3);
+insert into public.group_trip_members (trip_id, user_id, status) values
+  (pg_temp.q(63), pg_temp.q(6), 'joined'), (pg_temp.q(63), pg_temp.q(8), 'requested');
+delete from public.social_notifications;
+select pg_temp.act_as(pg_temp.q(6));
+select public.delete_own_account();
+select pg_temp.act_as_system();
+select pg_temp.check(
+  (select array_agg(s.recipient_id || ' ' || s.kind || ' ' || (s.data ->> 'status')) = array[pg_temp.q(8) || ' trip_status cancelled']
+   from public.social_notifications s where s.recipient_id = pg_temp.q(8)),
+  '7) deleted by oneself it is the same: who was asking to join hears the trip is off');
+select pg_temp.check(
+  (select b.tourist_id is null and b.group_trip_id is null and b.contact_name = 'Аккаунт удалён' from public.bookings b where b.id = pg_temp.q(61))
+    and not exists (select 1 from public.group_trips g where g.id = pg_temp.q(60)),
+  '7) who gathered a trip with friends and asked for it can delete the account');
+
+-- The organizer: one request is new, and one to a shop is for the organizer's own
+-- tour. Requests go with the tours, and the messages about them too, so here the
+-- team closes them first.
+insert into public.bookings (id, tour_id, tourist_id, contact_name, contact_phone, desired_date, participants_count, status)
+values (pg_temp.q(83), pg_temp.q(21), pg_temp.q(8), 'Турист', '+996 555 000 008', pg_temp.day(30), 2, 'new');
+select pg_temp.ask_the_shop(84, 2, pg_temp.day(-9), pg_temp.day(-7), 'done');
+update public.shop_requests set tour_id = pg_temp.q(21) where id = pg_temp.q(84);
+select pg_temp.check_error($$delete from auth.users where id = pg_temp.q(2)$$, 'organizer_open_bookings',
+  '7) an organizer with an open request is not deleted: the traveller would not hear of it');
+-- As in docs/account-deletion.md.
+update public.tours t set status = 'hidden' from public.organizer_profiles o
+where o.id = t.organizer_id and o.user_id = pg_temp.q(2) and t.status <> 'draft';
+update public.bookings b
+set status = case when b.status = 'accepted' and b.desired_date <= current_date then 'completed' else 'rejected' end,
+    status_changed_at = now(),
+    cancel_reason = case when b.status = 'accepted' and b.desired_date <= current_date then null
+      when b.language = 'en' then 'The tour operator is no longer on Tourricon.'
+      when b.language = 'ky' then 'Уюштуруучу мындан ары Tourricon''до иштебейт.'
+      else 'Организатор больше не работает на Tourricon.' end
+from public.tours t join public.organizer_profiles o on o.id = t.organizer_id
+where t.id = b.tour_id and o.user_id = pg_temp.q(2) and b.status in ('new', 'accepted');
+select pg_temp.check(
+  (select array_agg(n.kind) = array['booking_rejected'] from public.telegram_notifications n
+   where n.user_id = pg_temp.q(8) and n.booking_id = pg_temp.q(83))
+  and not exists (select 1 from public.telegram_notifications n where n.user_id = pg_temp.q(2) and n.booking_id = pg_temp.q(83) and n.kind <> 'booking_new'),
+  '7) …closed by the team: the traveller is told once, and the organizer hears nothing untrue');
+delete from auth.users where id = pg_temp.q(2);
+select pg_temp.check(
+  not exists (select 1 from public.organizer_profiles o where o.id = pg_temp.q(20))
+    and not exists (select 1 from public.tours t where t.id = pg_temp.q(21))
+    and not exists (select 1 from public.bookings b where b.tour_id = pg_temp.q(21))
+    and (select r.name = 'Аккаунт удалён' and r.user_id is null and r.tour_id is null from public.shop_requests r where r.id = pg_temp.q(84)),
+  '7) …with everything closed the account goes, its tours and the requests on them too');
+
 rollback;
