@@ -2990,6 +2990,63 @@ export type Database = {
           },
         ]
       }
+      game_runs: {
+        Row: {
+          coins: number | null
+          finished_at: string | null
+          game: string
+          id: string
+          metres: number | null
+          place: number | null
+          points: number | null
+          seconds: number | null
+          sheep: number | null
+          started_at: string
+          taken: number | null
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          coins?: number | null
+          finished_at?: string | null
+          game: string
+          id?: string
+          metres?: number | null
+          place?: number | null
+          points?: number | null
+          seconds?: number | null
+          sheep?: number | null
+          started_at?: string
+          taken?: number | null
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          coins?: number | null
+          finished_at?: string | null
+          game?: string
+          id?: string
+          metres?: number | null
+          place?: number | null
+          points?: number | null
+          seconds?: number | null
+          sheep?: number | null
+          started_at?: string
+          taken?: number | null
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_trip_members: {
         Row: {
           covered_by: string | null
@@ -8989,6 +9046,15 @@ export type Database = {
         Args: { _acceptor: string; _requester: string }
         Returns: undefined
       }
+      _game_award: {
+        Args: { p_game: string; p_run: string; p_user: string }
+        Returns: Json
+      }
+      _game_open: {
+        Args: { p_game: string; p_user: string }
+        Returns: undefined
+      }
+      _game_state: { Args: { p_game: string; p_user: string }; Returns: Json }
       _hotel_access: {
         Args: { _closed?: boolean; _host: string; _write: boolean }
         Returns: boolean
@@ -11175,6 +11241,28 @@ export type Database = {
         Returns: Json
       }
       friends_wanting: { Args: { p_tour_ids: string[] }; Returns: Json }
+      game_finish: {
+        Args: {
+          p_coins: number
+          p_metres: number
+          p_points: number
+          p_run: string
+          p_seconds: number
+        }
+        Returns: Json
+      }
+      game_finish_otara: {
+        Args: {
+          p_place: number
+          p_points: number
+          p_run: string
+          p_seconds: number
+          p_sheep: number
+          p_taken: number
+        }
+        Returns: Json
+      }
+      game_start: { Args: { p_game: string }; Returns: string }
       get_achievement_page: {
         Args: { p_code: string; p_lang?: string; p_username: string }
         Returns: Json
@@ -11560,6 +11648,7 @@ export type Database = {
       my_friend_requests: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friend_unread: { Args: Record<PropertyKey, never>; Returns: Json }
       my_friends: { Args: { p_q?: string }; Returns: Json }
+      my_game: { Args: { p_game: string }; Returns: Json }
       my_group_trips: { Args: { p_lang?: string }; Returns: Json }
       my_hotel_requests: { Args: { p_lang?: string }; Returns: Json }
       my_hotel_state: { Args: Record<PropertyKey, never>; Returns: Json }

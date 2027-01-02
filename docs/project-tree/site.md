@@ -88,13 +88,13 @@
 - На компьютере в шапке: Снаряжение, Батл (флаги battle и `battle_nav`), Сервисы (eSIM), Конкурсы, Организаторам. Отдельной ссылки «Туры» в шапке нет.
 - В меню гостя на телефоне: карточка батла, Конкурсы, Организаторам, О нас, Снаряжение, Купить eSIM, вход.
 - После входа меню-бургера на телефоне нет: его заменяют нижняя панель и «Профиль».
-- В подвале три колонки: туристам, организаторам, о проекте. Ссылка «В походе» есть только при включённом флаге `hike_guides`, «Инвесторам» — пока включён выключатель `investors_link`.
+- В подвале три колонки: туристам, организаторам, о проекте. Ссылка «В походе» есть только при включённом флаге `hike_guides`, ссылка на игру — при `game`, «Инвесторам» — пока включён выключатель `investors_link`.
 - Заголовок вложенной страницы на телефоне берётся из title страницы до « — » или « | ».
 
 - **Код:** `src/components/SiteHeader.tsx`, `src/components/SiteFooter.tsx`, `src/components/LanguageSwitch.tsx`, `src/routes/__root.tsx`
 - **Таблицы:** `site_flags`
 - **Функции базы:** `get_site_flags`
-- **Флаг:** battle_nav, hike_guides, shop, investors_link
+- **Флаг:** battle_nav, hike_guides, game, shop, investors_link
 - **Приложения:** На страницах сайта внутри приложения шапка остаётся; своей панели вкладок сайт там не рисует.
 - **Подробно:** `docs/app-shell.md`
 - **Тесты:** `e2e/app-shell.spec.ts`, `e2e/site-switches.spec.ts`
@@ -241,7 +241,7 @@
 Как страницы видят Google, Яндекс и Bing: заголовки, основные адреса, языковые версии, разметка и карты сайта. Примеры (демо-данные) из поиска убраны.
 
 - Карт сайта семь плюс индекс `/sitemap.xml`: pages, tours, organizers, partners, contests, shop, hotels. Магазин и отели попадают в индекс, только пока раздел открыт гостям.
-- В карте страниц 13 постоянных адресов на трёх языках. `/battle`, `/guides` и `/app` добавляются, когда их флаг открыт всем.
+- В карте страниц 13 постоянных адресов на трёх языках. `/battle`, `/guides`, `/app`, `/game` и `/game/otara` добавляются, когда их флаг открыт всем.
 - На каких языках страница существует, решает база: `sitemap_entries`. Страница без перевода получает noindex и основной адрес оригинала.
 - Демо-туры, демо-организаторы, пробные партнёры и магазины закрыты от поиска: `INDEX_DEMO_CONTENT` = false в `src/lib/seo.ts`.
 - Каталог с поиском или сочетанием фильтров не индексируется, основной адрес у него всегда `/tours`.
@@ -377,7 +377,7 @@
 Новую функцию включают без выкладки кода: сначала сотрудникам, потом части посетителей, потом всем.
 
 - Выключатели «да / нет»: shop, `shop_rent`, `investors_link`, `agents_credit`. На `/admin/switches` меняют shop и `agents_credit`, `shop_rent` — на `/admin/shop`, `investors_link` — на `/admin/about`.
-- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`, `android_app`.
+- Флаги выкатки: `weather_widget`, `web_push`, `organizer_analytics`, `participants_list`, `reply_templates`, `review_diff`, battle, `battle_nav`, `xp_claims`, `league_discounts`, `hotels`, `hike_guides`, `android_app`, `game`.
 - Этапы: никому, сотрудникам, проценту посетителей, всем. Можно ограничить языками.
 - Кому включено сейчас, хранит боевая база, снимок на 22 декабря 2026 — в `docs/project-tree.md`. В миграциях все флаги выключены.
 - Новый ключ добавляют в трёх местах: проверка `site_flags_key_check` в новой миграции, `ROLLOUT_FLAGS` в коде, название в словаре админки.

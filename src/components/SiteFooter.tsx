@@ -11,7 +11,7 @@ const footerColumns = (
   t: Dict,
   lang: SiteLang,
   flags: SiteFlags,
-  { guides, hotels, app }: { guides: boolean; hotels: boolean; app: boolean },
+  { guides, hotels, app, game }: { guides: boolean; hotels: boolean; app: boolean; game: boolean },
 ) =>
   [
     {
@@ -31,6 +31,8 @@ const footerColumns = (
         { to: routeTo(lang, "/tutorials"), label: t.footer.links.tutorials },
         // «В походе» (docs/hike-guides.md), once its flag is on for the visitor.
         ...(guides ? [{ to: routeTo(lang, "/guides"), label: t.footer.links.guides }] : []),
+        // The games (docs/game.md), once their flag is on for the visitor.
+        ...(game ? [{ to: routeTo(lang, "/game"), label: t.footer.links.game }] : []),
         // The Android app (docs/android-app.md), once its flag is on for the visitor.
         ...(app ? [{ to: routeTo(lang, "/app"), label: t.footer.links.androidApp }] : []),
       ],
@@ -81,6 +83,7 @@ export function SiteFooter() {
     guides: useFlag("hike_guides"),
     hotels: useHotelsOn(),
     app: useFlag("android_app"),
+    game: useFlag("game"),
   });
   return (
     <footer className="border-t border-border bg-card">

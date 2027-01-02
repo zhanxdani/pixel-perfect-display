@@ -16,6 +16,7 @@ import { AppTabBar } from "@/components/app-shell/AppTabBar";
 import { GuestAuthBar } from "@/components/app-shell/GuestAuthBar";
 import { KochkorHelper } from "@/components/kochkor/KochkorHelper";
 import { FlagsProbe } from "@/components/FlagsProbe";
+import { OutsideGame } from "@/components/game/GamePage";
 import { NotFoundPage } from "@/components/NotFoundPage";
 import { PageError } from "@/components/PageError";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -239,7 +240,8 @@ function RootComponent() {
           >
             {t.common.skipToContent}
           </a>
-          {isAdmin ? null : <SiteHeader />}
+          {/* Not over the game, which takes the whole screen (docs/game.md). */}
+          <OutsideGame>{isAdmin ? null : <SiteHeader />}</OutsideGame>
           <main
             id="main"
             tabIndex={-1}
@@ -252,15 +254,17 @@ function RootComponent() {
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
           </main>
-          {isAdmin ? null : <SiteFooter />}
+          <OutsideGame>{isAdmin ? null : <SiteFooter />}</OutsideGame>
         </div>
-        <AppTabBar />
-        <GuestAuthBar />
-        {/* The ram helper in the corner (docs/kochkor-helper.md). */}
-        <KochkorHelper />
-        <UpdateToast />
-        {/* A new league or achievement, once (docs/xp.md; flag «battle»). */}
-        <XpCongrats />
+        <OutsideGame>
+          <AppTabBar />
+          <GuestAuthBar />
+          {/* The ram helper in the corner (docs/kochkor-helper.md). */}
+          <KochkorHelper />
+          <UpdateToast />
+          {/* A new league or achievement, once (docs/xp.md; flag «battle»). */}
+          <XpCongrats />
+        </OutsideGame>
         <Toaster position="top-center" />
         <OAuthReturn />
         {/* The invitation link /u/<ник>?ref=1, sent once after the sign-up (docs/xp.md). */}

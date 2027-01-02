@@ -408,6 +408,45 @@
 - **Подробно:** `docs/ios-passport.md`
 - **Тесты:** `supabase/tests/cc_passport_test.sql`
 
+### «Галоп по джайлоо»
+
+3D-игра в браузере: барашек Кочкор скачет на коне от джайлоо до снежного перевала, прыгает, пригибается и собирает монеты. Очки вошедшего человека идут в аккаунт и дают опыт. Закрыта флагом.
+
+- 500 очков — 1 XP, до 10 XP в день по Бишкеку. Обе цифры меняет администратор в настройках опыта.
+- В «Батл областей» опыт за игру не идёт: условие на триггере журнала.
+- Пока закрыт флаг battle, игра пишет «Очки записаны в аккаунт» и слова XP не показывает.
+- Гость играет без записи в базу, рекорд хранит браузер.
+- База сверяет забег со временем, скоростью коня и числом монет. Правдоподобную выдумку ограничивает предел дня.
+- three.js и модели скачивает только эта страница. Модели рисует скрипт Blender.
+
+- **Адреса:** `/game`, `/en/game`, `/ky/game`
+- **Код:** `src/lib/game.ts`, `src/components/game/GamePage.tsx`, `src/components/game/GameScreen.tsx`, `src/components/game/JailooRun.tsx`, `src/components/game/engine/rules.ts`, `src/components/game/engine/game.ts`, `scripts/game/models.py`, `supabase/migrations/20270103100000_cc_game.sql`
+- **Таблицы:** `game_runs`
+- **Функции базы:** `my_game`, `game_start`, `game_finish`
+- **Флаг:** game
+- **Приложения:** Своего экрана нет.
+- **Подробно:** `docs/game.md`, `docs/xp.md`
+- **Тесты:** `e2e/game.spec.ts`, `supabase/tests/cc_game_test.sql`
+
+### «Отара»
+
+3D-игра в духе Agar.io: чабан собирает отбившихся овец на джайлоо, большая отара уводит овец у меньшей, на закате побеждает самая большая. Закрыта тем же флагом, что «Галоп по джайлоо».
+
+- День длится 150 секунд: от восхода до заката. Семь соседей — компьютерные игроки.
+- Ак кочкор приводит девять овец, волки уносят по одной, кымыз ускоряет, тайган собирает овец издалека.
+- Очки идут в тот же аккаунт: 500 очков — 1 XP, предел 10 XP в день один на обе игры. Рекорд свой.
+- База сверяет овец, место, очки и время дня.
+- Из начала и итога каждой игры есть ссылка на другую.
+
+- **Адреса:** `/game/otara`, `/en/game/otara`, `/ky/game/otara`
+- **Код:** `src/components/game/OtaraRun.tsx`, `src/components/game/OtaraScreen.tsx`, `src/components/game/account.tsx`, `src/components/game/shell.tsx`, `src/components/game/otara/rules.ts`, `src/components/game/otara/scene.ts`, `src/components/game/engine/stage.ts`, `supabase/migrations/20270104100000_cc_game_otara.sql`
+- **Таблицы:** `game_runs`
+- **Функции базы:** `my_game`, `game_start`, `game_finish_otara`
+- **Флаг:** game
+- **Приложения:** Своего экрана нет.
+- **Подробно:** `docs/game.md`, `docs/xp.md`
+- **Тесты:** `e2e/game-otara.spec.ts`, `supabase/tests/cc_game_otara_test.sql`
+
 ## Квиз и ссылки
 
 ### Какой вы путешественник?

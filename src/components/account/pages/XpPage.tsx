@@ -1,4 +1,4 @@
-import { Navigate } from "@tanstack/react-router";
+import { Link, Navigate } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { accountPath } from "@/components/account/paths";
 import { SectionTitle } from "@/components/account/EmptyState";
@@ -12,8 +12,19 @@ import { MyRewards } from "@/components/xp/MyRewards";
 import { XpProgress } from "@/components/xp/XpProgress";
 import { XpShareButton } from "@/components/xp/XpShare";
 import { put } from "@/components/xp/text";
-import { formatDateIn, formatNumberIn, localePath, useLang, useT, type SiteLang } from "@/i18n";
+import {
+  count,
+  formatDateIn,
+  formatNumberIn,
+  localePath,
+  routeTo,
+  UNITS,
+  useLang,
+  useT,
+  type SiteLang,
+} from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { GAME_PATHS, useMyGame } from "@/lib/game";
 import { useFlag, useSiteFlagsQuery } from "@/lib/siteFlags";
 import {
   leagueDefs,
@@ -277,6 +288,41 @@ function HowToEarn({ rules, lang }: { rules: XpRule[]; lang: SiteLang }) {
           </ul>
         </div>
       ))}
+      <GameRule lang={lang} />
     </section>
+  );
+}
+
+/** The games (docs/game.md): what their points give, and the ways to them. */
+function GameRule({ lang }: { lang: SiteLang }) {
+  const { game: t, otara } = useT();
+  const on = useFlag("game");
+  const { data } = useMyGame("jailoo", on);
+  if (!on || !data?.day_xp || !data.points_per_xp) return null;
+  return (
+    <div
+      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-secondary p-4"
+      data-testid="xp-game"
+    >
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold text-foreground">{t.both}</p>
+        <p className="mt-0.5 text-[14px] text-muted-foreground">
+          {t.account.rule
+            .replace("{points}", count(lang, data.points_per_xp, UNITS.point))
+            .replace("{max}", formatNumberIn(lang, data.day_xp))}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {(["jailoo", "otara"] as const).map((game) => (
+          <Link
+            key={game}
+            to={routeTo(lang, GAME_PATHS[game])}
+            className="inline-flex h-11 items-center rounded-[12px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary/90"
+          >
+            {(game === "otara" ? otara : t).title}
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }

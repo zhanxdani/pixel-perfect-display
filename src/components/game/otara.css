@@ -1,0 +1,328 @@
+/* «Отара» (docs/game.md): what stands over the pasture. The common part is game.css. */
+.otara-over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.otara-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: rgb(18 58 63 / 0.72);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  will-change: transform;
+}
+.otara-label b {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--own);
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.otara-label[data-kind="danger"] {
+  background: #c9281d;
+}
+.otara-label[data-kind="prey"] {
+  background: #ffd94a;
+  color: #3b2c00;
+}
+.otara-label[data-kind="prey"] b {
+  color: #fff;
+}
+.otara-label::after {
+  content: none;
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  padding: 6px 12px;
+  border-radius: 14px 14px 14px 3px;
+  background: #fff;
+  color: #123a3f;
+  font-size: 15px;
+  transform: translateX(-30%);
+}
+.otara-says::after {
+  content: var(--say);
+}
+.otara-arrow {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 4px 14px rgb(10 45 55 / 0.4);
+}
+.otara-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tone);
+  clip-path: polygon(88% 32%, 122% 50%, 88% 68%);
+  transform: rotate(var(--turn, 0rad));
+}
+.otara-arrow::after {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-style: normal;
+}
+.otara-arrow-king {
+  --tone: #ffd94a;
+}
+.otara-arrow-king::after {
+  content: "🐏";
+}
+.otara-arrow-wolf {
+  --tone: #d6301f;
+  animation: otara-alarm 0.5s infinite alternate;
+}
+.otara-arrow-wolf::after {
+  content: "🐺";
+}
+@keyframes otara-alarm {
+  to {
+    scale: 1.16;
+  }
+}
+
+.otara-sheep {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.otara-sheep b {
+  font-size: clamp(40px, 10vw, 62px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.otara-score {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.otara-power {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  font-size: 20px;
+  text-shadow: none;
+  animation: game-pop 0.3s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+/* The sun is the clock */
+.otara-sun {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  width: clamp(92px, 24vw, 150px);
+  overflow: visible;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 2px 6px rgb(10 45 55 / 0.45));
+}
+.otara-sun path {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.otara-sun .otara-sun-gone {
+  stroke: #ffd94a;
+  stroke-dasharray: var(--day, 0) 2;
+}
+.otara-sun .otara-sun-land {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.otara-sun circle {
+  fill: color-mix(in oklab, #ffe36b, #ff5a2e calc((var(--day, 0) - 0.55) * 220%));
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.otara-right {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+}
+.otara-table {
+  display: grid;
+  gap: 2px;
+  min-width: 138px;
+  padding: 7px 8px;
+  border-radius: 14px;
+  background: rgb(18 58 63 / 0.55);
+  font-size: 13px;
+  font-weight: 600;
+}
+.otara-table li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 6px;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+.otara-table small {
+  font-size: inherit;
+  opacity: 0.7;
+}
+.otara-table b {
+  font-variant-numeric: tabular-nums;
+}
+.otara-table .otara-me {
+  background: #ffc02e;
+  color: #3b2c00;
+}
+
+.otara-tells {
+  position: absolute;
+  inset: 24% 12px auto;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+/* Under the table of the shepherds: on a narrow screen it is as wide as half of it. */
+@media (max-width: 560px) {
+  .otara-tells {
+    top: max(24%, 196px);
+  }
+}
+.otara-tell {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgb(18 58 63 / 0.82);
+  font-size: clamp(15px, 4vw, 19px);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+  animation: otara-tell 2.6s ease-out both;
+}
+.otara-tell-bad {
+  background: #c9281d;
+}
+.otara-tell-good {
+  background: #0f8f86;
+}
+@keyframes otara-tell {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  8%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.otara-dash {
+  position: absolute;
+  right: 18px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--game-gold) 82%, transparent 84%),
+    conic-gradient(
+      rgb(18 58 63 / 0.55) calc(var(--wait, 0) * 360deg),
+      #fff calc(var(--wait, 0) * 360deg)
+    );
+  color: #3b2400;
+  font-size: 25px;
+  font-weight: 800;
+  box-shadow: 0 8px 22px rgb(10 45 55 / 0.35);
+  touch-action: none;
+}
+.otara-dash:active {
+  transform: scale(0.94);
+}
+
+.otara-stick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.otara-stick::before,
+.otara-stick i {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.otara-stick::before {
+  inset: -52px;
+  border: 3px solid rgb(255 255 255 / 0.55);
+  background: rgb(18 58 63 / 0.18);
+}
+.otara-stick i {
+  inset: -23px;
+  background: rgb(255 255 255 / 0.85);
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+
+.otara-start .game-how li {
+  align-items: flex-start;
+  text-align: left;
+}
+.otara-ring {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 4px solid;
+  border-radius: 50%;
+}
+.otara-ring-prey {
+  border-color: #eebc00;
+}
+.otara-ring-danger {
+  border-color: #e23325;
+}
+.otara-how-keys {
+  display: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .otara-how-keys {
+    display: flex !important;
+  }
+  .otara-how-touch {
+    display: none !important;
+  }
+}
+/* A phone on its side: the lines are long, each under the other. */
+@media (max-height: 520px) {
+  .otara-how ul {
+    display: grid;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .otara-arrow-wolf,
+  .otara-tell {
+    animation: none;
+  }
+}

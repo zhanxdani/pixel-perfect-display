@@ -188,7 +188,9 @@ const TRANSLATED_PAGES = [
   /^\/contests\/[^/]+\/entries\/[^/]+\/?$/,
   /^\/unsubscribe\/contests\/?$/,
   /^\/(login|register|forgot-password|reset-password)\/?$/,
-  /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|delete-account|app)\/?$/,
+  /^\/(about|for-organizers|investors|terms|privacy|tutorials|guides|quiz|game|delete-account|app)\/?$/,
+  // «Отара», the second game (docs/game.md).
+  /^\/game\/otara\/?$/,
   // «Батл областей» (docs/battle.md).
   /^\/battle\/?$/,
   // «Отельный бизнес» (docs/hotels-plan.md): the application of an owner.
@@ -476,6 +478,7 @@ export const UNITS = {
   /** «2 тура» in «Нурлан хочет на 2 тура». */
   tourAcc: { ru: ["тур", "тура", "туров"], en: ["tour", "tours"], ky: "турга" },
   /** «Батл областей» (docs/battle.md): «640 очков», «214 участников». */
+  sheep: { ru: ["овца", "овцы", "овец"], en: ["sheep", "sheep"], ky: "кой" },
   point: { ru: ["очко", "очка", "очков"], en: ["point", "points"], ky: "упай" },
   participant: {
     ru: ["участник", "участника", "участников"],

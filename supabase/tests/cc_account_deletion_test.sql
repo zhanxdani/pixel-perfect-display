@@ -319,7 +319,9 @@ declare
     'apple_tokens',
     -- 20261223040000_cc_hotels.sql (docs/hotels-plan.md): applications and reports with the
     -- account; hosts, closed requests and reviews without the person; open requests block it.
-    'hotel_applications', 'hotel_hosts', 'hotel_requests', 'hotel_review_reports', 'hotel_reviews', 'hotels'];
+    'hotel_applications', 'hotel_hosts', 'hotel_requests', 'hotel_review_reports', 'hotel_reviews', 'hotels',
+    -- 20270103100000_cc_game.sql (docs/game.md): with the account.
+    'game_runs'];
   _new text;
   _gone text;
 begin
