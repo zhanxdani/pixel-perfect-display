@@ -52,7 +52,7 @@ jobs:
       - name: The release script and the owner's key script
         working-directory: .
         run: node --test scripts/android-release.test.mjs
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
